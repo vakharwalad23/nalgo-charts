@@ -4,6 +4,7 @@
 use nalgo_charts_detect::{Detector, Event, KindSet, Options, Pattern, Pivot, Scale, Stage};
 
 use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::order::sort_by_key;
 
 /// Patterns kept per scale, newest last; older ones are dropped.
 pub const MAX_KEPT: usize = 200;
@@ -153,12 +154,11 @@ impl PatternScan {
                 }
             }
         }
-        out.sort_by_key(|p| {
-            (
-                std::cmp::Reverse(is_live(p.stage)),
-                std::cmp::Reverse(p.last_index()),
-                std::cmp::Reverse(p.quality),
-            )
+        // One number for live first, then newest, then best: no chart has 2^50 bars
+        sort_by_key(&mut out, |p| {
+            let live = i64::from(is_live(p.stage)) << 60;
+            let newest = i64::try_from(p.last_index()).unwrap_or(0) << 8;
+            -(live | newest | i64::from(p.quality))
         });
         out.truncate(most);
         out

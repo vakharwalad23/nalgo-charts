@@ -4,6 +4,7 @@
 use crate::rules::Side;
 use nalgo_charts_core::chart::{Chart, Frame};
 use nalgo_charts_core::json::Json;
+use nalgo_charts_core::order::sort_by_key;
 use nalgo_charts_core::paint::{
     Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle, text_width,
 };
@@ -71,7 +72,7 @@ pub(crate) fn kept(marks: Vec<TradeMark>) -> Vec<TradeMark> {
             ..m
         })
         .collect();
-    kept.sort_by_key(|m| m.time);
+    sort_by_key(&mut kept, |m| m.time);
     kept
 }
 

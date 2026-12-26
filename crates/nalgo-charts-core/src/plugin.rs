@@ -457,16 +457,12 @@ impl Plugins {
         self.slots.retain(|s| s.kind != slot.kind);
         let at = self.slots.partition_point(|s| s.rank <= slot.rank);
         self.slots.insert(at, slot);
-        self.hooks = Hooks::default();
-        self.wants = Default::default();
-        for (at, slot) in self.slots.iter().enumerate() {
-            self.hooks = self.hooks | slot.hooks;
-            for (bit, wants) in self.wants.iter_mut().enumerate() {
-                if slot.hooks.0 >> bit & 1 == 1 {
-                    wants.push(at);
-                }
-            }
-        }
+        let all = self.slots.iter();
+        self.hooks = all.fold(Hooks::default(), |all, s| all | s.hooks);
+        self.wants = std::array::from_fn(|bit| {
+            let wants = |(at, s): (usize, &Slot)| (s.hooks.0 >> bit & 1 == 1).then_some(at);
+            self.slots.iter().enumerate().filter_map(wants).collect()
+        });
     }
 
     fn find(&self, kind: TypeId) -> Option<usize> {

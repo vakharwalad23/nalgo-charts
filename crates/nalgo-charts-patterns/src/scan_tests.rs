@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use nalgo_charts_detect::PatternKind;
 
 use super::*;
@@ -117,4 +119,29 @@ fn a_formed_pattern_ends_at_its_breakout_and_a_forming_one_at_the_newest_bar() {
     let done = scan(&[Scale::Medium], &bars);
     let p = done.get(p.id).unwrap();
     assert_eq!(end_index(p, done.taken()), p.breakout_index.unwrap());
+}
+
+#[test]
+fn live_patterns_come_first_then_the_newest() {
+    // Tops of growing height one after another, the last one still forming
+    let mut points = Vec::new();
+    for k in 0..4 {
+        let (at, top) = (k * 100, 110.0 + k as f64 * 3.0);
+        points.extend([(at, 100.0), (at + 20, top), (at + 35, top - 5.0)]);
+        points.extend([(at + 50, top), (at + 80, 92.0)]);
+    }
+    points.pop();
+    points.push((358, 113.0));
+    let s = scan(&Scale::ALL, &path(&points));
+    let all = s.shown((0, 1_000), 1, 50);
+    let order = |p: &&Pattern| {
+        (
+            !is_live(p.stage),
+            Reverse(p.last_index()),
+            Reverse(p.quality),
+        )
+    };
+    let keys: Vec<_> = all.iter().map(order).collect();
+    assert!(keys.len() > 2 && keys.is_sorted(), "{keys:?}");
+    assert!(!keys[0].0 && keys.last().unwrap().0, "{keys:?}");
 }
