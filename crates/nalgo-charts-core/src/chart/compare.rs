@@ -1,7 +1,6 @@
 //! Compare series: other symbols' closes as lines on the price pane, aligned to the main bars as
 //! of each bar's time and rebased onto the main series at the first visible bar they share.
 
-use super::format::price;
 use super::{Chart, Frame};
 use crate::bars::Bar;
 use crate::number::percent_change;
@@ -231,10 +230,7 @@ impl Chart {
             let first = aligned.iter().flatten().next().copied();
             let value = aligned.last().copied().flatten();
             let change = match first.zip(value).and_then(|(a, b)| percent_change(a, b)) {
-                Some(percent) => {
-                    let sign = if percent.is_sign_negative() { "" } else { "+" };
-                    format!(" {sign}{}%", price(percent, 2))
-                }
+                Some(percent) => format!(" {}", self.locale.percent(percent, 2, true)),
                 None => String::new(),
             };
             let text = format!(

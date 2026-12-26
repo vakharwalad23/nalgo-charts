@@ -135,7 +135,7 @@ fn time_labels_keep_their_bars_when_older_bars_load_in_front() {
     let texts = |c: &Chart| -> Vec<(i64, String)> {
         c.time_labels(&c.frame())
             .into_iter()
-            .map(|(x, text)| ((x * 100.0) as i64, text))
+            .map(|l| ((l.x * 100.0) as i64, l.text))
             .collect()
     };
     let before = texts(&c);

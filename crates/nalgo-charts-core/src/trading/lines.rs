@@ -8,8 +8,9 @@ use super::line::{LineButton, LineStatus, TradeLine};
 use super::prices::{
     InstrumentTerms, PriceProblem, from_chart, limit_problem, shift_price, snap_to_tick,
 };
+use crate::locale::Words;
 use crate::number;
-use crate::paint::{GLYPH_ADVANCE, Point, Rect};
+use crate::paint::{Point, Rect, text_width};
 use crate::scale::Scale;
 
 /// A line being dragged.
@@ -46,23 +47,24 @@ pub const LABEL_HEIGHT: f64 = 18.0;
 pub const LABEL_TEXT: f64 = 11.0;
 
 /// The label box and button boxes of a line whose label ends at `right`, centered on `y`.
-pub fn button_rects(line: &TradeLine, right: f64, y: f64) -> (Rect, Vec<(LineButton, Rect)>) {
+pub fn button_rects(
+    line: &TradeLine,
+    words: &Words,
+    right: f64,
+    y: f64,
+) -> (Rect, Vec<(LineButton, Rect)>) {
     let top = y - LABEL_HEIGHT / 2.0;
     let mut x = right;
     let mut buttons = Vec::with_capacity(line.buttons.len());
     for b in line.buttons.iter().rev() {
-        let w = text_width(b.text()) + 8.0;
+        let w = text_width(words.text(b.word()), LABEL_TEXT) + 8.0;
         x -= w;
         buttons.push((*b, Rect::new(x, top, w, LABEL_HEIGHT)));
         x -= 1.0;
     }
     buttons.reverse();
-    let w = text_width(&line.label) + 10.0;
+    let w = text_width(&line.label, LABEL_TEXT) + 10.0;
     (Rect::new(x - w, top, w, LABEL_HEIGHT), buttons)
-}
-
-fn text_width(text: &str) -> f64 {
-    text.len() as f64 * LABEL_TEXT * GLYPH_ADVANCE
 }
 
 /// The trade lines of the charted instrument and the drag in progress.
@@ -118,12 +120,13 @@ impl TradeLines {
         reach: f64,
         right: f64,
         scale: &Scale,
+        words: &Words,
     ) -> Option<(&TradeLine, bool)> {
         self.lines
             .iter()
             .map(|l| {
                 let y = scale.y_of(self.shown_price(l));
-                let label = button_rects(l, right, y).0.contains(at);
+                let label = button_rects(l, words, right, y).0.contains(at);
                 (l, label, (y - at.y).abs())
             })
             .filter(|(_, label, far)| *label || *far <= reach)
@@ -350,7 +353,13 @@ mod tests {
         assert!(!lines.begin("missing"));
         assert_eq!(
             lines
-                .hit(Point::new(5.0, 104.0), 6.0, 400.0, &scale())
+                .hit(
+                    Point::new(5.0, 104.0),
+                    6.0,
+                    400.0,
+                    &scale(),
+                    &Words::default()
+                )
                 .unwrap()
                 .0
                 .id,
@@ -358,11 +367,23 @@ mod tests {
         );
         assert!(
             lines
-                .hit(Point::new(5.0, 120.0), 6.0, 400.0, &scale())
+                .hit(
+                    Point::new(5.0, 120.0),
+                    6.0,
+                    400.0,
+                    &scale(),
+                    &Words::default()
+                )
                 .is_none()
         );
         // The label box takes the line past the reach of its row
-        let label = lines.hit(Point::new(360.0, 98.0), 1.0, 400.0, &scale());
+        let label = lines.hit(
+            Point::new(360.0, 98.0),
+            1.0,
+            400.0,
+            &scale(),
+            &Words::default(),
+        );
         assert!(label.is_some_and(|(l, by_label)| l.id == "entry" && by_label));
     }
 
@@ -378,7 +399,7 @@ mod tests {
     fn buttons_sit_at_the_right_of_the_label() {
         let mut l = line("entry", LineKind::DraftEntry, dec!(100), None);
         l.buttons = vec![LineButton::Send, LineButton::Discard];
-        let (label, buttons) = button_rects(&l, 500.0, 100.0);
+        let (label, buttons) = button_rects(&l, &Words::default(), 500.0, 100.0);
         assert_eq!(buttons.len(), 2);
         assert_eq!(buttons[0].0, LineButton::Send);
         assert!((buttons[1].1.right() - 500.0).abs() < 1e-9);

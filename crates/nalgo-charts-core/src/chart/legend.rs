@@ -4,7 +4,8 @@
 use super::{Chart, Frame};
 use crate::bars::Bar;
 use crate::indicators::Indicator;
-use crate::number::{percent_change, price};
+use crate::locale::words;
+use crate::number::percent_change;
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
 
 /// Left end and top of the legend in its pane.
@@ -23,8 +24,8 @@ const WRAPS_UNDER_PX: f64 = 520.0;
 const RIGHT_PX: f64 = 4.0;
 
 // One value of the bar's row: a muted name, then the value in the bar's color
-struct Part {
-    name: &'static str,
+struct Part<'a> {
+    name: &'a str,
     value: String,
 }
 
@@ -89,18 +90,18 @@ impl Chart {
         }
     }
 
-    fn bar_parts(&self, i: usize, bar: &Bar) -> Vec<Part> {
+    fn bar_parts(&self, i: usize, bar: &Bar) -> Vec<Part<'_>> {
         let show = self.look.legend;
         let mut parts = Vec::with_capacity(6);
         if show.prices {
             for (name, value) in [
-                ("O", bar.open),
-                ("H", bar.high),
-                ("L", bar.low),
-                ("C", bar.close),
+                (words::OPEN, bar.open),
+                (words::HIGH, bar.high),
+                (words::LOW, bar.low),
+                (words::CLOSE, bar.close),
             ] {
                 parts.push(Part {
-                    name,
+                    name: self.locale.words.text(name),
                     value: self.quoted_text(value),
                 });
             }
@@ -109,16 +110,19 @@ impl Chart {
         if let Some(before) = before.filter(|_| show.change) {
             let change = bar.close - before.close;
             let sign = if change < 0.0 { "-" } else { "+" };
-            let mut value = format!("{sign}{}", price(change.abs(), self.decimals()));
+            let mut value = format!(
+                "{sign}{}",
+                self.locale.numbers.text(change.abs(), self.decimals())
+            );
             if let Some(percent) = percent_change(before.close, bar.close) {
-                value += &format!(" ({sign}{}%)", price(percent.abs(), 2));
+                value += &format!(" ({})", self.locale.percent(percent, 2, true));
             }
             parts.push(Part { name: "", value });
         }
         if show.volume {
             parts.push(Part {
-                name: "V",
-                value: self.volume_text(bar.volume),
+                name: self.locale.words.text(words::VOLUME),
+                value: self.locale.numbers.volume(bar.volume, &self.locale.words),
             });
         }
         parts
@@ -142,7 +146,7 @@ impl Chart {
         let left = plot.x + LEFT_PX;
         let mut x = left;
         for part in &parts {
-            let name = part.name.len() as f64 * one;
+            let name = part.name.chars().count() as f64 * one;
             let gap = if part.name.is_empty() {
                 0.0
             } else {
@@ -188,7 +192,7 @@ impl Chart {
             let text = format!(
                 "{} {}",
                 plot.title,
-                value.map_or("-".into(), |v| price(v, digits))
+                value.map_or("-".into(), |v| self.locale.numbers.text(v, digits))
             );
             let color = ind.plot_color(k, i).unwrap_or(self.theme.muted);
             let wide = p.measure_text(&text, self.text_px());

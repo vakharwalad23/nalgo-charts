@@ -4,6 +4,7 @@
 use super::events::{ChartEvent, Response};
 use super::{Chart, Frame};
 use crate::bars::{Bar, Bars, TickEffect};
+use crate::locale::words;
 use crate::paint::{Align, Baseline, Painter, Point, TextStyle};
 
 /// The full bars kept aside while replay shows the first `shown` of them.
@@ -168,7 +169,10 @@ impl Chart {
         };
         let plot = frame.layout.plot;
         p.text(
-            &format!("Replay {shown} / {total}"),
+            &self.locale.words.fill(
+                words::REPLAY,
+                &[("shown", &shown.to_string()), ("total", &total.to_string())],
+            ),
             Point::new(plot.right() - 8.0, plot.y + 6.0),
             TextStyle {
                 color: self.theme.accent,

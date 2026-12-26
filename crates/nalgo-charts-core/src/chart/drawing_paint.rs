@@ -8,6 +8,7 @@ use crate::drawings::{
     DrawingStyle, DrawingTool, Ink, OWN_LEVEL, Prim, SavedDrawing, Sketch, handles, level_color,
     pill_box, prims,
 };
+use crate::locale::words;
 use crate::paint::{Align, Baseline, Painter, Rect, Rgba, Stroke, TextStyle};
 
 /// Opacity of a position tool's target and stop zones.
@@ -52,6 +53,7 @@ impl Chart {
             trail: &trail,
             plot: frame.layout.plot,
             decimals: self.terms.decimals() as usize,
+            locale: &self.locale,
         });
         let (fill, labels) = (d.style.fill != Some(false), d.style.labels != Some(false));
         let written = d.tool.has_text();
@@ -204,7 +206,10 @@ impl Chart {
                 id: String::new(),
                 tool: draft.tool,
                 points,
-                text: draft.tool.has_text().then(|| super::brush::NOTE.to_owned()),
+                text: draft
+                    .tool
+                    .has_text()
+                    .then(|| self.locale.words.text(words::NOTE).to_owned()),
                 style: self.next_style,
                 locked: false,
             };

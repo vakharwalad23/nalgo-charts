@@ -3,8 +3,9 @@
 
 use super::Chart;
 use crate::json::Json;
+use crate::locale::Locale;
 use crate::paint::{Dash, Rgba, Stroke};
-use crate::scale::{Scale, ScaleMode};
+use crate::scale::{Reading, Scale, ScaleMode};
 use crate::units::{Unit, UnitKind};
 
 /// Text sizes a host may set, in pixels, and the one a chart opens with.
@@ -403,32 +404,39 @@ impl Chart {
 
     /// Appends the text of a price on `scale`.
     pub(crate) fn push_label(&self, scale: &Scale, value: f64, decimals: usize, out: &mut String) {
-        match &self.look.unit {
-            Some(unit) if scale.reads.kind == crate::scale::Reading::Unit => {
-                unit.push(out, scale.reads.of(value), decimals);
-            }
-            _ => scale.label(value, decimals, out),
+        let v = scale.reads.of(value);
+        match (scale.reads.kind, &self.look.unit) {
+            (Reading::Unit, Some(unit)) => unit.push(out, &self.locale.numbers, v, decimals),
+            (Reading::Percent, _) => out.push_str(&self.locale.percent(v, decimals, true)),
+            _ => self.locale.numbers.push(out, v, decimals),
         }
     }
 
     /// The text of a quoted price in the legend and on markers: in the unit when it measures
     /// prices, as quoted otherwise.
     pub(crate) fn quoted_text(&self, value: f64) -> String {
+        let mut out = String::with_capacity(16);
+        let (numbers, decimals) = (&self.locale.numbers, self.decimals());
         match self.look.price_unit() {
-            Some(unit) => {
-                let mut out = String::new();
-                unit.push_price(&mut out, value, self.decimals());
-                out
-            }
-            None => crate::number::price(value, self.decimals()),
+            Some(unit) => unit.push_price(&mut out, numbers, value, decimals),
+            None => numbers.push(&mut out, value, decimals),
         }
+        out
     }
 
-    pub(crate) fn volume_text(&self, volume: f64) -> String {
-        match &self.look.unit {
-            Some(unit) => unit.volume(volume),
-            None => Unit::default().volume(volume),
+    /// Sets how numbers and words are written; false when it is the locale in use.
+    pub fn set_locale(&mut self, locale: Locale) -> bool {
+        if locale == self.locale {
+            return false;
         }
+        self.touch();
+        self.locale = locale;
+        true
+    }
+
+    /// The locale in use.
+    pub fn locale(&self) -> &Locale {
+        &self.locale
     }
 }
 

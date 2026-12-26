@@ -11,6 +11,7 @@ pub mod drawings;
 pub mod heikin_ashi;
 pub mod indicators;
 pub mod json;
+pub mod locale;
 pub mod number;
 pub mod order;
 pub mod paint;

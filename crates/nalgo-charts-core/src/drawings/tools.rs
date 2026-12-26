@@ -1,7 +1,8 @@
 //! Geometry of the position tools, the arrow, the Fibonacci extension and the pitchfork.
 
 use super::geometry::{Ink, OWN_LEVEL, Prim, Sketch, extend, level_label, levels, line};
-use crate::number::{percent_change, price};
+use crate::locale::words;
+use crate::number::percent_change;
 use crate::paint::{Point, Rect};
 
 /// Fibonacci extension levels, as ratios of the first leg added to the third point.
@@ -12,15 +13,6 @@ const ARROW_HEAD_PX: f64 = 10.0;
 const ARROW_HEAD_TURN: (f64, f64) = (0.900_447_102_352_676_9, 0.434_965_534_111_230_2);
 /// Distance of a label's middle from the edge of its zone, in pixels.
 const LABEL_OFF_PX: f64 = 14.0;
-
-fn signed_percent(from: f64, to: f64) -> String {
-    let pct = percent_change(from, to).unwrap_or(0.0);
-    if pct > 0.0 {
-        format!("+{}%", price(pct, 2))
-    } else {
-        format!("{}%", price(pct, 2))
-    }
-}
 
 fn zone(left: f64, right: f64, y0: f64, y1: f64) -> Vec<Point> {
     vec![
@@ -46,9 +38,9 @@ pub(super) fn position(
     out: &mut Vec<Prim>,
     long: bool,
     (a, b, c): (Point, Point, Option<Point>),
-    values: &[f64],
-    decimals: usize,
+    s: &Sketch<'_>,
 ) {
+    let (values, decimals, locale) = (s.values, s.decimals, s.locale);
     let entry = values.first().copied().unwrap_or(0.0);
     let (b, c, target, stop) = match c {
         Some(c) => (
@@ -76,30 +68,33 @@ pub(super) fn position(
     out.push(Prim::Zone(zone(left, right, a.y, c.y), false));
     out.push(Prim::Line(Point::new(left, a.y), Point::new(right, a.y)));
     let mid = (left + right) / 2.0;
+    let level = |word, at: f64| {
+        let change = percent_change(entry, at).unwrap_or(0.0);
+        locale.words.fill(
+            word,
+            &[
+                ("price", &locale.numbers.text(at, decimals)),
+                ("change", &locale.percent(change, 2, true)),
+            ],
+        )
+    };
     out.push(Prim::Pill(
-        format!(
-            "Target {} ({})",
-            price(target, decimals),
-            signed_percent(entry, target)
-        ),
+        level(words::POSITION_TARGET, target),
         label_at(mid, a.y, b.y),
         Ink::Up,
     ));
     out.push(Prim::Pill(
-        format!(
-            "Stop {} ({})",
-            price(stop, decimals),
-            signed_percent(entry, stop)
-        ),
+        level(words::POSITION_STOP, stop),
         label_at(mid, a.y, c.y),
         Ink::Down,
     ));
     let risk = (stop - entry).abs();
     let ratio = if risk > 0.0 {
-        format!("R:R {}", price((target - entry).abs() / risk, 2))
+        locale.numbers.text((target - entry).abs() / risk, 2)
     } else {
-        "R:R -".to_owned()
+        "-".to_owned()
     };
+    let ratio = locale.words.fill(words::POSITION_RATIO, &[("n", &ratio)]);
     out.push(Prim::Pill(ratio, Point::new(mid, a.y), Ink::Own));
 }
 
@@ -142,7 +137,7 @@ pub(super) fn fib_extension(
     out.push(Prim::Line(b, c));
     let leg = s.value(1) - s.value(0);
     let rows = FIB_EXTENSION_LEVELS.map(|level| {
-        let label = level_label(level, s.value(2) + leg * level, s.decimals);
+        let label = level_label(s.locale, level, s.value(2) + leg * level, s.decimals);
         (c.y + (b.y - a.y) * level, label)
     });
     levels(out, rows, c.x, s.plot.right());

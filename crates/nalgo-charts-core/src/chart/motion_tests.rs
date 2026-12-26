@@ -256,7 +256,7 @@ fn the_gliding_bar_draws_soft_edges_and_the_tag_reads_the_real_price() {
             _ => None,
         })
         .collect();
-    let real = crate::chart::format_price(close + 0.77, 2);
+    let real = c.locale.numbers.text(close + 0.77, 2);
     assert!(texts.contains(&real), "{texts:?} has no {real}");
     // The plain painter draws the soft rectangles as rectangles, wick and body
     let rects = r.ops.iter().filter(|o| matches!(o, Op::Rect(..))).count();

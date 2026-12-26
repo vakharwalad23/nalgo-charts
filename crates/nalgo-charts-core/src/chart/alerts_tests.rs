@@ -206,7 +206,7 @@ fn alerts_draw_a_line_a_label_and_an_axis_tag() {
     c.render(&mut r);
     let texts = r.texts();
     assert!(texts.contains(&"Above 24510"));
-    assert!(texts.contains(&"24510.00"));
+    assert!(texts.contains(&"24,510.00"));
     c.set_alert("a", "", dec!(30000), false);
     let mut r = Recorder::default();
     c.render(&mut r);
@@ -249,12 +249,12 @@ fn an_alert_tag_steps_off_the_last_price_tag() {
             .unwrap()
     };
     c.set_alert("near", "", dec!(24501), false);
-    let last = tag_y(&c, "24500.00");
-    let alert = tag_y(&c, "24501.00");
+    let last = tag_y(&c, "24,500.00");
+    let alert = tag_y(&c, "24,501.00");
     assert!((alert - last).abs() >= 18.0, "{alert} {last}");
     assert!(alert < last);
     c.set_alert("near", "", dec!(24499), false);
-    assert!(tag_y(&c, "24499.00") > tag_y(&c, "24500.00") + 17.9);
+    assert!(tag_y(&c, "24,499.00") > tag_y(&c, "24,500.00") + 17.9);
     c.set_alert("near", "", dec!(24520), false);
-    assert!((tag_y(&c, "24520.00") - y_of(&c, 24_520.0)).abs() < 1.0);
+    assert!((tag_y(&c, "24,520.00") - y_of(&c, 24_520.0)).abs() < 1.0);
 }

@@ -313,7 +313,7 @@ pub trait Painter {
 
     /// Width of a text in pixels; the default assumes typical glyphs.
     fn measure_text(&self, text: &str, size: f64) -> f64 {
-        text.chars().count() as f64 * size * GLYPH_ADVANCE
+        text_width(text, size)
     }
 
     /// Clips everything after it to a rectangle until `unclip`.
@@ -326,6 +326,21 @@ pub trait Painter {
 /// Advance of a typical glyph of a chart label as a share of the font size, for sizes worked out
 /// before a painter measures the text.
 pub const GLYPH_ADVANCE: f64 = 0.5;
+/// From here on, scripts are written in full squares: Chinese, Japanese, Korean, symbols.
+const FIRST_SQUARE: char = '\u{2e80}';
+
+/// Width a text takes, for layouts made before a painter measures it: one advance per letter of
+/// the chart's own face, two for a full square.
+pub fn text_width(text: &str, size: f64) -> f64 {
+    let glyphs = if text.is_ascii() {
+        text.len()
+    } else {
+        text.chars()
+            .map(|c| if c < FIRST_SQUARE { 1 } else { 2 })
+            .sum()
+    };
+    glyphs as f64 * size * GLYPH_ADVANCE
+}
 
 /// One call a `Recorder` saw.
 #[derive(Clone, Debug, PartialEq)]

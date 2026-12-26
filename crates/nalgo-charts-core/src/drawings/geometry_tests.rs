@@ -1,4 +1,5 @@
 use super::*;
+use crate::locale::Locale;
 
 const PLOT: Rect = Rect::new(0.0, 0.0, 400.0, 300.0);
 
@@ -23,17 +24,24 @@ fn draw(tool: DrawingTool, pixels: &[Point]) -> Vec<Prim> {
         trail: &[],
         plot: PLOT,
         decimals: 2,
+        locale: &Locale::default(),
     })
 }
 
 #[test]
 fn measure_labels_match_the_web_tool() {
     assert_eq!(
-        measure_label(100.0, 112.3, 14, 2),
+        measure_label(&Locale::default(), 100.0, 112.3, 14, 2),
         "+12.30 (+12.30%), 14 bars"
     );
-    assert_eq!(measure_label(100.0, 90.0, -1, 1), "-10.0 (-10.00%), 1 bar");
-    assert_eq!(measure_label(0.0, 0.0, 0, 0), "0 (0.00%), 0 bars");
+    assert_eq!(
+        measure_label(&Locale::default(), 100.0, 90.0, -1, 1),
+        "-10.0 (-10.00%), 1 bar"
+    );
+    assert_eq!(
+        measure_label(&Locale::default(), 0.0, 0.0, 0, 0),
+        "0 (0.00%), 0 bars"
+    );
 }
 
 #[test]

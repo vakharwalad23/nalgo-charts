@@ -27,7 +27,7 @@ pub(super) fn pattern_fields(pick: Option<&PatternPick>) -> Json {
         // Ids are 52 bits, so a float holds each exactly
         ("id", Json::Number(p.id as f64)),
         ("kind", p.kind.into()),
-        ("label", p.label.into()),
+        ("label", p.label.as_str().into()),
         ("scale", p.scale.name().into()),
         ("stage", p.stage.name().into()),
         ("expected", expected.into()),

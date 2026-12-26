@@ -4,6 +4,7 @@
 use super::events::{ChartEvent, Response};
 use super::{Chart, Frame};
 use crate::drawings::{DrawingPoint, DrawingTool, MAX_BRUSH_POINTS, SavedDrawing, simplify_to};
+use crate::locale::words;
 use crate::paint::Point;
 
 /// Pixels the pointer travels before a stroke takes another point.
@@ -12,9 +13,6 @@ const BRUSH_STEP_PX: f64 = 3.0;
 const MAX_STROKE_POINTS: usize = 4096;
 /// Pixels a simplified path may stray from the stroke.
 const BRUSH_TOLERANCE_PX: f64 = 0.75;
-
-/// Text of a new note or callout until the user writes theirs.
-pub(super) const NOTE: &str = "Note";
 
 /// Adds the pointer to a stroke once it is far enough from the last point.
 pub(super) fn extend(stroke: &mut Vec<Point>, at: Point) -> Response {
@@ -61,7 +59,9 @@ impl Chart {
         self.drawing_seq += 1;
         let first = points.first().map_or(0, |p| p.timestamp.unsigned_abs());
         let id = format!("d{first:x}{:x}", self.drawing_seq);
-        let text = tool.has_text().then(|| NOTE.to_owned());
+        let text = tool
+            .has_text()
+            .then(|| self.locale.words.text(words::NOTE).to_owned());
         self.drawings.push(SavedDrawing {
             id: id.clone(),
             tool,

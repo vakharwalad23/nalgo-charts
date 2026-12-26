@@ -3,15 +3,15 @@
 
 use super::events::{Gesture, Pan, Pointer, PointerType, Response};
 use super::{Chart, Layout};
-use crate::paint::{GLYPH_ADVANCE, Point, Rect};
+use crate::locale::words;
+use crate::paint::{Point, Rect, text_width};
 
 /// Pixels a drag travels up or down, more than it does sideways, before it frees the price scale.
 const FREE_PX: f64 = 24.0;
 /// Longest gap between two clicks on the price axis that count as a double click, in
 /// milliseconds.
 const DOUBLE_CLICK_MS: f64 = 400.0;
-/// What the button that fits the price scale says, and the space beside it, in pixels.
-pub(crate) const AUTO: &str = "AUTO";
+/// Space beside the text of the button that fits the price scale, in pixels.
 const AUTO_PAD_PX: f64 = 10.0;
 
 impl Chart {
@@ -20,7 +20,7 @@ impl Chart {
     pub(crate) fn auto_button(&self, layout: &Layout) -> Option<Rect> {
         self.manual.is_some().then(|| {
             let (axis, time) = (layout.axis, layout.time_axis);
-            let glyphs = AUTO.len() as f64 * self.text_px() * GLYPH_ADVANCE;
+            let glyphs = text_width(self.locale.words.text(words::AUTO), self.text_px());
             let wide = (glyphs + 2.0 * AUTO_PAD_PX).min(time.width);
             let x = if axis.x > time.x {
                 time.right() - wide

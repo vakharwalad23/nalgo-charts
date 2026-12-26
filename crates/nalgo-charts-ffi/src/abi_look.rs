@@ -36,6 +36,13 @@ pub extern "C" fn nalgo_chart_quote(
     })
 }
 
+/// Takes the locale document (JSON) in the text input: `numbers` with `grouping`, `group`,
+/// `decimal` and `short_form`, and `words`, the texts by key; 1 when it was readable.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_locale(handle: *mut ChartHost, text_len: u32) -> u32 {
+    with(handle, 0, |h| u32::from(h.set_locale(len(text_len))))
+}
+
 /// Makes the change to drawings the object (JSON) in the text input asks for: a look, text, lock,
 /// order, copy or removal; returns flags.
 #[unsafe(no_mangle)]

@@ -4,6 +4,7 @@
 use rust_decimal::Decimal;
 
 use crate::json::Json;
+use crate::locale::{Word, words};
 
 /// What a line stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,14 +140,15 @@ impl LineButton {
         Self::ALL.into_iter().find(|b| b.name() == name)
     }
 
-    /// The button's text.
-    pub const fn text(self) -> &'static str {
+    /// What the button says.
+    pub const fn word(self) -> Word {
         match self {
-            Self::Cancel | Self::Discard => "X",
-            Self::Exit => "Exit",
-            Self::Reverse => "Rev",
-            Self::AddExits => "+SL/T",
-            Self::Send => "Send",
+            Self::Cancel => words::CANCEL_BUTTON,
+            Self::Exit => words::EXIT_BUTTON,
+            Self::Reverse => words::REVERSE_BUTTON,
+            Self::AddExits => words::ADD_EXITS_BUTTON,
+            Self::Send => words::SEND_BUTTON,
+            Self::Discard => words::DISCARD_BUTTON,
         }
     }
 }

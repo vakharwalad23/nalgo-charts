@@ -1,5 +1,6 @@
 use super::super::{DrawingTool, Sketch, prims};
 use super::*;
+use crate::locale::Locale;
 
 const PLOT: Rect = Rect::new(0.0, 0.0, 400.0, 300.0);
 
@@ -14,6 +15,7 @@ fn draw(tool: DrawingTool, pixels: &[Point], values: &[f64]) -> Vec<Prim> {
         trail: &[],
         plot: PLOT,
         decimals: 2,
+        locale: &Locale::default(),
     })
 }
 

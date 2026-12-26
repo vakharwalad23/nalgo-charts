@@ -278,7 +278,8 @@ fn line_buttons_and_locked_lines_raise_events() {
     let frame = c.frame();
     let y = frame.price.y_of(24_500.0);
     let line = &c.lines().lines()[0];
-    let (_, buttons) = crate::trading::button_rects(line, frame.layout.plot.right() - 4.0, y);
+    let (_, buttons) =
+        crate::trading::button_rects(line, &c.locale.words, frame.layout.plot.right() - 4.0, y);
     let b = buttons[0].1;
     let r = c.pointer(mouse(PointerKind::Down, b.x + 2.0, b.y + 2.0));
     assert_eq!(

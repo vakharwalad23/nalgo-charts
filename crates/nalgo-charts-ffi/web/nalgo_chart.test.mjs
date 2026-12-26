@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { chartLocale } from './locale.mjs';
 import { loadChart } from './nalgo_chart.mjs';
 import { zoneOffsets } from './zone.mjs';
 
@@ -48,7 +49,8 @@ const page = async () => {
     new Float64Array(e.memory.buffer, at, pairs.length).set(pairs);
     return e.nalgo_chart_set_zones(h, pairs.length / 2, 0);
   };
-  return { module, e, h, add, labels, zone };
+  const locale = (name, words) => e.nalgo_chart_locale(h, text(JSON.stringify(chartLocale(name, words))));
+  return { module, e, h, add, labels, zone, locale };
 };
 
 test('a chart draws without the indicator module and says when one is needed', async () => {
@@ -85,6 +87,17 @@ test('labels and indicators follow the time zone', async () => {
   assert.match(paris, /23:\d\d/);
   assert.doesNotMatch(paris, /22:\d\d/);
   assert.match(paris, /Day open 147\.00/);
+});
+
+test('numbers and words follow the language', async () => {
+  const { e, h, labels, locale } = await page();
+  assert.equal(locale('de-DE', { open: 'Er' }), 1);
+  e.nalgo_chart_tick(h, START + BARS * 60000, 1234.5, 1);
+  const german = labels();
+  assert.match(german, /1\.234,50/);
+  assert.match(german, /Er/);
+  assert.equal(locale('en-US'), 1);
+  assert.match(labels(), /1,234\.50/);
 });
 
 test('a source that does not compile keeps its diagnostics across the modules', async () => {

@@ -1,5 +1,6 @@
 use super::super::{DrawingTool, MAX_PATH_POINTS, hit, prims};
 use super::*;
+use crate::locale::Locale;
 use crate::paint::Rect;
 
 const A: Point = Point::new(100.0, 200.0);
@@ -16,6 +17,7 @@ fn sketch(tool: DrawingTool, pixels: &[Point]) -> Vec<Prim> {
         trail: &[],
         plot: Rect::new(0.0, 0.0, 400.0, 300.0),
         decimals: 2,
+        locale: &Locale::default(),
     })
 }
 
@@ -92,21 +94,6 @@ fn ranges_say_what_they_measure() {
     assert_eq!(labels(&date), ["14 bars, 2h 15m"]);
     let both = sketch(DrawingTool::Measure, &[A, B]);
     assert_eq!(labels(&both), ["+10.00 (+10.00%), 14 bars"]);
-}
-
-#[test]
-fn a_length_of_time_shows_its_two_largest_units() {
-    let minute = 60_000;
-    for (minutes, text) in [
-        (0, "0m"),
-        (45, "45m"),
-        (120, "2h"),
-        (-135, "2h 15m"),
-        (1_440, "1d"),
-        (3 * 1_440 + 250, "3d 4h"),
-    ] {
-        assert_eq!(span(minutes * minute), text);
-    }
 }
 
 #[test]

@@ -1,9 +1,8 @@
 //! Grid, watermark, price and time axes and the crosshair.
 
-use super::format::price;
-use super::pan::AUTO;
 use super::{Chart, Frame};
-use crate::paint::{Align, Baseline, GLYPH_ADVANCE, Painter, Point, Stroke, TextStyle};
+use crate::locale::words;
+use crate::paint::{Align, Baseline, Painter, Point, Stroke, TextStyle};
 use crate::scale::Reading;
 
 /// Least gap between two time labels, in pixels.
@@ -20,6 +19,16 @@ const WATERMARK_ALPHA: f64 = 0.07;
 const WATERMARK_PX: f64 = 44.0;
 const WATERMARK_STEP: f64 = 4.0;
 const WATERMARK_SHARE: f64 = 0.6;
+/// A label of the time axis.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TimeLabel {
+    /// Its middle in pixels.
+    pub(crate) x: f64,
+    pub(crate) text: String,
+    /// Whether it starts a new date, which stands out from the labels between.
+    pub(crate) date: bool,
+}
+
 impl Chart {
     pub(super) fn decimals(&self) -> usize {
         self.terms.decimals() as usize
@@ -28,7 +37,7 @@ impl Chart {
     // Bars between time labels at the current zoom
     fn time_step(&self) -> usize {
         let bar = self.view.bar_space();
-        let wide = self.time_label_chars() as f64 * self.text_px() * GLYPH_ADVANCE;
+        let wide = self.time_label_width();
         let gap = TIME_GAP_PX.max(wide + TIME_PAD_PX);
         TIME_STEPS
             .iter()
@@ -37,7 +46,7 @@ impl Chart {
             .unwrap_or(2000)
     }
 
-    pub(crate) fn draw_grid(&self, p: &mut dyn Painter, frame: &Frame, labels: &[(f64, String)]) {
+    pub(crate) fn draw_grid(&self, p: &mut dyn Painter, frame: &Frame, labels: &[TimeLabel]) {
         let plot = frame.layout.plot;
         let look = self.look.grid;
         let grid = Stroke {
@@ -55,8 +64,7 @@ impl Chart {
             p.stroke_path(&[Point::new(plot.x, y), Point::new(plot.right(), y)], grid);
         }
         let bottom = frame.layout.time_axis.y;
-        for (x, _) in labels.iter().filter(|_| look.vertical) {
-            let x = *x;
+        for x in labels.iter().map(|l| l.x).filter(|_| look.vertical) {
             if x < plot.x || x > plot.right() {
                 continue;
             }
@@ -117,7 +125,7 @@ impl Chart {
         );
     }
 
-    pub(crate) fn time_labels(&self, frame: &Frame) -> Vec<(f64, String)> {
+    pub(crate) fn time_labels(&self, frame: &Frame) -> Vec<TimeLabel> {
         let Some((from, to)) = frame.visible else {
             return Vec::new();
         };
@@ -136,7 +144,12 @@ impl Chart {
                     .checked_sub(step)
                     .and_then(|j| self.bars.get(j))
                     .map(|b| b.time);
-                Some((self.bar_x(frame, i), self.axis_time(time, prev)))
+                let (text, date) = self.axis_time(time, prev);
+                Some(TimeLabel {
+                    x: self.bar_x(frame, i),
+                    text,
+                    date,
+                })
             })
             .collect()
     }
@@ -145,7 +158,7 @@ impl Chart {
         &self,
         p: &mut dyn Painter,
         frame: &Frame,
-        labels: &[(f64, String)],
+        labels: &[TimeLabel],
     ) {
         let axis = frame.layout.axis;
         let line = Stroke::solid(self.theme.grid, 1.0);
@@ -196,7 +209,7 @@ impl Chart {
                 if y < rect.y + 8.0 || y > rect.bottom() - 6.0 {
                     continue;
                 }
-                let text = price(t, decimals as usize);
+                let text = self.locale.numbers.text(t, decimals as usize);
                 p.text(
                     &text,
                     Point::new(axis.x + LABEL_X, y),
@@ -205,17 +218,17 @@ impl Chart {
             }
         }
         p.clip(ta);
-        for (x, text) in labels {
+        for label in labels {
             let style = muted(Align::Center, Baseline::Middle);
             // Dates stand out from the clock times between them
-            let color = if text.contains(' ') {
+            let color = if label.date {
                 self.theme.text
             } else {
                 style.color
             };
             p.text(
-                text,
-                Point::new(*x, ta.y + ta.height / 2.0),
+                &label.text,
+                Point::new(label.x, ta.y + ta.height / 2.0),
                 TextStyle { color, ..style },
             );
         }
@@ -224,7 +237,7 @@ impl Chart {
             // Over a time label that reaches this far
             p.fill_rect(button, self.theme.bg);
             p.text(
-                AUTO,
+                self.locale.words.text(words::AUTO),
                 Point::new(
                     button.x + button.width / 2.0,
                     button.y + button.height / 2.0,

@@ -69,7 +69,7 @@ impl Chart {
         let right = label_right(&frame.layout);
         for line in self.lines.lines() {
             let y = frame.price.y_of(self.lines.shown_price(line));
-            let (_, buttons) = button_rects(line, right, y);
+            let (_, buttons) = button_rects(line, &self.locale.words, right, y);
             if let Some((button, _)) = buttons.iter().find(|(_, r)| r.contains(p.at)) {
                 return Some(Response::with(ChartEvent::LineButton {
                     id: line.id.clone(),
@@ -77,9 +77,13 @@ impl Chart {
                 }));
             }
         }
-        let (line, label) = self
-            .lines
-            .hit(p.at, line_reach(p.device), right, &frame.price)?;
+        let (line, label) = self.lines.hit(
+            p.at,
+            line_reach(p.device),
+            right,
+            &frame.price,
+            &self.locale.words,
+        )?;
         let row = frame.price.y_of(self.lines.shown_price(line));
         let (id, draggable, reason) = (line.id.clone(), line.draggable, line.lock_reason.clone());
         if draggable && self.lines.begin(&id) {

@@ -3,6 +3,7 @@
 use super::Chart;
 
 const SECOND_MS: i64 = 1_000;
+const HOUR_MS: i64 = 3_600 * SECOND_MS;
 /// Bars shorter than this count down in milliseconds.
 const SHORT_MS: i64 = 10 * SECOND_MS;
 
@@ -36,7 +37,14 @@ impl Chart {
             return None;
         }
         let left = self.bar_close_ms()?.checked_sub(self.now?)?;
-        (left >= 0).then(|| time_left(left, self.bars.period_ms() < SHORT_MS))
+        (left >= 0).then(|| {
+            // Whole seconds rounded up, and from a day on whole hours, which do not flicker
+            let hours = (left + SECOND_MS - 1) / HOUR_MS;
+            if hours >= 24 {
+                return self.locale.span(hours * HOUR_MS);
+            }
+            time_left(left, self.bars.period_ms() < SHORT_MS)
+        })
     }
 }
 
@@ -49,9 +57,7 @@ fn time_left(ms: i64, short: bool) -> String {
     }
     let secs = (ms + SECOND_MS - 1) / SECOND_MS;
     let (h, m, s) = (secs / 3_600, secs / 60 % 60, secs % 60);
-    if h >= 24 {
-        format!("{}d {}h", h / 24, h % 24)
-    } else if h > 0 {
+    if h > 0 {
         format!("{h}:{m:02}:{s:02}")
     } else {
         format!("{m:02}:{s:02}")

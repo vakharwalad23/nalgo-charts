@@ -148,10 +148,18 @@ impl Chart {
             Some(unit) if !self.settings.scale.is_rebased() => {
                 let share = if unit.is_change() { CHANGE_SHARE } else { 1.0 };
                 let mut text = String::new();
-                unit.push_price(&mut text, last * share, self.decimals());
+                unit.push_price(
+                    &mut text,
+                    &self.locale.numbers,
+                    last * share,
+                    self.decimals(),
+                );
                 text.chars().count()
             }
-            _ => crate::number::price(last, self.decimals()).len(),
+            _ => {
+                let text = self.locale.numbers.text(last, self.decimals());
+                text.chars().count()
+            }
         };
         let text = chars as f64 * self.look.text * crate::paint::GLYPH_ADVANCE;
         let steps = ((text + AXIS_PAD_PX) / AXIS_STEP_PX).ceil();

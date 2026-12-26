@@ -1,4 +1,5 @@
 use super::*;
+use crate::locale::Locale;
 use crate::paint::Point;
 
 const PLOT: Rect = Rect::new(0.0, 0.0, 800.0, 400.0);
@@ -16,6 +17,7 @@ fn label(tool: DrawingTool, text: &str, pixels: &[(f64, f64)]) -> Option<(Point,
         trail: &[],
         plot: PLOT,
         decimals: 2,
+        locale: &Locale::default(),
     };
     let mut out = Vec::new();
     caption(&mut out, &sketch);

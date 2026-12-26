@@ -46,9 +46,22 @@ fn the_text_rounds_up_and_grows_hours() {
     assert_eq!(time_left(1, false), "00:01");
     assert_eq!(time_left(59_001, false), "01:00");
     assert_eq!(time_left(3_600_000, false), "1:00:00");
-    assert_eq!(time_left(86_400_000 - 1, false), "1d 0h");
-    assert_eq!(time_left(29 * 86_400_000 + 5 * 3_600_000, false), "29d 5h");
     assert_eq!(time_left(6 * 3_600_000 + 15 * MIN + 1, false), "6:15:01");
+}
+
+#[test]
+fn a_long_bar_counts_days_and_hours() {
+    let week = 7 * 24 * 60 * MIN;
+    let mut c = chart(week, 3, true);
+    let close = c.bar_close_ms().unwrap();
+    for (left, text) in [
+        (6 * 86_400_000 + 5 * 3_600_000 + 1, "6d 5h"),
+        (86_400_000 - 1, "1d"),
+        (86_400_000 - 1_000, "23:59:59"),
+    ] {
+        c.set_now(Some(close - left));
+        assert_eq!(c.countdown_text().as_deref(), Some(text));
+    }
 }
 
 #[test]

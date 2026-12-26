@@ -54,7 +54,6 @@ pub use events::{
     ChartEvent, DrawingGrab, Gesture, Key, Modifiers, Pan, Pointer, PointerKind, PointerType,
     Response, RowGrab,
 };
-pub use format::price as format_price;
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::Grab;
 pub use history::MAX_UNDO;
@@ -77,6 +76,7 @@ use crate::by_id::ById;
 use crate::calendar::Calendar;
 use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use crate::indicators::{Indicator, IndicatorEngine, default_engine};
+use crate::locale::Locale;
 use crate::paint::Point;
 use crate::scale::Scale;
 use crate::theme::Theme;
@@ -104,6 +104,7 @@ pub struct Chart {
     /// Colors.
     pub theme: Theme,
     look: Look,
+    locale: Locale,
     // The price range per bar width a locked scale keeps
     ratio: Option<look::Ratio>,
     quote: Quote,
@@ -191,6 +192,7 @@ impl Chart {
             height: 0.0,
             theme: Theme::default(),
             look: Look::default(),
+            locale: Locale::default(),
             ratio: None,
             quote: Quote::default(),
             renko: None,

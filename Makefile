@@ -47,7 +47,7 @@ wasm: ## the chart and the indicator language as WebAssembly modules, in dist/wa
 	mkdir -p dist/wasm
 	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
-	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs dist/wasm/
+	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs crates/nalgo-charts-ffi/web/locale.mjs dist/wasm/
 
 bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
