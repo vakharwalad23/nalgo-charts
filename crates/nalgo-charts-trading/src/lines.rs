@@ -1,4 +1,4 @@
-//! Trade lines: orders, bracket legs, GTT legs, positions and drafts drawn at their price. A
+//! Trade lines: orders, bracket legs, trigger orders, positions and drafts drawn at their price. A
 //! draggable line follows the pointer; with follow on, the stop loss and target of its group
 //! move by the same distance. A drop gives the snapped prices for the client to act on.
 
