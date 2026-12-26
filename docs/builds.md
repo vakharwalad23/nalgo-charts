@@ -48,3 +48,8 @@ The features have the same names. `nsl` links the indicator language into the li
 ```bash
 cargo build --release -p nalgo-charts-ffi --no-default-features --features "drawings nsl"
 ```
+
+`make libraries` builds the ones the Flutter package downloads: macOS, iOS and its simulator, Android,
+Linux with glibc 2.30 or newer, and Windows on x86-64. It needs a Mac with Xcode, the Android NDK and
+Docker, and ends in `dist/libraries` with the hashes in `packages/flutter/libraries.json`. Each Linux
+one draws a chart before the script ends.

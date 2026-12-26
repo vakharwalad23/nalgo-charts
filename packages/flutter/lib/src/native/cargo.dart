@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';
@@ -23,46 +24,107 @@ String? rustTarget(CodeConfig code) => switch ((code.targetOS, code.targetArchit
 typedef BuiltLibrary = ({Uri file, List<Uri> sources});
 
 /// Builds the engine in the crate at `crate` for `target`, with its output kept under `output`.
+/// `locked` holds cargo to the lockfile beside the crate.
 Future<BuiltLibrary> buildWithCargo({
   required Uri crate,
   required String target,
   required CodeConfig code,
   required Uri output,
+  bool locked = false,
 }) async {
   final cargo = _cargo();
-  final run = await Process.run(
-    cargo,
-    [
-      'rustc',
-      '--release',
-      '--locked',
-      '--lib',
-      '--crate-type=cdylib',
-      '--target=$target',
-      '--target-dir=${output.toFilePath()}',
-      '--',
-      // Flutter writes its own install name into the library, which may be longer
-      if (code.targetOS == OS.macOS || code.targetOS == OS.iOS)
-        '-Clink-arg=-Wl,-headerpad_max_install_names',
-    ],
-    workingDirectory: crate.toFilePath(),
-    environment: _environment(code, target),
-  );
-  if (run.exitCode != 0) {
+  final arguments = [
+    'rustc',
+    '--release',
+    if (locked) '--locked',
+    '--lib',
+    '--crate-type=cdylib',
+    '--target=$target',
+    '--target-dir=${output.toFilePath()}',
+    '--message-format=json-render-diagnostics',
+    '--',
+    // Flutter writes its own install name into the library, which may be longer
+    if (code.targetOS == OS.macOS || code.targetOS == OS.iOS)
+      '-Clink-arg=-Wl,-headerpad_max_install_names',
+    if (code.targetOS == OS.android) '-Clink-arg=-Wl,-z,max-page-size=16384',
+  ];
+  final ProcessResult run;
+  try {
+    run = await Process.run(
+      cargo,
+      arguments,
+      workingDirectory: crate.toFilePath(),
+      environment: _environment(code, target),
+    );
+  } on ProcessException {
+    throw UnsupportedError('building the chart from source needs Rust, see https://rustup.rs');
+  }
+  final made = libraryOf('${run.stdout}', code.targetOS.dylibFileName(''));
+  if (run.exitCode != 0 || made == null) {
     throw ProcessException(
       cargo,
-      ['rustc', '--target=$target'],
+      arguments,
       '${run.stderr}\nIf the target is missing: rustup target add $target',
       run.exitCode,
     );
   }
-  final folder = output.resolve('$target/release/');
-  final file = folder.resolve(code.targetOS.dylibFileName('nalgo_charts_ffi'));
-  final list = File.fromUri(
-    folder.resolve(code.targetOS == OS.windows ? 'nalgo_charts_ffi.d' : 'libnalgo_charts_ffi.d'),
+  final list = File(made.replaceFirst(RegExp(r'\.\w+$'), '.d'));
+  return (
+    file: Uri.file(made),
+    sources: list.existsSync() ? sourcesOf(await list.readAsString()) : const <Uri>[],
   );
-  final sources = list.existsSync() ? sourcesOf(await list.readAsString()) : <Uri>[];
-  return (file: file, sources: sources);
+}
+
+/// The library in cargo's messages, one JSON object a line; the last one is the crate's own.
+/// `ending` is the file ending of the system, after an empty name.
+String? libraryOf(String messages, String ending) {
+  final suffix = ending.substring(ending.lastIndexOf('.'));
+  String? out;
+  for (final line in messages.split('\n').where((line) => line.startsWith('{'))) {
+    if (jsonDecode(line) case {
+      'reason': 'compiler-artifact',
+      'filenames': final List<Object?> files,
+    }) {
+      out = files.whereType<String>().where((file) => file.endsWith(suffix)).firstOrNull ?? out;
+    }
+  }
+  return out;
+}
+
+/// Writes a crate that is nothing but the engine as published on crates.io.
+Uri publishedCrate(Uri folder, String version) {
+  final crate = Directory.fromUri(folder)..createSync(recursive: true);
+  void write(String name, String text) {
+    final file = File.fromUri(crate.uri.resolve(name));
+    // An unchanged file keeps its time, so cargo builds nothing again
+    if (!file.existsSync() || file.readAsStringSync() != text) {
+      file
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+    }
+  }
+
+  write('Cargo.toml', '''
+[package]
+name = "nalgo-charts-library"
+version = "$version"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nalgo-charts-ffi = "=$version"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[workspace]
+''');
+  write('src/lib.rs', 'pub use nalgo_charts_ffi::*;\n');
+  return crate.uri;
 }
 
 /// The files a dependency list of cargo names: `library: source source`, spaces escaped.

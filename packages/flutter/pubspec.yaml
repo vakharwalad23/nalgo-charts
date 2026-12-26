@@ -18,6 +18,7 @@ platforms:
 
 dependencies:
   code_assets: ^2.2.0
+  crypto: ^3.0.7
   flutter:
     sdk: flutter
   hooks: ^2.2.0
