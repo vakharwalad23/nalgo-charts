@@ -240,6 +240,11 @@ impl Face {
         self.glyphs
     }
 
+    /// Whether the face draws a character.
+    pub fn has(&self, c: char) -> bool {
+        self.glyph_id(c) != GlyphId::default()
+    }
+
     /// The glyph of a character, or the missing glyph.
     pub fn glyph_id(&self, c: char) -> GlyphId {
         let code = u32::from(c);

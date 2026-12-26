@@ -29,7 +29,7 @@ impl ChartHost {
         &self.out
     }
 
-    fn write_out(&mut self, text: &str) {
+    pub(super) fn write_out(&mut self, text: &str) {
         self.out.clear();
         self.out.extend_from_slice(text.as_bytes());
     }
