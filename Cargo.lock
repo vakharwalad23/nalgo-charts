@@ -228,6 +228,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nalgo-charts-import"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-lang",
+ "serde",
+]
+
+[[package]]
 name = "nalgo-charts-indicators"
 version = "0.1.0"
 dependencies = [
