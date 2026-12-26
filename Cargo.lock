@@ -67,6 +67,13 @@ name = "nalgo-charts"
 version = "0.1.0"
 
 [[package]]
+name = "nalgo-charts-patterns"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "nalgo-charts-time"
 version = "0.1.0"
 dependencies = [
