@@ -28,6 +28,16 @@ pub(crate) fn word(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
+/// The version of the exports. A host refuses a module of another one: it goes up when an export
+/// changes or goes, not when one is added.
+pub const ABI: u32 = 1;
+
+/// The version of the exports.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_abi() -> u32 {
+    ABI
+}
+
 /// A new chart; free it with `nalgo_chart_free`.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_new() -> *mut ChartHost {
