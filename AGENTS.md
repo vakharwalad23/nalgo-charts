@@ -11,6 +11,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | Path | Holds |
 |---|---|
 | `crates/nalgo-charts` | the crate people install |
+| `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
 
@@ -21,7 +22,7 @@ A change that adds a top-level folder or a crate adds its row here.
 ```bash
 make setup    # once per clone: toolchain, tools, Git hooks
 make check    # format, lints, licenses, ASCII
-make test     # every Rust test
+make test     # every test
 make help     # everything else
 ```
 

@@ -1,0 +1,21 @@
+[package]
+name = "nalgo-charts-time"
+description = "UTC timestamps, dates and time zones of nalgo-charts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+jiff.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
+
+[lints]
+workspace = true
