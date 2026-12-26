@@ -143,22 +143,40 @@ impl Words {
     /// What a word says with the names in its braces filled in; a name nothing fills stays as
     /// it is written.
     pub fn fill(&self, word: Word, values: &[(&str, &str)]) -> String {
+        let mut out = String::with_capacity(32);
+        self.push_filled(&mut out, word, &mut |out, name| {
+            let value = values.iter().find(|(n, _)| *n == name);
+            value.is_some_and(|(_, text)| {
+                out.push_str(text);
+                true
+            })
+        });
+        out
+    }
+
+    /// Appends what a word says; `write` appends the value of a name, or answers false for one it
+    /// does not know. Only the names the text uses are asked for.
+    pub fn push_filled(
+        &self,
+        out: &mut String,
+        word: Word,
+        write: &mut dyn FnMut(&mut String, &str) -> bool,
+    ) {
         let mut rest = self.text(word);
-        let mut out = String::with_capacity(rest.len() + 16);
         while let Some(open) = rest.find('{') {
             let (before, from) = rest.split_at(open);
             out.push_str(before);
-            let named = from.find('}').and_then(|end| {
-                let name = from.get(1..end)?;
-                let (_, value) = values.iter().find(|(n, _)| *n == name)?;
-                Some((*value, end + 1))
-            });
-            let (text, used) = named.unwrap_or(("{", 1));
-            out.push_str(text);
+            let name = from.find('}').and_then(|end| from.get(1..end));
+            let used = match name {
+                Some(name) if write(out, name) => name.len() + 2,
+                _ => {
+                    out.push('{');
+                    1
+                }
+            };
             rest = from.get(used..).unwrap_or_default();
         }
         out.push_str(rest);
-        out
     }
 }
 

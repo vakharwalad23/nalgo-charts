@@ -5,18 +5,24 @@ use nalgo_charts_time::{Local, Zone};
 use super::Chart;
 use crate::bars::DAY_MS;
 use crate::locale::{Word, words};
+use crate::number;
 use crate::paint::text_width;
 use crate::step::Step;
 
 // 2000-01-01 22:00 UTC, where a 12 hour clock has two digits as well
 const SAMPLE_MS: i64 = 946_764_000_000;
 
-fn two(n: impl Into<i64>) -> String {
-    let n = n.into();
-    if n < 10 {
-        format!("0{n}")
-    } else {
-        n.to_string()
+/// A day within a month on the axis, which is the same in every language.
+const DAY: Word = Word {
+    key: "",
+    english: "{day}",
+};
+
+// The last `least` digits, zeros in front
+fn push_digits(out: &mut String, n: i64, least: u32) {
+    for place in (0..least).rev() {
+        let digit = n / 10_i64.pow(place) % 10;
+        out.push(char::from(b'0' + digit as u8));
     }
 }
 
@@ -41,14 +47,14 @@ impl Chart {
     /// at a new month on daily bars. True with it for a date among clock times or a new year.
     pub(super) fn axis_time(&self, ms: i64, previous: Option<i64>) -> (String, bool) {
         let t = self.on_clock(ms);
-        let (year, m, day) = t.date.parts();
+        let (year, m, _) = t.date.parts();
         let prev = previous.map(|p| self.on_clock(p).date);
         if self.bars.step().is_years() {
             return (year.to_string(), false);
         }
         if self.long_bars() {
             return match prev.map(|p| (p.year() == year, p.month() == m)) {
-                Some((true, true)) => (two(day), false),
+                Some((true, true)) => (self.dated(DAY, ms, t), false),
                 Some((true, false)) => (self.month(t).to_owned(), false),
                 _ => (self.dated(words::MONTH_YEAR, ms, t), true),
             };
@@ -86,32 +92,52 @@ impl Chart {
 
     // A time written as `word` says
     fn dated(&self, word: Word, ms: i64, t: Local) -> String {
-        let w = &self.locale.words;
-        let weekday = words::WEEKDAYS.get(usize::from(t.date.weekday()).wrapping_sub(1));
-        let time = if word == words::DATE_TIME {
-            self.dated(self.clock_word(), ms, t)
-        } else {
-            String::new()
-        };
-        let half = if t.hour() < 12 { words::AM } else { words::PM };
-        let thousandth = ms.rem_euclid(1_000);
-        let pad = if thousandth < 100 { "0" } else { "" };
-        w.fill(
-            word,
-            &[
-                ("weekday", weekday.map_or("", |d| w.text(*d))),
-                ("day", &two(t.date.day())),
-                ("month", self.month(t)),
-                ("year", &t.date.year().to_string()),
-                ("time", &time),
-                ("hour", &two(t.hour())),
-                ("hour12", &((t.hour() + 11) % 12 + 1).to_string()),
-                ("half", w.text(half)),
-                ("minute", &two(t.minute())),
-                ("second", &two(t.seconds % 60)),
-                ("ms", &format!("{pad}{}", two(thousandth))),
-            ],
-        )
+        let mut out = String::with_capacity(32);
+        self.push_dated(&mut out, word, ms, t);
+        out
+    }
+
+    fn push_dated(&self, out: &mut String, word: Word, ms: i64, t: Local) {
+        let own = &self.locale.words;
+        own.push_filled(out, word, &mut |out, name| {
+            let (n, least) = match name {
+                "day" => (i64::from(t.date.day()), 2),
+                "hour" => (t.hour().into(), 2),
+                "minute" => (t.minute().into(), 2),
+                "second" => ((t.seconds % 60).into(), 2),
+                "ms" => (ms.rem_euclid(1_000), 3),
+                "hour12" => {
+                    let hour = i64::from((t.hour() + 11) % 12 + 1);
+                    (hour, 1 + u32::from(hour > 9))
+                }
+                "year" => {
+                    number::push_price(out, t.date.year().into(), 0);
+                    return true;
+                }
+                "month" => {
+                    out.push_str(self.month(t));
+                    return true;
+                }
+                "weekday" => {
+                    let day = words::WEEKDAYS.get(usize::from(t.date.weekday()).wrapping_sub(1));
+                    out.push_str(day.map_or("", |d| own.text(*d)));
+                    return true;
+                }
+                "half" => {
+                    let half = if t.hour() < 12 { words::AM } else { words::PM };
+                    out.push_str(own.text(half));
+                    return true;
+                }
+                // Only the date asks for a clock, so this goes one deep
+                "time" if word == words::DATE_TIME => {
+                    self.push_dated(out, self.clock_word(), ms, t);
+                    return true;
+                }
+                _ => return false,
+            };
+            push_digits(out, n, least);
+            true
+        });
     }
 
     fn finest_ms(&self) -> i64 {
