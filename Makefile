@@ -7,6 +7,7 @@ help: ## list the targets
 setup: hooks ## install the pinned toolchain and the tools the checks use
 	rustup toolchain install --no-self-update
 	command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
+	npm --prefix packages/web ci --no-audit --no-fund
 
 hooks: ## check commit messages, branch names and ASCII before they leave this clone
 	git config core.hooksPath .githooks
@@ -53,14 +54,18 @@ WASM_TARGET = target/wasm32-unknown-unknown
 
 # The plugins of nalgo_chart.wasm, by feature name: `make wasm PLUGINS="drawings alerts"`
 PLUGINS = plugins
+# Only what every browser with WebGL2 can run
+WASM_OPT = packages/web/node_modules/.bin/wasm-opt -O3 --enable-bulk-memory --enable-multivalue \
+	--enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext
 WASM_CHART = cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
 
 wasm: ## the chart with its plugins, the core alone and the indicator language, in dist/wasm
 	mkdir -p dist/wasm
 	$(WASM_CHART)
-	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart_core.wasm
+	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm $(WASM_TARGET)/chart_core.wasm
 	$(WASM_CHART) --features "$(PLUGINS)"
-	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
+	$(WASM_OPT) $(WASM_TARGET)/chart_core.wasm -o dist/wasm/nalgo_chart_core.wasm & core=$$!; \
+	$(WASM_OPT) $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm -o dist/wasm/nalgo_chart.wasm && wait $$core
 	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
 	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs crates/nalgo-charts-ffi/web/locale.mjs dist/wasm/

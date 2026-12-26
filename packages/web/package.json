@@ -1,0 +1,20 @@
+{
+  "name": "nalgo-charts",
+  "version": "0.1.0",
+  "description": "A fast candle chart for any web page, drawn by a Rust engine",
+  "license": "Apache-2.0",
+  "author": "Dhruv Vakharwala",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vakharwalad23/nalgo-charts.git",
+    "directory": "packages/web"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "binaryen": "134.0.0",
+    "typescript": "7.1.2"
+  }
+}
