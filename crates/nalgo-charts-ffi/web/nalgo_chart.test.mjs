@@ -79,3 +79,8 @@ test('a module of another version is refused', async () => {
   await assert.rejects(module.loadIndicators(empty), /version mismatch/);
   assert.equal(module.indicatorsReady, false);
 });
+
+test('the chart module carries no standard float formatter', () => {
+  // `f64::clamp` with bounds known only at run time prints them when they are wrong
+  assert.ok(!chart.includes('or either was NaN'), 'use number::within for bounds found at run time');
+});
