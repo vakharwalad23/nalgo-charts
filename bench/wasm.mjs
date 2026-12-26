@@ -93,6 +93,12 @@ if (withIndicators) {
 }
 const frame = () => (scenes ? e.nalgo_chart_render_scenes(h, 2) : e.nalgo_chart_render_layers(h));
 out.renderer = scenes ? 'scenes' : 'ops';
+// The engine swaps in optimized code while the first frames run, so those are not counted
+for (let i = 0; i < 4000; i++) {
+  e.nalgo_chart_reset_view(h);
+  e.nalgo_chart_render(h);
+  if (scenes) e.nalgo_chart_render_scenes(h, 2);
+}
 out.full_ops = time(400, () => {
   e.nalgo_chart_reset_view(h);
   e.nalgo_chart_render(h);
