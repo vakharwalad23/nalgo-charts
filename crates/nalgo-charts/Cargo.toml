@@ -16,6 +16,7 @@ nalgo-charts-import = { workspace = true, optional = true }
 nalgo-charts-indicators = { workspace = true, optional = true }
 nalgo-charts-lang = { workspace = true, optional = true, features = ["docs"] }
 nalgo-charts-scene = { workspace = true, optional = true }
+nalgo-charts-sessions = { workspace = true, optional = true }
 nalgo-charts-time = { workspace = true, optional = true }
 nalgo-charts-volume-profile = { workspace = true, optional = true }
 
@@ -26,7 +27,7 @@ rust_decimal.workspace = true
 default = []
 full = ["import", "indicators", "lang", "plugins", "scene", "zones"]
 # Every plugin
-plugins = ["volume-profile"]
+plugins = ["sessions", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
 # The built-in indicators, as texts of the language
@@ -35,6 +36,8 @@ indicators = ["dep:nalgo-charts-indicators", "lang"]
 lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
 # Paint calls as triangles, clips and glyph quads
 scene = ["dep:nalgo-charts-scene"]
+# Shaded and labelled time ranges, such as an auction
+sessions = ["dep:nalgo-charts-sessions"]
 # The volume profile of the bars on screen
 volume-profile = ["dep:nalgo-charts-volume-profile"]
 # Looks a time zone up by name in the system's zone data
@@ -42,6 +45,10 @@ zones = ["dep:nalgo-charts-time", "nalgo-charts-time/zones"]
 
 [[test]]
 name = "timeframes"
+required-features = ["full"]
+
+[[test]]
+name = "chart"
 required-features = ["full"]
 
 [[test]]

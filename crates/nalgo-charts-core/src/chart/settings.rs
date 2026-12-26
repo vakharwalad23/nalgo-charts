@@ -1,4 +1,4 @@
-//! The chart's toggles: volume, bands, click trading, price scale, chart type, magnet, countdown
+//! The chart's toggles: volume, click trading, price scale, chart type, magnet, countdown
 //! and fitting trade lines.
 
 use super::{ChartType, Magnet};
@@ -10,8 +10,6 @@ use crate::trading::Side;
 pub struct Settings {
     /// Volume bars under the candles.
     pub volume: bool,
-    /// Session bands.
-    pub bands: bool,
     /// A click on the price pane asks to trade at that price on this side.
     pub click_trade: Option<Side>,
     /// Price axis mapping and labels.
@@ -30,7 +28,6 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             volume: true,
-            bands: true,
             click_trade: None,
             scale: ScaleMode::Linear,
             chart_type: ChartType::Candles,

@@ -319,7 +319,7 @@ impl Chart {
     }
 
     /// Pixel x of a time.
-    pub(crate) fn x_of_time(&self, frame: &Frame, time: i64) -> f64 {
+    pub fn x_of_time(&self, frame: &Frame, time: i64) -> f64 {
         self.x_at(frame, self.bars.index_of_time(time))
     }
 

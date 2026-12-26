@@ -65,9 +65,7 @@ impl Chart {
             self.draw_session_lines(p, frame);
         }
         p.clip(plot);
-        if self.settings.bands && base {
-            self.draw_bands(p, frame);
-        }
+        self.paint_plugins(frame, Place::UnderVolume, p);
         for ind in self
             .indicators
             .values()
@@ -152,41 +150,6 @@ impl Chart {
             Layer::Base => (from < last).then(|| (from, to.min(last - 1))),
             Layer::Live => (to >= last).then_some((last, last)),
             Layer::Overlay | Layer::Top | Layer::Pointer => None,
-        }
-    }
-
-    fn draw_bands(&self, p: &mut dyn Painter, frame: &Frame) {
-        let plot = frame.layout.plot;
-        let half = self.view.bar_space() / 2.0;
-        // Right edge of the last label drawn, so labels of crowded bands never overprint
-        let mut label_end = f64::NEG_INFINITY;
-        for band in &self.placed {
-            let x0 = self.x_of_time(frame, band.first) - half;
-            let x1 = self.x_of_time(frame, band.last) + half;
-            if x1 < plot.x || x0 > plot.right() {
-                continue;
-            }
-            p.fill_rect(
-                Rect::new(x0, plot.y, x1 - x0, plot.height),
-                self.theme.accent.with_alpha(0.08),
-            );
-            let width = p.measure_text(&band.label, self.text_px());
-            // A label wider than its band, or one running into the previous label, is left out
-            if width + 8.0 > x1 - x0 || x0 + 4.0 < label_end {
-                continue;
-            }
-            label_end = x0 + 4.0 + width + 8.0;
-            // At the foot of the pane, so the legend rows at the top never cover it
-            p.text(
-                &band.label,
-                Point::new(x0 + 4.0, plot.bottom() - 4.0),
-                TextStyle {
-                    color: self.theme.muted,
-                    size: self.text_px(),
-                    align: Align::Left,
-                    baseline: Baseline::Bottom,
-                },
-            );
         }
     }
 

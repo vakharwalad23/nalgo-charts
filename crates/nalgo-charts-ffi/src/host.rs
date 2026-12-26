@@ -491,6 +491,9 @@ mod patterns;
 mod replay;
 #[path = "host_scenes.rs"]
 pub mod scenes;
+#[cfg(feature = "sessions")]
+#[path = "host_sessions.rs"]
+mod sessions;
 #[path = "host_surface.rs"]
 mod surface;
 #[cfg(feature = "volume-profile")]

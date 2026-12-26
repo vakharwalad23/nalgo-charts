@@ -1,4 +1,4 @@
-//! The chart: bars, view, scales, bands, indicators, trade lines and drawings together, with
+//! The chart: bars, view, scales, indicators, trade lines and drawings together, with
 //! the input that moves them and the frame that draws them.
 
 mod alerts;
@@ -56,7 +56,7 @@ pub use events::{
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::Grab;
 pub use history::MAX_UNDO;
-pub use levels::Quote;
+pub use levels::{Quote, ink_on};
 pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
 pub use motion::{Advance, MAX_SMOOTH_MS, SETTLE_PX, SMOOTH_MS};
@@ -68,7 +68,6 @@ pub use trade_marks::{MAX_TRADE_MARKS, TradeMark, parse_trade_marks};
 
 use nalgo_charts_time::Zone;
 
-use crate::bands::{PlacedBand, TimeBand, place_bands};
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::by_id::ById;
 use crate::calendar::Calendar;
@@ -76,7 +75,7 @@ use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::locale::Locale;
 use crate::paint::Point;
-use crate::plugin::Plugins;
+use crate::plugin::{Change, Plugins};
 use crate::scale::Scale;
 use crate::theme::Theme;
 use crate::trading::{InstrumentTerms, TradeLines};
@@ -111,8 +110,6 @@ pub struct Chart {
     renko: Option<renko::Renko>,
     timeframe: String,
     engine: Arc<dyn IndicatorEngine>,
-    bands: Vec<TimeBand>,
-    placed: Vec<PlacedBand>,
     indicators: ById<Indicator>,
     compares: Vec<compare::Compare>,
     replay: Option<replay::Replay>,
@@ -198,8 +195,6 @@ impl Chart {
             renko: None,
             timeframe: timeframe.to_owned(),
             engine,
-            bands: Vec::new(),
-            placed: Vec::new(),
             indicators: ById::new(),
             compares: Vec::new(),
             replay: None,
@@ -361,9 +356,7 @@ impl Chart {
         self.prepended += added;
         if added > 0 {
             self.heikin_ashi = crate::heikin_ashi::heikin_ashi(self.bars.as_slice());
-            self.refresh_indicators(added);
-            self.scan_patterns();
-            self.place();
+            self.bars_changed(Change::Prepended(added));
         }
         self.history_asked = false;
         added
@@ -395,15 +388,14 @@ impl Chart {
             TickEffect::Updated => {
                 // Only the forming bar moved: the live layer, not the base
                 self.revision = self.revision.wrapping_add(1);
-                self.sync_indicators();
+                self.bars_changed(Change::Updated);
             }
             TickEffect::Opened => {
                 self.touch_view();
                 let home = self.view.at_home();
                 self.view.on_bar_added();
                 self.motion_on_open(home);
-                self.sync_indicators();
-                self.place();
+                self.bars_changed(Change::Opened);
             }
         }
         effect
@@ -432,23 +424,6 @@ impl Chart {
         }
     }
 
-    /// Sets the session bands from the admin session config.
-    pub fn set_bands(&mut self, bands: Vec<TimeBand>) {
-        self.touch();
-        self.bands = bands;
-        self.place();
-    }
-
-    /// Bands snapped to the bars.
-    pub fn placed_bands(&self) -> &[PlacedBand] {
-        &self.placed
-    }
-
-    pub(super) fn place(&mut self) {
-        let times: Vec<i64> = self.bars.as_slice().iter().map(|b| b.time).collect();
-        self.placed = place_bands(&self.bands, &times, self.bars.period_ms());
-    }
-
     /// The price at the last trade.
     pub fn ltp(&self) -> Option<Decimal> {
         let close = self.bars.last()?.close;
@@ -465,5 +440,3 @@ mod catch_up_tests;
 mod drawing_tests;
 #[cfg(test)]
 mod fit_lines_tests;
-#[cfg(test)]
-mod tests;

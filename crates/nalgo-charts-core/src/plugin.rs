@@ -1,8 +1,8 @@
 //! Plugins: features a chart is built with, each in a crate of its own. The chart calls a plugin
 //! only at the places its hooks name, so one it does not have costs neither code nor time.
 
-use std::any::Any;
-use std::fmt::Debug;
+use std::any::{Any, TypeId};
+use std::fmt;
 use std::ops::BitOr;
 
 use crate::chart::{Chart, Frame};
@@ -15,6 +15,8 @@ pub struct Hooks(u32);
 impl Hooks {
     /// `Plugin::paint`.
     pub const PAINT: Self = Self(1);
+    /// `Plugin::bars`.
+    pub const BARS: Self = Self(1 << 1);
 
     /// Whether every hook of `other` is among these.
     pub const fn has(self, other: Self) -> bool {
@@ -31,16 +33,33 @@ impl BitOr for Hooks {
 }
 
 /// Where in the picture a plugin paints, from the back to the front. What the chart draws itself
-/// lies between them: the volume before `UnderBars`, the bars after it.
+/// lies between them: the volume after `UnderVolume`, the bars after `UnderBars`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
+    /// Over the grid and under the volume.
+    UnderVolume,
     /// Over the volume and under the bars.
     UnderBars,
+}
+
+/// What became of the bars a chart shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// Other bars, or the same ones measured anew.
+    Loaded,
+    /// This many older bars came in front.
+    Prepended(usize),
+    /// The newest bar moved.
+    Updated,
+    /// A bar opened after the newest one.
+    Opened,
 }
 
 /// The order plugins stand in, whatever order they were added in; the same place keeps the order
 /// they were added in. A later one paints over an earlier one.
 pub mod rank {
+    /// Shaded time ranges.
+    pub const SESSIONS: u8 = 10;
     /// The volume profile.
     pub const VOLUME_PROFILE: u8 = 20;
     /// A plugin that names no place of its own.
@@ -51,7 +70,7 @@ pub mod rank {
 ///
 /// A plugin gets the whole chart and may call anything on it. It is not in the chart while one of
 /// its own methods that change it runs, so the chart does not find it then.
-pub trait Plugin: Any + Debug + Send + Sync {
+pub trait Plugin: Any + Send + Sync {
     /// The name its saved state and its events go under.
     fn id(&self) -> &'static str;
 
@@ -63,18 +82,31 @@ pub trait Plugin: Any + Debug + Send + Sync {
         rank::LAST
     }
 
+    /// Follows the bars on the chart, which have already changed. An `Updated` comes with every
+    /// trade and must not allocate.
+    fn bars(&mut self, chart: &mut Chart, change: Change) {
+        let _ = (chart, change);
+    }
+
     /// Paints what belongs at `place`. `frame.layer` tells which part of the picture is wanted.
     fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
         let _ = (chart, frame, place, p);
     }
 }
 
-// Empty only while one of the plugin's own methods runs
-#[derive(Debug)]
 struct Slot {
+    kind: TypeId,
     rank: u8,
     hooks: Hooks,
+    // Empty only while one of the plugin's own methods runs
     plugin: Option<Box<dyn Plugin>>,
+}
+
+// By name: the plugins' own formatters would be code in every build
+impl fmt::Debug for Slot {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.plugin.as_deref().map_or("in use", |p| p.id()))
+    }
 }
 
 /// The plugins of a chart, in order.
@@ -99,30 +131,43 @@ impl Plugins {
     }
 }
 
+// Compiled once: the generic methods of the chart only name the type
+impl Plugins {
+    fn add(&mut self, slot: Slot) {
+        self.slots.retain(|s| s.kind != slot.kind);
+        let at = self.slots.partition_point(|s| s.rank <= slot.rank);
+        self.slots.insert(at, slot);
+        self.hooks = self
+            .slots
+            .iter()
+            .fold(Hooks::default(), |all, s| all | s.hooks);
+    }
+
+    fn find(&self, kind: TypeId) -> Option<usize> {
+        self.slots.iter().position(|s| s.kind == kind)
+    }
+}
+
 impl Chart {
     /// Adds a plugin; one of the same type takes the place of the earlier one.
     #[must_use]
-    pub fn with(mut self, plugin: impl Plugin) -> Self {
-        let slot = Slot {
+    pub fn with<P: Plugin>(mut self, plugin: P) -> Self {
+        self.plugins.add(Slot {
+            kind: TypeId::of::<P>(),
             rank: plugin.rank(),
             hooks: plugin.hooks(),
             plugin: Some(Box::new(plugin)),
-        };
-        let kind = |s: &Slot| s.plugin.as_deref().map(|p| p.type_id());
-        let slots = &mut self.plugins.slots;
-        slots.retain(|s| kind(s) != kind(&slot));
-        let at = slots.partition_point(|s| s.rank <= slot.rank);
-        slots.insert(at, slot);
-        self.plugins.hooks = slots.iter().fold(Hooks::default(), |all, s| all | s.hooks);
+        });
         self
     }
 
     /// The plugin of a type, to read it.
     pub fn plugin<P: Plugin>(&self) -> Option<&P> {
-        self.plugins
+        let slot = self
+            .plugins
             .slots
-            .iter()
-            .find_map(|s| (s.plugin.as_deref()? as &dyn Any).downcast_ref())
+            .get(self.plugins.find(TypeId::of::<P>())?)?;
+        (slot.plugin.as_deref()? as &dyn Any).downcast_ref()
     }
 
     /// Runs `change` on the plugin of a type together with the chart; `None` without it.
@@ -130,19 +175,44 @@ impl Chart {
         &mut self,
         change: impl FnOnce(&mut P, &mut Self) -> R,
     ) -> Option<R> {
-        let at = self.plugins.slots.iter().position(|s| {
-            s.plugin
-                .as_deref()
-                .is_some_and(|p| (p as &dyn Any).is::<P>())
-        })?;
-        let mut held = self.plugins.slots.get_mut(at)?.plugin.take()?;
-        let out = (&mut *held as &mut dyn Any)
-            .downcast_mut()
-            .map(|p| change(p, self));
-        if let Some(slot) = self.plugins.slots.get_mut(at) {
-            slot.plugin = Some(held);
-        }
+        let at = self.plugins.find(TypeId::of::<P>())?;
+        let mut held = self.lift(at)?;
+        let plugin = (&mut *held as &mut dyn Any).downcast_mut();
+        let out = plugin.map(|p| change(p, self));
+        self.put_back(at, held);
         out
+    }
+
+    fn lift(&mut self, at: usize) -> Option<Box<dyn Plugin>> {
+        self.plugins.slots.get_mut(at)?.plugin.take()
+    }
+
+    fn put_back(&mut self, at: usize, plugin: Box<dyn Plugin>) {
+        if let Some(slot) = self.plugins.slots.get_mut(at) {
+            slot.plugin = Some(plugin);
+        }
+    }
+
+    /// Calls every plugin that wants `hook`, in order, each lifted out of the chart meanwhile.
+    pub(crate) fn tell_plugins(
+        &mut self,
+        hook: Hooks,
+        tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self),
+    ) {
+        if !self.plugins.hooks.has(hook) {
+            return;
+        }
+        for at in 0..self.plugins.slots.len() {
+            let wants = self
+                .plugins
+                .slots
+                .get(at)
+                .is_some_and(|s| s.hooks.has(hook));
+            if let Some(mut held) = wants.then(|| self.lift(at)).flatten() {
+                tell(&mut *held, self);
+                self.put_back(at, held);
+            }
+        }
     }
 
     pub(crate) fn paint_plugins(&self, frame: &Frame, place: Place, p: &mut dyn Painter) {

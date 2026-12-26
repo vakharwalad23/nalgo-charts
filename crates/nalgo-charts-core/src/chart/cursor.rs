@@ -27,6 +27,11 @@ impl Chart {
         self.cursor
     }
 
+    /// What the press in progress does.
+    pub fn gesture(&self) -> &Gesture {
+        &self.gesture
+    }
+
     /// Whether the press in progress holds something to move or place, so a host leaves a resting
     /// finger on it instead of turning it into a crosshair.
     pub fn holding(&self) -> bool {

@@ -20,6 +20,7 @@ nalgo-charts-lang = { version = "0.1.0", path = "crates/nalgo-charts-lang", defa
 nalgo-charts-lang-wasm = { version = "0.1.0", path = "crates/nalgo-charts-lang-wasm" }
 nalgo-charts-patterns = { version = "0.1.0", path = "crates/nalgo-charts-patterns" }
 nalgo-charts-scene = { version = "0.1.0", path = "crates/nalgo-charts-scene" }
+nalgo-charts-sessions = { version = "0.1.0", path = "crates/nalgo-charts-sessions" }
 nalgo-charts-time = { version = "0.1.0", path = "crates/nalgo-charts-time" }
 nalgo-charts-volume-profile = { version = "0.1.0", path = "crates/nalgo-charts-volume-profile" }
 ab_glyph_rasterizer = "0.1.10"

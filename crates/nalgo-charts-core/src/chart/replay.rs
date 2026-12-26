@@ -6,6 +6,7 @@ use super::{Chart, Frame};
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::locale::words;
 use crate::paint::{Align, Baseline, Painter, Point, TextStyle};
+use crate::plugin::Change;
 
 /// The full bars kept aside while replay shows the first `shown` of them.
 #[derive(Clone, Debug)]
@@ -86,8 +87,7 @@ impl Chart {
         if self.bars.push_closed(bar) {
             crate::heikin_ashi::sync(&mut self.heikin_ashi, self.bars.as_slice());
             self.view.on_bar_added();
-            self.sync_indicators();
-            self.place();
+            self.bars_changed(Change::Opened);
         }
         true
     }

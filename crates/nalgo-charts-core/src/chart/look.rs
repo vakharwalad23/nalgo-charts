@@ -366,7 +366,8 @@ impl Chart {
         }
     }
 
-    pub(crate) fn text_px(&self) -> f64 {
+    /// Size of the text of labels, tags and the legend, in pixels.
+    pub fn text_px(&self) -> f64 {
         self.look.text
     }
 

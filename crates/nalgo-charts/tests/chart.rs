@@ -1,10 +1,18 @@
+//! A chart with every plugin, used the way a host uses it.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use nalgo_charts::bars::{Bar, TickEffect};
+use nalgo_charts::chart::*;
+use nalgo_charts::drawings::DrawingTool;
+use nalgo_charts::sessions::SessionsChart;
 use rust_decimal::dec;
 
-use super::*;
-use crate::drawings::DrawingTool;
-use crate::paint::{Baseline, Op, Painter, Recorder, Rect};
-use crate::scale::ScaleMode;
-use crate::trading::{LineButton, LineKind, LineStatus, LineTone, OrderType, Side, TradeLine};
+use nalgo_charts::paint::{Baseline, Op, Painter, Point, Recorder, Rect};
+use nalgo_charts::scale::ScaleMode;
+use nalgo_charts::trading::{
+    InstrumentTerms, LineButton, LineKind, LineStatus, LineTone, OrderType, Side, TradeLine,
+};
 
 const LEGEND_ROW: f64 = 16.0;
 const TEXT: f64 = 11.0;
@@ -12,8 +20,8 @@ const TEXT: f64 = 11.0;
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
-const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
-const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
+const RIBBON: &str = include_str!("../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
+const RSI: &str = include_str!("../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
 
 fn bars(n: usize) -> Vec<Bar> {
     (0..n)
@@ -32,7 +40,7 @@ fn bars(n: usize) -> Vec<Bar> {
 }
 
 fn chart() -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(800.0, 500.0);
     c.load(bars(300), true);
     c
@@ -77,7 +85,7 @@ fn alt_r() -> Key {
 #[test]
 fn a_loaded_chart_opens_fitted_and_renders_every_part() {
     let mut c = chart();
-    c.set_bands(vec![crate::bands::TimeBand {
+    c.set_bands(vec![nalgo_charts::sessions::TimeBand {
         from: OPEN + 240 * MIN,
         to: OPEN + 260 * MIN,
         label: "Closing auction".into(),
@@ -173,7 +181,7 @@ fn wheel_zooms_and_pinch_zooms() {
     assert!((c.view().bar_space() - zoomed * 2.0).abs() < 1e-6);
     c.pointer(touch(PointerKind::Up, 2, 500.0, 200.0));
     c.pointer(touch(PointerKind::Up, 1, 300.0, 200.0));
-    assert_eq!(c.gesture, Gesture::Idle);
+    assert_eq!(*c.gesture(), Gesture::Idle);
 }
 
 #[test]
@@ -198,7 +206,7 @@ fn scale_modes_change_the_mapping_labels_and_base() {
     assert_eq!(pct.price.mode, ScaleMode::Percent);
     let first = linear
         .visible
-        .and_then(|(from, _)| c.bars.get(from))
+        .and_then(|(from, _)| c.bars().get(from))
         .map(|b| b.close);
     assert_eq!(Some(pct.price.base), first);
     // A percent scale draws candles where a linear one does and only relabels the axis
@@ -278,8 +286,12 @@ fn line_buttons_and_locked_lines_raise_events() {
     let frame = c.frame();
     let y = frame.price.y_of(24_500.0);
     let line = &c.lines().lines()[0];
-    let (_, buttons) =
-        crate::trading::button_rects(line, &c.locale.words, frame.layout.plot.right() - 4.0, y);
+    let (_, buttons) = nalgo_charts::trading::button_rects(
+        line,
+        &c.locale().words,
+        frame.layout.plot.right() - 4.0,
+        y,
+    );
     let b = buttons[0].1;
     let r = c.pointer(mouse(PointerKind::Down, b.x + 2.0, b.y + 2.0));
     assert_eq!(
@@ -367,7 +379,7 @@ fn drawings_are_placed_moved_and_deleted() {
     let r = c.key(&delete);
     assert!(r.events.contains(&ChartEvent::DrawingsChanged));
     assert!(c.drawings().is_empty());
-    let saved = crate::drawings::drawings_json(c.drawings());
+    let saved = nalgo_charts::drawings::drawings_json(c.drawings());
     assert_eq!(saved.to_string(), "[]");
 }
 
@@ -427,7 +439,7 @@ fn a_narrow_chart_wraps_the_legend_clear_of_the_price_axis() {
 
 #[test]
 fn a_narrow_chart_wraps_indicator_values_clear_of_the_price_axis() {
-    const MACD: &str = include_str!("../../../nalgo-charts-indicators/indicators/macd.nsl");
+    const MACD: &str = include_str!("../../nalgo-charts-indicators/indicators/macd.nsl");
     let mut c = chart();
     c.set_indicator("ribbon", RIBBON, "").unwrap();
     c.set_indicator("macd", MACD, "").unwrap();
@@ -458,7 +470,7 @@ fn a_narrow_chart_wraps_indicator_values_clear_of_the_price_axis() {
 #[test]
 fn band_labels_never_overprint_on_narrow_bands() {
     let mut c = chart();
-    let band = |from: i64, to: i64| crate::bands::TimeBand {
+    let band = |from: i64, to: i64| nalgo_charts::sessions::TimeBand {
         from: OPEN + from * MIN,
         to: OPEN + to * MIN,
         label: "Closing auction".into(),
@@ -486,7 +498,7 @@ fn price_labels_stay_clear_of_the_last_price_tag() {
         let x = frame.layout.axis.x + 6.0;
         let plot = frame.layout.plot.bottom();
         let bg = c.theme.bg;
-        let inks = [c.theme.up, c.theme.down].map(super::levels::ink_on);
+        let inks = [c.theme.up, c.theme.down].map(nalgo_charts::chart::ink_on);
         let Some(tag) = rec.ops.iter().find_map(|o| match o {
             Op::Text(_, at, style) if at.x == x && at.y <= plot && inks.contains(&style.color) => {
                 Some(at.y)
@@ -550,7 +562,7 @@ fn an_indicator_added_later_reads_the_sessions_already_set() {
         (noon - 86_400_000, noon - 86_100_000),
         (noon, noon + 210 * MIN),
     ];
-    let vwap = include_str!("../../../nalgo-charts-indicators/indicators/vwap.nsl");
+    let vwap = include_str!("../../nalgo-charts-indicators/indicators/vwap.nsl");
     let rows = |c: &Chart| -> Vec<Option<u64>> {
         let (_, ind) = c.indicators().next().unwrap();
         (0..c.bars().len())

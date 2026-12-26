@@ -1,6 +1,8 @@
 use serde_json::Value;
 
 use super::super::{BAR_FIELDS, Flags};
+use nalgo_charts::sessions::SessionsChart;
+
 use super::*;
 use crate::Spot;
 
@@ -105,7 +107,7 @@ fn sessions_bands_and_the_session_open_reach_the_chart() {
     }
     assert_eq!(host.chart.placed_bands().len(), 2);
     host.set_bands_visible(false);
-    assert!(!host.chart.settings.bands);
+    assert!(!host.chart.bands_visible());
     host.set_volume(false);
     assert!(!host.chart.settings.volume);
 }

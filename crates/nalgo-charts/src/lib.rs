@@ -17,12 +17,16 @@ pub use nalgo_charts_indicators as built_in_indicators;
 pub use nalgo_charts_lang as lang;
 #[cfg(feature = "scene")]
 pub use nalgo_charts_scene as scene;
+#[cfg(feature = "sessions")]
+pub use nalgo_charts_sessions as sessions;
 #[cfg(feature = "volume-profile")]
 pub use nalgo_charts_volume_profile as volume_profile;
 
 /// The chart with every plugin this build has.
 #[must_use]
 pub fn with_plugins(chart: Chart) -> Chart {
+    #[cfg(feature = "sessions")]
+    let chart = chart.with(sessions::Sessions::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

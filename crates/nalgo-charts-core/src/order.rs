@@ -13,7 +13,7 @@ pub fn float_key(v: f64) -> i64 {
 }
 
 /// Sorts `items` by key, equal keys in order; input already in order is left as it is.
-pub(crate) fn sort_by_key<T: Clone>(items: &mut Vec<T>, key: impl Fn(&T) -> i64) {
+pub fn sort_by_key<T: Clone>(items: &mut Vec<T>, key: impl Fn(&T) -> i64) {
     if items.is_sorted_by_key(&key) {
         return;
     }

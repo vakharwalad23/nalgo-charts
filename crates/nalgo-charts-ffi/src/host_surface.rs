@@ -4,7 +4,6 @@
 
 use std::str::FromStr;
 
-use nalgo_charts::bands::TimeBand;
 use nalgo_charts::chart::parse_trade_marks;
 use nalgo_charts::drawings::{drawings_json, parse_drawings};
 use nalgo_charts::indicators::IndicatorError;
@@ -161,35 +160,6 @@ impl ChartHost {
             .set_session_open(ms(open_ms).filter(|open| *open >= 0));
     }
 
-    /// Sets the bands from `from\tto\tlabel` lines in the text input; false when a line is
-    /// unreadable, and then the bands stay as they were.
-    pub fn set_bands(&mut self, text_len: usize) -> bool {
-        let Some(text) = self.text_value(text_len) else {
-            return false;
-        };
-        let mut bands = Vec::new();
-        for line in text.lines().filter(|l| !l.is_empty()) {
-            let mut fields = line.splitn(3, '\t');
-            let (Some(from), Some(to), Some(label)) = (fields.next(), fields.next(), fields.next())
-            else {
-                return false;
-            };
-            let (Ok(from), Ok(to)) = (from.parse::<i64>(), to.parse::<i64>()) else {
-                return false;
-            };
-            if to <= from {
-                return false;
-            }
-            bands.push(TimeBand {
-                from,
-                to,
-                label: label.to_owned(),
-            });
-        }
-        self.chart.set_bands(bands);
-        true
-    }
-
     /// Sets the instrument terms from `tick\tupper\tlower` decimals in the text input, empty
     /// limits for none; false when unreadable or the tick is not positive.
     pub fn set_terms(&mut self, text_len: usize) -> bool {
@@ -249,11 +219,6 @@ impl ChartHost {
     /// Shows or hides the volume bars.
     pub fn set_volume(&mut self, on: bool) {
         self.chart.settings.volume = on;
-    }
-
-    /// Shows or hides the session bands.
-    pub fn set_bands_visible(&mut self, on: bool) {
-        self.chart.settings.bands = on;
     }
 
     /// Sets the drawings from a JSON array in the text input, dropping unusable ones as the

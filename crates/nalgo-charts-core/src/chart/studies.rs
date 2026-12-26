@@ -8,6 +8,7 @@ use nalgo_charts_time::Zone;
 use super::Chart;
 use crate::calendar::Calendar;
 use crate::indicators::{Indicator, IndicatorError};
+use crate::plugin::{Change, Hooks};
 
 /// Bars run again within one frame, over all indicators: about 2 ms in a browser. A chart of
 /// no more bars than this runs at once.
@@ -95,12 +96,27 @@ impl Chart {
         self.indicators.iter()
     }
 
+    /// Runs what follows the bars again after they are replaced.
     pub(super) fn rerun(&mut self) {
-        for indicator in self.indicators.values_mut() {
-            indicator.run(&self.bars);
+        self.bars_changed(Change::Loaded);
+    }
+
+    /// Tells everything that follows the bars what became of them.
+    pub(super) fn bars_changed(&mut self, change: Change) {
+        match change {
+            Change::Loaded => {
+                for indicator in self.indicators.values_mut() {
+                    indicator.run(&self.bars);
+                }
+                self.scan_patterns();
+            }
+            Change::Prepended(added) => {
+                self.refresh_indicators(added);
+                self.scan_patterns();
+            }
+            Change::Updated | Change::Opened => self.sync_indicators(),
         }
-        self.scan_patterns();
-        self.place();
+        self.tell_plugins(Hooks::BARS, &mut |plugin, chart| plugin.bars(chart, change));
     }
 
     pub(super) fn sync_indicators(&mut self) {

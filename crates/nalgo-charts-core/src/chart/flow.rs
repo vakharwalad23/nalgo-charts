@@ -91,7 +91,7 @@ impl Track {
 impl Chart {
     /// Marks a change of what the base layer shows without landing the price scale, which goes on
     /// gliding to where it now belongs.
-    pub(crate) fn touch_view(&mut self) {
+    pub fn touch_view(&mut self) {
         let before = self.base_revision;
         self.touch();
         self.motion.carry_scale(before, self.base_revision);

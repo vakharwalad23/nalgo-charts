@@ -69,12 +69,6 @@ pub extern "C" fn nalgo_chart_set_session_open(handle: *mut ChartHost, open_ms: 
     with(handle, (), |h| h.set_session_open(open_ms));
 }
 
-/// Sets the bands from `from\tto\tlabel` lines in the text input; 1 when readable.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_bands(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_bands(len(text_len))))
-}
-
 /// Sets the instrument terms from `tick\tupper\tlower` in the text input; 1 when readable.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_terms(handle: *mut ChartHost, text_len: u32) -> u32 {
@@ -103,12 +97,6 @@ pub extern "C" fn nalgo_chart_set_click_trade(handle: *mut ChartHost, side: u32)
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_volume(handle: *mut ChartHost, on: u32) {
     with(handle, (), |h| h.set_volume(on != 0));
-}
-
-/// Shows (1) or hides (0) the session bands.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_bands_visible(handle: *mut ChartHost, on: u32) {
-    with(handle, (), |h| h.set_bands_visible(on != 0));
 }
 
 /// Sets the drawings from a JSON array in the text input; returns how many were kept.
@@ -174,13 +162,11 @@ mod tests {
         nalgo_chart_set_sessions(h, 1);
         nalgo_chart_set_trades(h, 1);
         nalgo_chart_set_session_open(h, 1.0);
-        assert_eq!(nalgo_chart_set_bands(h, 3), 0);
         assert_eq!(nalgo_chart_set_terms(h, 3), 0);
         assert_eq!(nalgo_chart_set_lines(h, 3), 0);
         nalgo_chart_set_follow_exits(h, 1);
         nalgo_chart_set_click_trade(h, 1);
         nalgo_chart_set_volume(h, 0);
-        nalgo_chart_set_bands_visible(h, 0);
         assert_eq!(nalgo_chart_set_drawings(h, 2), 0);
         assert_eq!(nalgo_chart_set_trade_marks(h, 2), 0);
         assert_eq!(nalgo_chart_drawings(h), 0);

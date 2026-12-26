@@ -1,11 +1,9 @@
 //! Session bands, such as the closing auction, snapped to whole bars of the timeframe.
 
-use serde::{Deserialize, Serialize};
-
-use crate::order::sort_by_key;
+use nalgo_charts_core::order::sort_by_key;
 
 /// A shaded time range in milliseconds since the epoch.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TimeBand {
     /// Start, included.
     pub from: i64,
@@ -98,7 +96,7 @@ mod tests {
         const FIRST: i64 = 1_790_812_800_000;
         let (h, m) = clock.split_once(':').unwrap();
         let minutes = h.parse::<i64>().unwrap() * 60 + m.parse::<i64>().unwrap();
-        FIRST + (day - 1) * crate::bars::DAY_MS + minutes * MINUTE
+        FIRST + (day - 1) * nalgo_charts_core::bars::DAY_MS + minutes * MINUTE
     }
 
     fn at(clock: &str) -> i64 {

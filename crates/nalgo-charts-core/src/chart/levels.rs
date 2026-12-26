@@ -64,7 +64,7 @@ impl Taken {
 }
 
 /// Black or white, whichever reads better on `back`.
-pub(crate) fn ink_on(back: Rgba) -> Rgba {
+pub fn ink_on(back: Rgba) -> Rgba {
     // Perceived brightness; the exact luminance needs a power per channel for the same answer
     let light = 0.299 * f64::from(back.r) + 0.587 * f64::from(back.g) + 0.114 * f64::from(back.b);
     if light > 140.0 {

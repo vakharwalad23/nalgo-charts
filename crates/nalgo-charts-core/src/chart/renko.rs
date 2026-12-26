@@ -6,6 +6,7 @@
 use super::{Chart, ChartType};
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::paint::{Painter, Point, Rect, Stroke};
+use crate::plugin::Change;
 
 /// Bars the average true range behind the brick size covers.
 const ATR_BARS: usize = 14;
@@ -290,7 +291,7 @@ impl Chart {
             self.bars.replace_last(*bar);
             crate::heikin_ashi::sync(&mut self.heikin_ashi, self.bars.as_slice());
             self.revision = self.revision.wrapping_add(1);
-            self.sync_indicators();
+            self.bars_changed(Change::Updated);
             return TickEffect::Updated;
         }
         let (home, count) = (self.view.at_home(), self.bars.len());
