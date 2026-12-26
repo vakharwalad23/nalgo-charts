@@ -3,11 +3,13 @@
 use super::format::price;
 use super::pan::AUTO;
 use super::{Chart, Frame};
-use crate::paint::{Align, Baseline, Painter, Point, Stroke, TextStyle};
+use crate::paint::{Align, Baseline, GLYPH_ADVANCE, Painter, Point, Stroke, TextStyle};
 use crate::scale::Reading;
 
 /// Least gap between two time labels, in pixels.
 const TIME_GAP_PX: f64 = 72.0;
+/// Least space between the texts of two time labels, in pixels.
+const TIME_PAD_PX: f64 = 14.0;
 /// Bars between time labels, smallest first.
 const TIME_STEPS: [usize; 14] = [1, 2, 3, 5, 10, 15, 20, 30, 60, 75, 120, 250, 500, 1000];
 /// Left end of the text on the price axis, from the axis.
@@ -26,10 +28,12 @@ impl Chart {
     // Bars between time labels at the current zoom
     fn time_step(&self) -> usize {
         let bar = self.view.bar_space();
+        let wide = self.time_label_chars() as f64 * self.text_px() * GLYPH_ADVANCE;
+        let gap = TIME_GAP_PX.max(wide + TIME_PAD_PX);
         TIME_STEPS
             .iter()
             .copied()
-            .find(|k| *k as f64 * bar >= TIME_GAP_PX)
+            .find(|k| *k as f64 * bar >= gap)
             .unwrap_or(2000)
     }
 

@@ -1,9 +1,12 @@
 //! The chart's indicators: adding them, keeping them in step with the bars, and running them again
 //! a slice per frame while the chart moves.
 
+use std::sync::Arc;
+
 use nalgo_charts_time::Zone;
 
 use super::Chart;
+use crate::calendar::Calendar;
 use crate::indicators::{Indicator, IndicatorError};
 
 /// Bars run again within one frame, over all indicators: about 2 ms in a browser. A chart of
@@ -11,44 +14,46 @@ use crate::indicators::{Indicator, IndicatorError};
 const SLICE_BARS: usize = 400;
 
 impl Chart {
-    /// Sets the trading sessions indicators read (session VWAP, daily levels).
+    /// Sets the trading sessions from open and close times in ms. They date bars and trades, end
+    /// the countdown, and indicators read them (session VWAP, daily levels).
     pub fn set_sessions(&mut self, sessions: &[(i64, i64)]) {
-        // Every page of history sends the table again, mostly unchanged
-        if self.sessions == sessions {
-            return;
-        }
-        self.touch_view();
-        self.sessions = sessions.to_vec();
-        self.pass_sessions();
+        let zone = self.calendar.zone.clone();
+        self.set_calendar(Calendar::new(zone, sessions));
     }
 
     /// Sets the clock that labels under a day show and the exchange's own, which dates longer
     /// bars and sessions; a bar of a day or longer is stamped with a moment inside its trading
     /// day there. Both are UTC until set.
     pub fn set_zones(&mut self, shown: Zone, exchange: Zone) {
-        if self.zone == shown && self.exchange == exchange {
-            return;
+        if self.zone != shown {
+            self.touch_view();
+            self.zone = shown;
         }
-        self.touch_view();
-        self.zone = shown;
-        if self.exchange != exchange {
-            self.bars.set_calendar(&self.timeframe, &exchange);
-            if let Some(renko) = &mut self.renko {
-                renko.source.set_calendar(&self.timeframe, &exchange);
-            }
-            self.exchange = exchange;
-            self.pass_sessions();
+        if self.calendar.zone != exchange {
+            let calendar = Calendar::new(exchange, self.calendar.sessions());
+            self.set_calendar(calendar);
         }
     }
 
     /// The clock the labels show and the exchange's own.
     pub fn zones(&self) -> (&Zone, &Zone) {
-        (&self.zone, &self.exchange)
+        (&self.zone, &self.calendar.zone)
     }
 
-    fn pass_sessions(&mut self) {
+    fn set_calendar(&mut self, calendar: Calendar) {
+        // Every page of history sends the sessions again, mostly unchanged
+        if *self.calendar == calendar {
+            return;
+        }
+        self.touch_view();
+        self.calendar = Arc::new(calendar);
+        let aside = self.renko.as_mut().map(|r| &mut r.source);
+        let full = self.replay.as_mut().map(|r| &mut r.full);
+        for bars in [Some(&mut self.bars), aside, full].into_iter().flatten() {
+            bars.set_calendar(&self.timeframe, &self.calendar);
+        }
         for indicator in self.indicators.values_mut() {
-            indicator.set_sessions(&self.sessions, &self.exchange);
+            indicator.set_sessions(self.calendar.sessions(), &self.calendar.zone);
         }
         self.refresh_indicators(0);
     }
@@ -64,8 +69,8 @@ impl Chart {
         self.touch();
         let mut indicator =
             Indicator::compile(self.engine.as_ref(), text, &self.timeframe, inputs)?;
-        if !self.sessions.is_empty() || self.exchange != Zone::UTC {
-            indicator.set_sessions(&self.sessions, &self.exchange);
+        if *self.calendar != Calendar::default() {
+            indicator.set_sessions(self.calendar.sessions(), &self.calendar.zone);
         }
         indicator.run(&self.bars);
         self.indicators.insert(id, indicator);

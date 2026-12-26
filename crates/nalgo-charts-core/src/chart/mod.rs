@@ -74,6 +74,7 @@ use nalgo_charts_time::Zone;
 use crate::bands::{PlacedBand, TimeBand, place_bands};
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::by_id::ById;
+use crate::calendar::Calendar;
 use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::paint::Point;
@@ -134,10 +135,9 @@ pub struct Chart {
     crosshair: Option<Point>,
     // Host clock for the countdown; `None` hides it
     now: Option<i64>,
-    sessions: Vec<(i64, i64)>,
-    // The clock labels show, and the one that dates bars of a day or longer and sessions
+    // The clock labels show, and the calendar that dates bars of a day or longer and sessions
     zone: Zone,
-    exchange: Zone,
+    calendar: Arc<Calendar>,
     gesture: Gesture,
     pointers: Vec<(i64, Point)>,
     history_asked: bool,
@@ -181,7 +181,8 @@ impl Chart {
     /// An empty chart whose indicators run in `engine`.
     pub fn with_engine(timeframe: &str, period_ms: i64, engine: Arc<dyn IndicatorEngine>) -> Self {
         let mut bars = Bars::new(period_ms);
-        bars.set_calendar(timeframe, &Zone::UTC);
+        let calendar = Arc::new(Calendar::default());
+        bars.set_calendar(timeframe, &calendar);
         Self {
             bars,
             heikin_ashi: Vec::new(),
@@ -216,9 +217,8 @@ impl Chart {
             manual: None,
             crosshair: None,
             now: None,
-            sessions: Vec::new(),
             zone: Zone::UTC,
-            exchange: Zone::UTC,
+            calendar,
             gesture: Gesture::Idle,
             pointers: Vec::new(),
             history_asked: false,
@@ -405,12 +405,26 @@ impl Chart {
         effect
     }
 
+    /// Sets how many trades the forming bar holds, on a chart whose bars count them (`100t`); a
+    /// loaded bar is taken to hold one.
+    pub fn set_trades(&mut self, trades: u32) {
+        let bars = match (&mut self.renko, &mut self.replay) {
+            (Some(renko), _) => &mut renko.source,
+            (None, Some(replay)) => &mut replay.full,
+            (None, None) => &mut self.bars,
+        };
+        bars.set_trades(trades);
+    }
+
     /// Sets the running session's open time so live bars line up with the exchange open.
     pub fn set_session_open(&mut self, open_ms: Option<i64>) {
         self.touch();
         self.bars.set_session_open(open_ms);
         if let Some(renko) = &mut self.renko {
             renko.source.set_session_open(open_ms);
+        }
+        if let Some(replay) = &mut self.replay {
+            replay.full.set_session_open(open_ms);
         }
     }
 

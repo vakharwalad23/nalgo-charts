@@ -17,7 +17,14 @@ fn chart(period: i64, n: usize, forming: bool) -> Chart {
             volume: 1.0,
         })
         .collect();
-    let mut c = Chart::new("1m", period);
+    let mut c = Chart::new(
+        if period < crate::bars::DAY_MS {
+            "1m"
+        } else {
+            "1d"
+        },
+        period,
+    );
     c.resize(800.0, 500.0);
     c.load(bars, forming);
     c
@@ -35,11 +42,13 @@ fn texts(r: &Recorder) -> Vec<String> {
 
 #[test]
 fn the_text_rounds_up_and_grows_hours() {
-    assert_eq!(time_left(0), "00:00");
-    assert_eq!(time_left(1), "00:01");
-    assert_eq!(time_left(59_001), "01:00");
-    assert_eq!(time_left(3_600_000), "1:00:00");
-    assert_eq!(time_left(6 * 3_600_000 + 15 * MIN + 1), "6:15:01");
+    assert_eq!(time_left(0, false), "00:00");
+    assert_eq!(time_left(1, false), "00:01");
+    assert_eq!(time_left(59_001, false), "01:00");
+    assert_eq!(time_left(3_600_000, false), "1:00:00");
+    assert_eq!(time_left(86_400_000 - 1, false), "1d 0h");
+    assert_eq!(time_left(29 * 86_400_000 + 5 * 3_600_000, false), "29d 5h");
+    assert_eq!(time_left(6 * 3_600_000 + 15 * MIN + 1, false), "6:15:01");
 }
 
 #[test]
@@ -70,7 +79,8 @@ fn a_daily_bar_closes_with_its_session_and_a_closed_bar_shows_nothing() {
     let mut c = chart(day, 3, true);
     let open = OPEN + 2 * day;
     let close = open + 375 * MIN;
-    assert_eq!(c.bar_close_ms(), Some(open + day));
+    // Without sessions the day ends at the exchange's midnight
+    assert_eq!(c.bar_close_ms(), Some(open - open.rem_euclid(day) + day));
     c.set_sessions(&[(open, close)]);
     assert_eq!(c.bar_close_ms(), Some(close));
     c.set_now(Some(close - 3_600_000 - 1));
@@ -93,4 +103,25 @@ fn the_tag_draws_in_the_top_layer_under_the_price_and_honours_the_toggle() {
     let mut full = Recorder::default();
     c.render(&mut full);
     assert!(!texts(&full).contains(&"00:40".to_owned()));
+}
+
+#[test]
+fn a_bar_under_ten_seconds_counts_down_in_milliseconds() {
+    let mut c = chart(1_000, 3, true);
+    let last = OPEN + 2_000;
+    c.set_now(Some(last + 250));
+    assert_eq!(c.countdown_text().as_deref(), Some("00:00.750"));
+    assert!(c.set_now(Some(last + 251)));
+    let mut c = chart(1, 3, true);
+    c.set_now(Some(OPEN + 2));
+    assert_eq!(c.countdown_text().as_deref(), Some("00:00.001"));
+}
+
+#[test]
+fn a_bar_of_trades_has_no_time_left() {
+    let mut c = Chart::new("100t", 1_000);
+    c.tick(OPEN, 100.0, 1.0);
+    c.set_now(Some(OPEN + 1));
+    assert_eq!(c.bar_close_ms(), None);
+    assert_eq!(c.countdown_text(), None);
 }

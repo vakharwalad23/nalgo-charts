@@ -64,7 +64,13 @@ fn brick_size(bars: &[Bar], tick: f64) -> f64 {
 }
 
 // Adds the bricks a bar's close makes; a first bar only sets where the bricks stand
-fn lay(edge: Option<Edge>, bar: &Bar, size: f64, most: usize, out: &mut Vec<Bar>) -> Option<Edge> {
+fn lay(
+    edge: Option<Edge>,
+    bar: &Bar,
+    (size, room): (f64, i64),
+    most: usize,
+    out: &mut Vec<Bar>,
+) -> Option<Edge> {
     let close = bar.close;
     let Some(mut e) = edge else {
         let low = (close / size).floor() * size;
@@ -75,7 +81,7 @@ fn lay(edge: Option<Edge>, bar: &Bar, size: f64, most: usize, out: &mut Vec<Bar>
         });
     };
     e.volume += bar.volume;
-    // Bricks of one bar share its open time a millisecond apart, so times still rise
+    // Bricks of one bar take its open time a millisecond apart while the bar lasts that long
     let mut k = 0;
     let slack = size * 1e-9;
     while out.len() < most {
@@ -87,7 +93,7 @@ fn lay(edge: Option<Edge>, bar: &Bar, size: f64, most: usize, out: &mut Vec<Bar>
             break;
         };
         out.push(Bar {
-            time: bar.time + k,
+            time: bar.time + k.min(room),
             open,
             high: open.max(close),
             low: open.min(close),
@@ -146,7 +152,7 @@ impl Renko {
             let mut out = Vec::new();
             let mut edge = None;
             for bar in closed {
-                edge = lay(edge, bar, self.size, most, &mut out);
+                edge = lay(edge, bar, (self.size, self.source.room()), most, &mut out);
             }
             if out.len() < most || !self.size.is_finite() {
                 self.base = edge;
@@ -170,13 +176,14 @@ impl Renko {
         let edge = lay(
             self.base,
             if forming { bar } else { &quiet },
-            self.size,
+            (self.size, self.source.room()),
             LEAST_CAP,
             &mut out,
         )?;
         let time = out.last().map_or(bar.time, |b| b.time + 1);
         // With nothing forming it shares the last closed bar's time, which its bricks took
-        let time = time.max(self.newest.saturating_add(1));
+        let latest = bar.time.saturating_add(self.source.room());
+        let time = time.max(self.newest.saturating_add(1)).min(latest);
         out.push(unfinished(&edge, bar, time));
         Some(out)
     }
@@ -186,7 +193,13 @@ impl Renko {
         let mut made = Vec::new();
         let closed = self.source.closed().checked_sub(1);
         if let Some(bar) = closed.and_then(|i| self.source.get(i)) {
-            self.base = lay(self.base, bar, self.size, LEAST_CAP, &mut made);
+            self.base = lay(
+                self.base,
+                bar,
+                (self.size, self.source.room()),
+                LEAST_CAP,
+                &mut made,
+            );
             self.settled += made.len();
             self.newest = made.last().map_or(self.newest, |b| b.time);
         }
@@ -228,7 +241,7 @@ impl Chart {
             let live = renko.live().unwrap_or_default();
             let forming = !live.is_empty();
             bricks.extend(live);
-            self.bars = renko.source.emptied();
+            self.bars = renko.source.bricks();
             self.bars.load(bricks, forming);
             self.renko = Some(renko);
         } else if let Some(source) = source {

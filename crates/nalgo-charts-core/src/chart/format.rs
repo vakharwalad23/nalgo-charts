@@ -5,6 +5,7 @@ use nalgo_charts_time::Local;
 use super::Chart;
 use crate::bars::DAY_MS;
 pub use crate::number::price;
+use crate::step::Step;
 
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -23,13 +24,16 @@ fn weekday(t: Local) -> &'static str {
 
 impl Chart {
     fn long_bars(&self) -> bool {
-        self.bars.period_ms() >= DAY_MS
+        self.bars.step().is_dates() || self.bars.period_ms() % DAY_MS == 0
     }
 
     // A long bar is dated by its exchange, wherever the reader is
     fn on_clock(&self, ms: i64) -> Local {
         if self.long_bars() {
-            self.exchange.local(ms)
+            Local {
+                date: self.calendar.date_of(ms),
+                ..self.calendar.zone.local(ms)
+            }
         } else {
             self.zone.local(ms)
         }
@@ -41,6 +45,9 @@ impl Chart {
         let t = self.on_clock(ms);
         let (year, m, day) = t.date.parts();
         let prev = previous.map(|p| self.on_clock(p).date);
+        if self.bars.step().is_years() {
+            return year.to_string();
+        }
         if self.long_bars() {
             return match prev.map(|p| (p.year() == year, p.month() == m)) {
                 Some((true, true)) => format!("{day:02}"),
@@ -49,11 +56,7 @@ impl Chart {
             };
         }
         if prev == Some(t.date) {
-            // Bars shorter than a minute need their seconds told apart
-            if self.bars.period_ms() < 60_000 {
-                return clock_seconds(t);
-            }
-            return clock(t);
+            return self.clock(ms, t);
         }
         format!("{day:02} {}", month(t))
     }
@@ -64,30 +67,50 @@ impl Chart {
         let day = format!("{} {:02} {}", weekday(t), t.date.day(), month(t));
         if self.long_bars() {
             format!("{day} {}", t.date.year())
-        } else if self.bars.period_ms() < 60_000 {
-            format!("{day} {}", clock_seconds(t))
         } else {
-            format!("{day} {}", clock(t))
+            format!("{day} {}", self.clock(ms, t))
+        }
+    }
+
+    // The clock down to what tells two bars apart: minutes, seconds or milliseconds
+    fn clock(&self, ms: i64, t: Local) -> String {
+        let (h, m, s) = (t.hour(), t.minute(), t.seconds % 60);
+        match self.finest_ms() {
+            1 => format!("{h:02}:{m:02}:{s:02}.{:03}", ms.rem_euclid(1_000)),
+            1_000 => format!("{h:02}:{m:02}:{s:02}"),
+            _ => format!("{h:02}:{m:02}"),
+        }
+    }
+
+    fn finest_ms(&self) -> i64 {
+        let period = self.bars.period_ms();
+        if matches!(self.bars.step(), Step::Trades(..)) || period % 1_000 != 0 {
+            1
+        } else if period % 60_000 != 0 {
+            1_000
+        } else {
+            60_000
+        }
+    }
+
+    /// Characters of the widest label on the time axis.
+    pub(super) fn time_label_chars(&self) -> usize {
+        match self.finest_ms() {
+            1 => "00:00:00.000".len(),
+            1_000 => "00:00:00".len(),
+            _ => "Jan 2000".len(),
         }
     }
 
     /// Whether a session begins between two bars: one of the sessions set, or a new date at the
     /// exchange without any.
     pub(super) fn new_session(&self, before: i64, after: i64) -> bool {
-        if self.sessions.is_empty() {
-            return self.exchange.local(before).date != self.exchange.local(after).date;
+        let calendar = &self.calendar;
+        if calendar.sessions().is_empty() {
+            return calendar.date_of(before) != calendar.date_of(after);
         }
-        let begun = |ms: i64| self.sessions.partition_point(|(open, _)| *open <= ms);
-        begun(before) != begun(after)
+        calendar.opened(before) != calendar.opened(after)
     }
-}
-
-fn clock(t: Local) -> String {
-    format!("{:02}:{:02}", t.hour(), t.minute())
-}
-
-fn clock_seconds(t: Local) -> String {
-    format!("{}:{:02}", clock(t), t.seconds % 60)
 }
 
 #[cfg(test)]

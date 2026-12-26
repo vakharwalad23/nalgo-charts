@@ -150,6 +150,11 @@ impl ChartHost {
         true
     }
 
+    /// Sets how many trades the forming bar holds, on a chart whose bars count them.
+    pub fn set_trades(&mut self, trades: u32) {
+        self.chart.set_trades(trades);
+    }
+
     /// Sets the running session's open time; a value that is not finite or below zero clears it.
     pub fn set_session_open(&mut self, open_ms: f64) {
         self.chart

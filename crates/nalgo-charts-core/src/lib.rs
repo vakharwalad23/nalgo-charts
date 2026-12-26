@@ -5,6 +5,7 @@
 pub mod bands;
 pub mod bars;
 mod by_id;
+mod calendar;
 pub mod chart;
 pub mod drawings;
 pub mod heikin_ashi;
@@ -23,3 +24,4 @@ pub mod view;
 pub mod volume_profile;
 
 pub use chart::Chart;
+pub use nalgo_charts_time as time;

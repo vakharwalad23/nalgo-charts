@@ -3,6 +3,8 @@
 use super::Chart;
 
 const SECOND_MS: i64 = 1_000;
+/// Bars shorter than this count down in milliseconds.
+const SHORT_MS: i64 = 10 * SECOND_MS;
 
 impl Chart {
     /// Sets the current time the countdown reads, or `None` to hide it. True when the shown
@@ -17,21 +19,15 @@ impl Chart {
         changed
     }
 
-    /// When the forming bar closes: the next one's open, cut at the close of the session
-    /// that holds it when the sessions are known. `None` when the last bar is closed.
+    /// When the forming bar closes: when the next one opens, or at its last session's close when
+    /// the sessions are known. `None` when the last bar is closed or counts trades.
     pub fn bar_close_ms(&self) -> Option<i64> {
         // A brick closes on price, not on time
         if self.renko.is_some() || self.bars.closed() >= self.bars.len() {
             return None;
         }
         let open = self.bars.last()?.time;
-        let end = self.bars.end_of(open);
-        let session_close = self
-            .sessions
-            .iter()
-            .find(|(from, to)| *from <= open && open < *to)
-            .map(|(_, to)| *to);
-        Some(session_close.map_or(end, |close| end.min(close)))
+        self.bars.step().close_of(open, &self.calendar)
     }
 
     /// The countdown text, when it shows: on, a time set, and the forming bar not yet closed.
@@ -40,15 +36,22 @@ impl Chart {
             return None;
         }
         let left = self.bar_close_ms()?.checked_sub(self.now?)?;
-        (left >= 0).then(|| time_left(left))
+        (left >= 0).then(|| time_left(left, self.bars.period_ms() < SHORT_MS))
     }
 }
 
-// Whole seconds rounded up, so the text reads 00:00 exactly at the close
-fn time_left(ms: i64) -> String {
+// Whole seconds rounded up, so the text reads 00:00 exactly at the close; days and hours from a
+// day on, and milliseconds on a bar too short for its seconds to say much
+fn time_left(ms: i64, short: bool) -> String {
+    if short {
+        let (whole, rest) = (ms / SECOND_MS, ms % SECOND_MS);
+        return format!("{:02}:{:02}.{rest:03}", whole / 60, whole % 60);
+    }
     let secs = (ms + SECOND_MS - 1) / SECOND_MS;
     let (h, m, s) = (secs / 3_600, secs / 60 % 60, secs % 60);
-    if h > 0 {
+    if h >= 24 {
+        format!("{}d {}h", h / 24, h % 24)
+    } else if h > 0 {
         format!("{h}:{m:02}:{s:02}")
     } else {
         format!("{m:02}:{s:02}")

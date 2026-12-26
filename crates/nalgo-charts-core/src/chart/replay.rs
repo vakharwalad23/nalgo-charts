@@ -28,20 +28,19 @@ impl Replay {
 
     // Bars filled in before the replay point move its count, never the bar it stands on
     pub(super) fn catch_up(&mut self, fresh: Vec<Bar>, last_forming: bool) -> bool {
-        let at = self
-            .shown
-            .checked_sub(1)
-            .and_then(|i| self.full.get(i))
-            .map(|b| b.time);
+        let place = self.shown.checked_sub(1).and_then(|i| {
+            let at = self.full.get(i)?.time;
+            let first = self.full.as_slice().partition_point(|b| b.time < at);
+            Some((at, self.shown - first))
+        });
         if !self.full.catch_up(fresh, last_forming) {
             return false;
         }
-        if let Some(at) = at {
-            self.shown = self
-                .full
-                .as_slice()
-                .partition_point(|b| b.time <= at)
-                .max(1);
+        if let Some((at, nth)) = place {
+            let bars = self.full.as_slice();
+            let first = bars.partition_point(|b| b.time < at);
+            let past = bars.partition_point(|b| b.time <= at);
+            self.shown = (first + nth).min(past).max(1);
         }
         true
     }

@@ -16,10 +16,11 @@ nalgo-charts-import = { workspace = true, optional = true }
 nalgo-charts-indicators = { workspace = true, optional = true }
 nalgo-charts-lang = { workspace = true, optional = true, features = ["docs"] }
 nalgo-charts-scene = { workspace = true, optional = true }
+nalgo-charts-time = { workspace = true, optional = true }
 
 [features]
 default = []
-full = ["import", "indicators", "lang", "scene"]
+full = ["import", "indicators", "lang", "scene", "zones"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
 # The built-in indicators, as texts of the language
@@ -28,6 +29,12 @@ indicators = ["dep:nalgo-charts-indicators", "lang"]
 lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
 # Paint calls as triangles, clips and glyph quads
 scene = ["dep:nalgo-charts-scene"]
+# Looks a time zone up by name in the system's zone data
+zones = ["dep:nalgo-charts-time", "nalgo-charts-time/zones"]
+
+[[test]]
+name = "timeframes"
+required-features = ["full"]
 
 [lints]
 workspace = true

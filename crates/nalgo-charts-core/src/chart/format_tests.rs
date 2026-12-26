@@ -13,6 +13,10 @@ fn chart(period: i64, shown: Zone, exchange: Zone) -> Chart {
     c
 }
 
+fn of(timeframe: &str, period: i64) -> Chart {
+    Chart::new(timeframe, period)
+}
+
 fn fixed(hours: f64) -> Zone {
     Zone::new((hours * 3_600.0) as i32, Vec::new()).unwrap()
 }
@@ -102,4 +106,26 @@ fn a_monthly_bar_closes_with_its_month_and_the_next_ones_are_months() {
     assert_eq!(c.crosshair_time(november), "Sun 01 Nov 2026");
     let march = c.bars().time_of_index(5).unwrap();
     assert_eq!(c.crosshair_time(march), "Mon 01 Mar 2027");
+}
+
+#[test]
+fn short_bars_and_trades_show_milliseconds() {
+    let c = of("1ms", 1);
+    assert_eq!(c.axis_time(OPEN + 5, Some(OPEN)), "03:45:00.005");
+    assert_eq!(c.crosshair_time(OPEN + 5), "Fri 16 Oct 03:45:00.005");
+    let c = of("tick", 1_000);
+    assert_eq!(c.crosshair_time(OPEN + 5), "Fri 16 Oct 03:45:00.005");
+    // A minute and a half needs its seconds, two minutes do not
+    let c = of("90s", 90_000);
+    assert_eq!(c.axis_time(OPEN + 90_000, Some(OPEN)), "03:46:30");
+    assert_eq!(of("2m", 120_000).axis_time(OPEN, Some(OPEN - 1)), "03:45");
+}
+
+#[test]
+fn bars_of_a_day_and_a_half_keep_their_clock_and_years_show_alone() {
+    let c = of("36h", 36 * HOUR);
+    assert_eq!(c.crosshair_time(OPEN), "Fri 16 Oct 03:45");
+    let c = of("1y", 365 * DAY_MS);
+    assert_eq!(c.axis_time(OPEN, Some(OPEN - 365 * DAY_MS)), "2026");
+    assert_eq!(c.crosshair_time(OPEN), "Fri 16 Oct 2026");
 }

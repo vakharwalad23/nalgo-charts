@@ -6,6 +6,7 @@ use super::{Chart, Frame};
 use crate::bars::Bar;
 use crate::order::sort_by_key;
 use crate::paint::{Align, Baseline, Painter, Point, Rgba, Stroke, TextStyle};
+use crate::step::Place;
 
 /// Most compare series a chart holds.
 pub const MAX_COMPARES: usize = 4;
@@ -99,12 +100,11 @@ impl Chart {
             return false;
         }
         match series.points.last_mut() {
-            Some(last) if at_ms < last.0 => return false,
-            Some(last) if at_ms < self.bars.end_of(last.0) => last.1 = close,
-            Some(last) => {
-                let open = self.bars.open_on_grid(last.0, at_ms);
-                series.points.push((open, close));
-            }
+            Some(last) => match self.bars.step().place(last.0, at_ms) {
+                Place::Before => return false,
+                Place::Inside => last.1 = close,
+                Place::Later(open) => series.points.push((open, close)),
+            },
             None => series.points.push((at_ms, close)),
         }
         self.touch();

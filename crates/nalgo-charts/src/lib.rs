@@ -2,7 +2,8 @@
 //!
 //! The engine itself is at the top of this crate. Every other part is a Cargo feature: `scene`
 //! turns paint calls into triangles and glyphs, `lang` is the indicator language, `indicators`
-//! the built-in indicators and `import` the indicator importer. `full` turns all of them on.
+//! the built-in indicators and `import` the indicator importer. `zones` looks
+//! time zones up by name. `full` turns all of them on.
 
 pub use nalgo_charts_core::*;
 #[cfg(feature = "import")]
