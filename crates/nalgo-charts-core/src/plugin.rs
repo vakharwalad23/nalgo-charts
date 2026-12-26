@@ -18,6 +18,11 @@ impl Hooks {
     /// `Plugin::bars`.
     pub const BARS: Self = Self(1 << 1);
 
+    /// `Plugin::range`.
+    pub const RANGE: Self = Self(1 << 2);
+    /// `Plugin::legend` and `Plugin::legend_rows`.
+    pub const LEGEND: Self = Self(1 << 3);
+
     /// Whether every hook of `other` is among these.
     pub const fn has(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -40,6 +45,8 @@ pub enum Place {
     UnderVolume,
     /// Over the volume and under the bars.
     UnderBars,
+    /// Over the bars.
+    OverBars,
 }
 
 /// What became of the bars a chart shows.
@@ -62,6 +69,8 @@ pub mod rank {
     pub const SESSIONS: u8 = 10;
     /// The volume profile.
     pub const VOLUME_PROFILE: u8 = 20;
+    /// Lines of other symbols.
+    pub const COMPARE: u8 = 30;
     /// A plugin that names no place of its own.
     pub const LAST: u8 = 255;
 }
@@ -86,6 +95,39 @@ pub trait Plugin: Any + Send + Sync {
     /// trade and must not allocate.
     fn bars(&mut self, chart: &mut Chart, change: Change) {
         let _ = (chart, change);
+    }
+
+    /// The lowest and highest price it draws over the bars of `span`, which the price scale makes
+    /// room for. `visible` holds every bar on screen: a scale fits the closed bars and the
+    /// forming one apart.
+    fn range(
+        &self,
+        chart: &Chart,
+        visible: (usize, usize),
+        span: (usize, usize),
+    ) -> Option<(f64, f64)> {
+        let _ = (chart, visible, span);
+        None
+    }
+
+    /// How many rows it has in the legend of the price pane at most.
+    fn legend_rows(&self, chart: &Chart) -> usize {
+        let _ = chart;
+        0
+    }
+
+    /// Draws its rows of that legend for the bar at `index`, from `top` down; the next free row.
+    /// The plugin that paints on top comes first.
+    fn legend(
+        &self,
+        chart: &Chart,
+        frame: &Frame,
+        index: usize,
+        top: f64,
+        p: &mut dyn Painter,
+    ) -> f64 {
+        let _ = (chart, frame, index, p);
+        top
     }
 
     /// Paints what belongs at `place`. `frame.layer` tells which part of the picture is wanted.
@@ -128,6 +170,14 @@ impl Plugins {
             .iter()
             .filter(move |s| s.hooks.has(hook))
             .filter_map(|s| s.plugin.as_deref())
+    }
+}
+
+/// The range that holds both.
+pub fn joined(a: Option<(f64, f64)>, b: Option<(f64, f64)>) -> Option<(f64, f64)> {
+    match (a, b) {
+        (Some((lo, hi)), Some((low, high))) => Some((lo.min(low), hi.max(high))),
+        (one, other) => one.or(other),
     }
 }
 
@@ -213,6 +263,32 @@ impl Chart {
                 self.put_back(at, held);
             }
         }
+    }
+
+    pub(crate) fn plugins_range(
+        &self,
+        visible: (usize, usize),
+        span: (usize, usize),
+    ) -> Option<(f64, f64)> {
+        self.plugins.with(Hooks::RANGE).fold(None, |r, plugin| {
+            joined(r, plugin.range(self, visible, span))
+        })
+    }
+
+    pub(crate) fn plugins_legend_rows(&self) -> usize {
+        let plugins = self.plugins.with(Hooks::LEGEND);
+        plugins.map(|plugin| plugin.legend_rows(self)).sum()
+    }
+
+    pub(crate) fn plugins_legend(
+        &self,
+        frame: &Frame,
+        index: usize,
+        top: f64,
+        p: &mut dyn Painter,
+    ) -> f64 {
+        let plugins = self.plugins.with(Hooks::LEGEND).rev();
+        plugins.fold(top, |y, plugin| plugin.legend(self, frame, index, y, p))
     }
 
     pub(crate) fn paint_plugins(&self, frame: &Frame, place: Place, p: &mut dyn Painter) {

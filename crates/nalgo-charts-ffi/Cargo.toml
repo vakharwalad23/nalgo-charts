@@ -19,8 +19,9 @@ rust_decimal.workspace = true
 [features]
 default = ["nsl", "plugins"]
 # Every plugin; a smaller set names its own
-plugins = ["sessions", "volume-profile"]
+plugins = ["compare", "sessions", "volume-profile"]
 sessions = ["nalgo-charts/sessions"]
+compare = ["nalgo-charts/compare"]
 volume-profile = ["nalgo-charts/volume-profile"]
 # Indicators run in process, as in the native libraries; without it the WebAssembly module calls
 # the indicator module the page joins to it

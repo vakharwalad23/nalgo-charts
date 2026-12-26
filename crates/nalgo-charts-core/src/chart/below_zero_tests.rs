@@ -1,7 +1,7 @@
 use super::*;
 use crate::bars::{Bar, TickEffect};
 use crate::json::Json;
-use crate::paint::{Op, Recorder, Rgba};
+use crate::paint::{Op, Recorder};
 use crate::scale::ScaleMode;
 use crate::trading::Side;
 use rust_decimal::dec;
@@ -81,28 +81,6 @@ fn a_change_from_zero_has_no_percent() {
     c.set_look(with_change());
     c.load(vec![bar(0, 0.0), bar(1, 2.0)], true);
     assert!(texts(&c).iter().any(|t| t == "+2.00"));
-}
-
-#[test]
-fn a_compare_moves_with_its_percent_on_either_side_of_zero() {
-    let color = Rgba::rgb(1, 2, 3);
-    for (main, other) in [(10.0, -10.0), (-10.0, 10.0), (-10.0, -10.0), (10.0, 10.0)] {
-        let mut c = Chart::new("1m", MIN);
-        c.resize(900.0, 500.0);
-        c.load(vec![bar(0, main), bar(1, main)], true);
-        let up = f64::abs(other) * 0.2;
-        assert!(c.set_compare("o", "Other", color, &[bar(0, other), bar(1, other + up)]));
-        let series = c.compares()[0].clone();
-        let line = c.compare_line(&series, (0, 1));
-        assert!(
-            (line[1].1 - (main + f64::abs(main) * 0.2)).abs() < 1e-9,
-            "{line:?}"
-        );
-    }
-    let mut c = falling();
-    assert!(c.set_compare("o", "Other", color, &[bar(0, 0.0), bar(1, 1.0)]));
-    let series = c.compares()[0].clone();
-    assert!(c.compare_line(&series, (0, 1)).is_empty());
 }
 
 #[test]

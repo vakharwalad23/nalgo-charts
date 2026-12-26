@@ -58,7 +58,7 @@ impl Chart {
 
     /// Center x of a fractional bar index for lines, fills and drawings: exact within the
     /// picture, which itself moves by whole device pixels.
-    pub(crate) fn x_at(&self, frame: &Frame, index: f64) -> f64 {
+    pub fn x_at(&self, frame: &Frame, index: f64) -> f64 {
         self.origin(frame) - self.offset(index)
     }
 

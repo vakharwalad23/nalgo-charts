@@ -5,7 +5,6 @@ mod alerts;
 mod axes;
 mod brush;
 mod catch_up;
-mod compare;
 mod countdown;
 mod cursor;
 mod drawing_edit;
@@ -47,7 +46,6 @@ use std::sync::Arc;
 use rust_decimal::Decimal;
 
 pub use alerts::{AlertDrag, AlertLine, MAX_ALERTS};
-pub use compare::{Compare, MAX_COMPARES};
 pub use cursor::Cursor;
 pub use events::{
     ChartEvent, DrawingGrab, Gesture, Key, Modifiers, Pan, Pointer, PointerKind, PointerType,
@@ -111,7 +109,6 @@ pub struct Chart {
     timeframe: String,
     engine: Arc<dyn IndicatorEngine>,
     indicators: ById<Indicator>,
-    compares: Vec<compare::Compare>,
     replay: Option<replay::Replay>,
     replay_pick: bool,
     history: history::History,
@@ -196,7 +193,6 @@ impl Chart {
             timeframe: timeframe.to_owned(),
             engine,
             indicators: ById::new(),
-            compares: Vec::new(),
             replay: None,
             replay_pick: false,
             history: history::History::default(),

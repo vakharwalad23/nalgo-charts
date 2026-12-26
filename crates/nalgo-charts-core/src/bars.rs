@@ -98,6 +98,16 @@ impl Bars {
         &self.step
     }
 
+    /// Opening time of the bar a trade at `at_ms` belongs to, counted on from a bar that opened
+    /// at `open`; `None` before that bar.
+    pub fn open_after(&self, open: i64, at_ms: i64) -> Option<i64> {
+        match self.step.place(open, at_ms) {
+            Place::Before => None,
+            Place::Inside => Some(open),
+            Place::Later(next) => Some(next),
+        }
+    }
+
     /// Most ms a mark inside a bar may lie after its open without reaching the next bar.
     pub(crate) fn room(&self) -> i64 {
         match self.step {

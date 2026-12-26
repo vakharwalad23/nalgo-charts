@@ -477,6 +477,7 @@ impl ChartHost {
 
 #[path = "host_alerts.rs"]
 mod alerts;
+#[cfg(feature = "compare")]
 #[path = "host_compare.rs"]
 mod compare;
 #[path = "host_events.rs"]

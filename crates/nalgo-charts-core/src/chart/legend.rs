@@ -51,7 +51,7 @@ impl Chart {
         let indicators = overlays
             .filter(|ind| show.indicators && ind.visible && ind.overlay())
             .count();
-        let rows = values + indicators + self.compares.len();
+        let rows = values + indicators + self.plugins_legend_rows();
         plot.y + TOP_PX + rows as f64 * self.look.legend_row()
     }
 
@@ -77,7 +77,7 @@ impl Chart {
                 y = self.draw_values(p, ind, i, plot, y);
             }
         }
-        self.draw_compare_legend(p, frame, i, y);
+        self.plugins_legend(frame, i, y, p);
         if !show.indicators {
             return;
         }

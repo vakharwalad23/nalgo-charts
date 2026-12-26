@@ -293,7 +293,7 @@ impl Look {
     }
 
     /// Height of a legend row.
-    pub(crate) fn legend_row(&self) -> f64 {
+    pub fn legend_row(&self) -> f64 {
         self.text + 5.0
     }
 
@@ -415,7 +415,7 @@ impl Chart {
 
     /// The text of a quoted price in the legend and on markers: in the unit when it measures
     /// prices, as quoted otherwise.
-    pub(crate) fn quoted_text(&self, value: f64) -> String {
+    pub fn quoted_text(&self, value: f64) -> String {
         let mut out = String::with_capacity(16);
         let (numbers, decimals) = (&self.locale.numbers, self.decimals());
         match self.look.price_unit() {

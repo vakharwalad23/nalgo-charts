@@ -4,6 +4,7 @@
 use super::Chart;
 use crate::drawings::DrawingPoint;
 use crate::paint::{Point, Rect};
+use crate::plugin::joined;
 use crate::scale::{Reads, Scale, ScaleMode};
 use rust_decimal::prelude::ToPrimitive;
 
@@ -251,16 +252,9 @@ impl Chart {
                 .values()
                 .filter(|i| i.visible && i.overlay())
             {
-                if let Some((lo, hi)) = ind.value_range(from, to) {
-                    range = Some(range.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
-                }
+                range = joined(range, ind.value_range(from, to));
             }
-            if let Some((first, _)) = visible
-                && let Some((lo, hi)) = self.compare_range(first, (from, to))
-            {
-                range = Some(range.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
-            }
-            range
+            visible.map_or(range, |v| joined(range, self.plugins_range(v, (from, to))))
         };
         let live = live.map(|f| (f, f));
         let (mut closed, mut live) = (range(closed), range(live));

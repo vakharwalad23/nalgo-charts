@@ -11,6 +11,7 @@ categories.workspace = true
 readme = "../../README.md"
 
 [dependencies]
+nalgo-charts-compare = { workspace = true, optional = true }
 nalgo-charts-core.workspace = true
 nalgo-charts-import = { workspace = true, optional = true }
 nalgo-charts-indicators = { workspace = true, optional = true }
@@ -27,7 +28,7 @@ rust_decimal.workspace = true
 default = []
 full = ["import", "indicators", "lang", "plugins", "scene", "zones"]
 # Every plugin
-plugins = ["sessions", "volume-profile"]
+plugins = ["compare", "sessions", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
 # The built-in indicators, as texts of the language
@@ -38,6 +39,8 @@ lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
 scene = ["dep:nalgo-charts-scene"]
 # Shaded and labelled time ranges, such as an auction
 sessions = ["dep:nalgo-charts-sessions"]
+# Other symbols as lines on the price pane
+compare = ["dep:nalgo-charts-compare"]
 # The volume profile of the bars on screen
 volume-profile = ["dep:nalgo-charts-volume-profile"]
 # Looks a time zone up by name in the system's zone data

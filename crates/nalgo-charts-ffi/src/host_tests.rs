@@ -1,6 +1,7 @@
 //! Tests of the chart host: kept bodies, layers, mesh frames and input caps.
 
 use nalgo_charts::chart::ChartType;
+use nalgo_charts::compare::CompareChart;
 use nalgo_charts::scale::ScaleMode;
 
 use super::*;

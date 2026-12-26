@@ -1,6 +1,7 @@
+use nalgo_charts_core::paint::{Op, Recorder};
+use nalgo_charts_core::scale::ScaleMode;
+
 use super::*;
-use crate::paint::{Op, Recorder};
-use crate::scale::ScaleMode;
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -19,7 +20,7 @@ fn bar(i: i64, close: f64) -> Bar {
 }
 
 fn chart(n: i64) -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Compares::default());
     c.resize(800.0, 500.0);
     c.load((0..n).map(|i| bar(i, 24_500.0 + i as f64)).collect(), false);
     c
@@ -31,7 +32,7 @@ fn alignment_carries_the_last_close_and_starts_at_the_first_bar() {
     let other = [bar(2, 100.0), bar(3, 110.0), bar(7, 90.0)];
     assert!(c.set_compare("bank", "OTHERCOIN", BLUE, &other));
     let series = c.compares()[0].clone();
-    let aligned = c.compare_aligned(&series, 0, 9);
+    let aligned = compare_aligned(&c, &series, 0, 9);
     let expected = [
         None,
         None,
@@ -43,7 +44,7 @@ fn alignment_carries_the_last_close_and_starts_at_the_first_bar() {
     ];
     assert_eq!(&aligned[..7], &expected);
     assert_eq!(aligned[7..], [Some(90.0); 3]);
-    assert_eq!(c.compare_aligned(&series, 4, 5), vec![Some(110.0); 2]);
+    assert_eq!(compare_aligned(&c, &series, 4, 5), vec![Some(110.0); 2]);
 }
 
 #[test]
@@ -54,7 +55,7 @@ fn the_line_starts_at_the_main_close_and_keeps_ratios() {
         .collect();
     c.set_compare("x", "X", BLUE, &other);
     let series = c.compares()[0].clone();
-    let line = c.compare_line(&series, (2, 9));
+    let line = compare_line(&c, &series, (2, 9));
     assert_eq!(line[0], (2, 24_502.0));
     let ratio = other[9].close / other[2].close;
     assert!((line.last().unwrap().1 - 24_502.0 * ratio).abs() < 1e-6);
@@ -71,8 +72,7 @@ fn the_price_scale_widens_to_fit_a_compare() {
     assert!(after.top > before.top);
     let series = c.compares()[0].clone();
     let visible = c.frame().visible.unwrap();
-    let top = c
-        .compare_line(&series, visible)
+    let top = compare_line(&c, &series, visible)
         .iter()
         .map(|p| p.1)
         .fold(f64::MIN, f64::max);
@@ -90,7 +90,7 @@ fn a_percent_scale_reads_the_compare_change() {
     let frame = c.frame();
     let visible = frame.visible.unwrap();
     let series = c.compares()[0].clone();
-    let line = c.compare_line(&series, visible);
+    let line = compare_line(&c, &series, visible);
     let first = c.bars().get(visible.0).unwrap().close;
     let (_, last) = *line.last().unwrap();
     assert!((last / first - 1.1).abs() < 1e-9);
@@ -159,4 +159,36 @@ fn a_compare_draws_its_line_and_legend() {
         texts.iter().any(|t| t.starts_with("SECOND 359.00 +")),
         "{texts:?}"
     );
+}
+
+#[test]
+fn a_compare_moves_with_its_percent_on_either_side_of_zero() {
+    let color = Rgba::rgb(1, 2, 3);
+    for (main, other) in [(10.0, -10.0), (-10.0, 10.0), (-10.0, -10.0), (10.0, 10.0)] {
+        let mut c = Chart::new("1m", MIN).with(Compares::default());
+        c.resize(900.0, 500.0);
+        c.load(vec![bar(0, main), bar(1, main)], true);
+        let up = f64::abs(other) * 0.2;
+        assert!(c.set_compare("o", "Other", color, &[bar(0, other), bar(1, other + up)]));
+        let series = c.compares()[0].clone();
+        let line = compare_line(&c, &series, (0, 1));
+        assert!(
+            (line[1].1 - (main + f64::abs(main) * 0.2)).abs() < 1e-9,
+            "{line:?}"
+        );
+    }
+    let mut c = Chart::new("1m", MIN).with(Compares::default());
+    c.load(vec![bar(0, 10.0), bar(1, 9.0)], true);
+    assert!(c.set_compare("o", "Other", color, &[bar(0, 0.0), bar(1, 1.0)]));
+    let series = c.compares()[0].clone();
+    assert!(compare_line(&c, &series, (0, 1)).is_empty());
+}
+
+#[test]
+fn a_chart_without_the_plugin_takes_no_compare() {
+    let mut c = Chart::new("1m", MIN);
+    c.load(vec![bar(0, 1.0)], false);
+    assert!(!c.set_compare("x", "X", BLUE, &[bar(0, 1.0)]));
+    assert!(!c.compare_tick("x", OPEN, 1.0) && !c.remove_compare("x"));
+    assert!(c.compares().is_empty());
 }

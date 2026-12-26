@@ -101,39 +101,6 @@ pub extern "C" fn nalgo_chart_load(handle: *mut ChartHost, count: u32, last_form
     with(handle, (), |h| h.load(len(count), last_forming != 0));
 }
 
-/// Adds or replaces a compare series: `id\tlabel` in the text input, `count` bars in the
-/// number input, colour `0xrrggbbaa`; 1 when stored.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_compare(
-    handle: *mut ChartHost,
-    text_len: u32,
-    count: u32,
-    color: u32,
-) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.set_compare(len(text_len), len(count), color))
-    })
-}
-
-/// Removes the compare series whose id is in the text input; 1 when one was removed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_remove_compare(handle: *mut ChartHost, id_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.remove_compare(len(id_len))))
-}
-
-/// A trade on the compare series whose id is in the text input; 1 when it changed the chart.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_compare_tick(
-    handle: *mut ChartHost,
-    id_len: u32,
-    at_ms: f64,
-    price: f64,
-) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.compare_tick(len(id_len), at_ms, price))
-    })
-}
-
 /// Starts replay at the last bar opened at or before `at_ms`; 1 when started.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_start_replay(handle: *mut ChartHost, at_ms: f64) -> u32 {

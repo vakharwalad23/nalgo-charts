@@ -78,9 +78,7 @@ impl Chart {
         }
         self.paint_plugins(frame, Place::UnderBars, p);
         self.draw_series(p, frame);
-        if base {
-            self.draw_compares(p, frame);
-        }
+        self.paint_plugins(frame, Place::OverBars, p);
         for ind in self
             .indicators
             .values()
