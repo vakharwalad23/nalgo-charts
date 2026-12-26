@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-licenses test test-rust test-web docs wasm bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses test test-rust test-rust-published test-web docs wasm bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -11,8 +11,11 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 hooks: ## check commit messages, branch names and ASCII before they leave this clone
 	git config core.hooksPath .githooks
 
+# The crates that hold or use the language, each with its features as published
+LANGUAGE = -p nalgo-charts-lang -p nalgo-charts-lang-wasm -p nalgo-charts-import -p nalgo-charts-indicators --features nalgo-charts-indicators/lang
+
 check: ## format, lints, licenses and ASCII, all at once
-	@$(MAKE) --no-print-directory -j4 check-text check-format check-lints check-licenses
+	@$(MAKE) --no-print-directory -j5 check-text check-format check-lints check-lints-published check-licenses
 
 check-text:
 	scripts/ascii-check.sh
@@ -24,14 +27,21 @@ check-format:
 check-lints:
 	cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
+# The language as it is published and as the web build has it, without the strategy feature
+check-lints-published:
+	cargo clippy $(LANGUAGE) --all-targets --locked -- -D warnings
+
 check-licenses:
 	cargo deny --log-level error check
 
 test: ## every test
-	@$(MAKE) --no-print-directory -j2 test-rust test-web
+	@$(MAKE) --no-print-directory -j3 test-rust test-rust-published test-web
 
 test-rust:
 	cargo test --workspace --all-features --locked
+
+test-rust-published:
+	cargo test $(LANGUAGE) --locked
 
 test-web: wasm
 	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/*.test.mjs
