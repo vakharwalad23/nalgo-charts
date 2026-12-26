@@ -143,6 +143,28 @@ test('the keyboard moves the chart once it has the focus', async ({ page }) => {
   expect(kept).toBe(false)
 })
 
+test('a click asks for a trade once click trading is armed', async ({ page }) => {
+  await start(page)
+  const at = await page.evaluate(() => {
+    window.trades = []
+    window.chart.on('tradeAt', (trade) => window.trades.push(trade))
+    window.chart.trading.clickTrade('buy')
+    const { top, bottom, y, height } = window.chart.view()
+    const last = window.chart.options.bars.at(-1).close
+    return y + ((top - last) / (top - bottom)) * height
+  })
+  for (const y of [at + 30, at - 30]) {
+    await page.mouse.move(300, y)
+    await page.mouse.down()
+    await page.mouse.up()
+  }
+  const trades = await page.evaluate(() => window.trades)
+  expect(trades.map(({ side, order_type }) => [side, order_type])).toEqual([
+    ['buy', 'limit'],
+    ['buy', 'stop-limit'],
+  ])
+})
+
 test('a drawing is made with the mouse and taken back with the keys', async ({ page }) => {
   await start(page)
   await page.evaluate(() => {

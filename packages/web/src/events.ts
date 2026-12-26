@@ -81,7 +81,7 @@ export interface ChartEvents {
   /** A line that cannot move was pressed. */
   lineLocked: { id: string; reason: string | null }
   /** A click while click trading is armed. */
-  tradeAt: { side: 'buy' | 'sell'; price: string; order_type: string }
+  tradeAt: { side: 'buy' | 'sell'; price: string; order_type: 'limit' | 'stop-limit' }
   /** The selected drawing changed; null for none. */
   drawingSelected: { id: string | null }
   /** The selected chart pattern changed or moved on. */

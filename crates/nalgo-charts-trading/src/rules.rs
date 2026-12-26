@@ -12,16 +12,16 @@ pub enum Side {
 }
 
 impl Side {
-    /// The name the API knows it by.
+    /// Its name in events, the one a trade line or a trade mark is given with too.
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Buy => "BUY",
-            Self::Sell => "SELL",
+            Self::Buy => "buy",
+            Self::Sell => "sell",
         }
     }
 }
 
-/// The order types an entry picked on the chart can take, as the API names them.
+/// The order types an entry picked on the chart can take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OrderType {
     /// Waits at the price.
@@ -31,11 +31,11 @@ pub enum OrderType {
 }
 
 impl OrderType {
-    /// The name the API knows it by.
+    /// Its name in events.
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Limit => "LIMIT",
-            Self::StopLimit => "STOP_LIMIT",
+            Self::Limit => "limit",
+            Self::StopLimit => "stop-limit",
         }
     }
 }
@@ -79,8 +79,8 @@ mod tests {
     }
 
     #[test]
-    fn sides_and_types_use_the_api_names() {
-        assert_eq!(Side::Buy.name(), "BUY");
-        assert_eq!(OrderType::StopLimit.name(), "STOP_LIMIT");
+    fn sides_and_types_have_the_names_events_carry() {
+        assert_eq!(Side::Buy.name(), "buy");
+        assert_eq!(OrderType::StopLimit.name(), "stop-limit");
     }
 }
