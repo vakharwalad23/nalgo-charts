@@ -4,6 +4,14 @@ nalgo-charts is licensed under Apache-2.0. This page lists work by others that i
 repository or of a published package. Crates, npm packages and pub.dev packages that are only
 dependencies carry their own license files; `make check` refuses any that is not permissive.
 
+## Anek Latin
+
+- What: `crates/nalgo-charts-scene/fonts/AnekChart-Regular.ttf`, the font of the chart's text. It is
+  built into the web module and the native libraries.
+- From: <https://github.com/EkType/Anek>, copyright 2021 The Anek Project Authors.
+- License: SIL Open Font License 1.1, in `crates/nalgo-charts-scene/fonts/OFL.txt`.
+- Changed: cut down to the characters a chart draws and renamed AnekChart.
+
 ## TA-Lib
 
 - What: the definitions of the adaptive candle shapes in

@@ -1,0 +1,18 @@
+[package]
+name = "nalgo-charts-scene"
+description = "nalgo-charts paint calls as triangles, clips and glyph quads over one coverage atlas"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+nalgo-charts-core.workspace = true
+ab_glyph_rasterizer.workspace = true
+bytemuck.workspace = true
+
+[lints]
+workspace = true
