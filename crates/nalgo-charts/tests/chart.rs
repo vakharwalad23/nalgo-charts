@@ -9,9 +9,11 @@ use nalgo_charts::sessions::SessionsChart;
 use rust_decimal::dec;
 
 use nalgo_charts::paint::{Baseline, Op, Painter, Point, Recorder, Rect};
+use nalgo_charts::price::InstrumentTerms;
 use nalgo_charts::scale::ScaleMode;
 use nalgo_charts::trading::{
-    InstrumentTerms, LineButton, LineKind, LineStatus, LineTone, OrderType, Side, TradeLine,
+    LineButton, LineKind, LineStatus, LineTone, OrderType, Side, TradeLine, TradingChart,
+    TradingEvent,
 };
 
 const LEGEND_ROW: f64 = 16.0;
@@ -268,7 +270,7 @@ fn dragging_an_order_line_drops_it_on_the_tick_with_its_exits() {
     let to = price.y_of(24_510.02);
     // A mouse drag counts from 3 pixels past the press
     let events = drag(&mut c, (200.0, y), (200.0, to - 3.0));
-    let [ChartEvent::LineDropped(drop)] = events.as_slice() else {
+    let Some(TradingEvent::Dropped(drop)) = events.first().and_then(ChartEvent::of) else {
         panic!("expected a drop, got {events:?}");
     };
     assert_eq!(drop.to.to_string(), "24510.00");
@@ -296,53 +298,51 @@ fn line_buttons_and_locked_lines_raise_events() {
     let r = c.pointer(mouse(PointerKind::Down, b.x + 2.0, b.y + 2.0));
     assert_eq!(
         r.events,
-        vec![ChartEvent::LineButton {
+        vec![ChartEvent::plugin(TradingEvent::Button {
             id: "o".into(),
             button: LineButton::Cancel
-        }]
+        })]
     );
     c.pointer(mouse(PointerKind::Up, b.x + 2.0, b.y + 2.0));
     let y = frame.price.y_of(24_450.0);
     let r = c.pointer(mouse(PointerKind::Down, 100.0, y));
     assert_eq!(
         r.events,
-        vec![ChartEvent::LineLocked {
+        vec![ChartEvent::plugin(TradingEvent::Locked {
             id: "p".into(),
             reason: Some("Exit the position instead".into())
-        }]
+        })]
     );
 }
 
 #[test]
 fn click_trading_asks_for_a_trade_at_the_snapped_price() {
     let mut c = chart();
-    c.settings.click_trade = Some(Side::Buy);
+    c.set_click_trade(Some(Side::Buy));
     let ltp = c.bars().last().unwrap().close;
     let y = c.frame().price.y_of(ltp - 20.013);
     c.pointer(mouse(PointerKind::Down, 300.0, y));
     let r = c.pointer(mouse(PointerKind::Up, 300.0, y));
-    let [
-        ChartEvent::TradeAt {
-            side,
-            price,
-            order_type,
-        },
-    ] = r.events.as_slice()
+    let Some(TradingEvent::TradeAt {
+        side,
+        price,
+        order_type,
+    }) = r.events.first().and_then(ChartEvent::of)
     else {
         panic!("expected a trade, got {:?}", r.events);
     };
     assert_eq!(*side, Side::Buy);
     assert_eq!(price.scale(), 2);
     assert_eq!(*order_type, OrderType::Limit);
-    c.settings.click_trade = Some(Side::Sell);
+    c.set_click_trade(Some(Side::Sell));
     c.pointer(mouse(PointerKind::Down, 300.0, y));
     let r = c.pointer(mouse(PointerKind::Up, 300.0, y));
     assert!(matches!(
-        r.events.as_slice(),
-        [ChartEvent::TradeAt {
+        r.events.first().and_then(ChartEvent::of),
+        Some(TradingEvent::TradeAt {
             order_type: OrderType::StopLimit,
             ..
-        }]
+        })
     ));
     let moved = drag(&mut c, (300.0, y), (360.0, y));
     assert!(moved.is_empty(), "{moved:?}");

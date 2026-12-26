@@ -75,24 +75,6 @@ pub extern "C" fn nalgo_chart_set_terms(handle: *mut ChartHost, text_len: u32) -
     with(handle, 0, |h| u32::from(h.set_terms(len(text_len))))
 }
 
-/// Sets the trade lines from the client JSON array in the text input; 1 when readable.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_lines(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_lines(len(text_len))))
-}
-
-/// Whether exits follow their entry when it is dragged (1) or stay (0).
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_follow_exits(handle: *mut ChartHost, on: u32) {
-    with(handle, (), |h| h.set_follow_exits(on != 0));
-}
-
-/// Arms click trading: 1 buy, 2 sell, anything else off.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_click_trade(handle: *mut ChartHost, side: u32) {
-    with(handle, (), |h| h.set_click_trade(side));
-}
-
 /// Shows (1) or hides (0) the volume bars.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_volume(handle: *mut ChartHost, on: u32) {
@@ -103,13 +85,6 @@ pub extern "C" fn nalgo_chart_set_volume(handle: *mut ChartHost, on: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_drawings(handle: *mut ChartHost, text_len: u32) -> u32 {
     with(handle, 0, |h| word(h.set_drawings(len(text_len))))
-}
-
-/// Sets the trade marks from a JSON array of `{"time","price","side","label"}` in the text input;
-/// returns how many were kept.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_trade_marks(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| word(h.set_trade_marks(len(text_len))))
 }
 
 /// Writes the drawings as a JSON array to the output; returns its length.
@@ -164,12 +139,8 @@ mod tests {
         nalgo_chart_set_trades(h, 1);
         nalgo_chart_set_session_open(h, 1.0);
         assert_eq!(nalgo_chart_set_terms(h, 3), 0);
-        assert_eq!(nalgo_chart_set_lines(h, 3), 0);
-        nalgo_chart_set_follow_exits(h, 1);
-        nalgo_chart_set_click_trade(h, 1);
         nalgo_chart_set_volume(h, 0);
         assert_eq!(nalgo_chart_set_drawings(h, 2), 0);
-        assert_eq!(nalgo_chart_set_trade_marks(h, 2), 0);
         assert_eq!(nalgo_chart_drawings(h), 0);
         assert!(nalgo_chart_out_text(h).is_null());
         assert_eq!(nalgo_chart_out_len(h), 0);

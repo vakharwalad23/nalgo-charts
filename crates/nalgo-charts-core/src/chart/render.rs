@@ -2,11 +2,9 @@
 //! marks and lines, axes and the crosshair, in that order.
 
 use super::frame::VOLUME_SHARE;
-use super::tags::TAG_RADIUS;
 use super::{Chart, Frame, Layer};
-use crate::paint::{Align, Baseline, Painter, Point, Rect, Stroke, TextStyle};
+use crate::paint::{Painter, Point, Rect, Stroke};
 use crate::plugin::Place;
-use crate::trading::LineStatus;
 
 impl Chart {
     /// Draws a frame and returns its layout and scales.
@@ -37,7 +35,7 @@ impl Chart {
             p.clip(frame.layout.plot);
             self.draw_patterns(p, &frame);
             self.draw_drawings(p, &frame);
-            self.draw_trade_marks(p, &frame);
+            self.paint_plugins(&frame, Place::Overlay, p);
             p.unclip();
         } else if layer == Layer::Top {
             self.draw_top(p, &frame);
@@ -91,7 +89,7 @@ impl Chart {
         if single {
             self.draw_patterns(p, frame);
             self.draw_drawings(p, frame);
-            self.draw_trade_marks(p, frame);
+            self.paint_plugins(frame, Place::Overlay, p);
             self.draw_top_lines(p, frame);
         }
         p.unclip();
@@ -132,7 +130,6 @@ impl Chart {
         self.draw_last_price(p, frame);
         self.draw_high_low(p, frame);
         self.paint_plugins(frame, Place::Lines, p);
-        self.draw_trade_lines(p, frame);
     }
 
     /// The bars of an index range a layer draws: the base stops before the newest bar, which
@@ -214,72 +211,8 @@ impl Chart {
         );
     }
 
-    fn draw_trade_lines(&self, p: &mut dyn Painter, frame: &Frame) {
-        let plot = frame.layout.plot;
-        for line in self.lines.lines() {
-            let y = frame.price.y_of(self.lines.shown_price(line));
-            let color = self.tone(line.tone);
-            let stroke = if line.status == LineStatus::Confirmed {
-                Stroke::solid(color, 1.0)
-            } else {
-                Stroke::dashed(color, 1.0)
-            };
-            p.stroke_path(
-                &[Point::new(plot.x, y), Point::new(plot.right(), y)],
-                stroke,
-            );
-            let (label, buttons) =
-                crate::trading::button_rects(line, &self.locale.words, plot.right() - 4.0, y);
-            p.fill_round_rect(label, TAG_RADIUS, color);
-            p.text(
-                &line.label,
-                Point::new(label.x + 5.0, y),
-                TextStyle {
-                    color: self.theme.bg,
-                    size: crate::trading::LABEL_TEXT,
-                    align: Align::Left,
-                    baseline: Baseline::Middle,
-                },
-            );
-            for (button, rect) in buttons {
-                p.fill_rect(rect, self.theme.bg);
-                let r = rect;
-                p.stroke_path(
-                    &[
-                        Point::new(r.x, r.y),
-                        Point::new(r.right(), r.y),
-                        Point::new(r.right(), r.bottom()),
-                        Point::new(r.x, r.bottom()),
-                        Point::new(r.x, r.y),
-                    ],
-                    Stroke::solid(color, 1.0),
-                );
-                p.text(
-                    self.locale.words.text(button.word()),
-                    Point::new(r.x + r.width / 2.0, y),
-                    TextStyle {
-                        color,
-                        size: crate::trading::LABEL_TEXT,
-                        align: Align::Center,
-                        baseline: Baseline::Middle,
-                    },
-                );
-            }
-        }
-    }
-
     /// The newest bar as drawn, which a smoothing chart glides between real ticks.
     pub(crate) fn drawn_last(&self) -> Option<crate::bars::Bar> {
         self.drawn_bar(self.bars.len().checked_sub(1)?)
-    }
-
-    pub(crate) fn tone(&self, tone: crate::trading::LineTone) -> crate::paint::Rgba {
-        use crate::trading::LineTone;
-        match tone {
-            LineTone::Buy | LineTone::Target => self.theme.up,
-            LineTone::Sell | LineTone::Stop => self.theme.down,
-            LineTone::Position => self.theme.accent,
-            LineTone::Draft => self.theme.muted,
-        }
     }
 }

@@ -132,30 +132,6 @@ fn terms_read_decimals_and_refuse_a_bad_tick() {
 }
 
 #[test]
-fn trade_lines_read_the_client_json_and_keep_on_bad_input() {
-    let mut host = host();
-    let lines = r#"[{"id":"o1","kind":"order","price":"24605","label":"BUY 75","tone":"buy",
-        "draggable":true,"status":"confirmed"}]"#;
-    let n = text(&mut host, lines);
-    assert!(host.set_lines(n));
-    assert_eq!(host.chart.lines().lines().len(), 1);
-    let n = text(&mut host, "[{\"id\":1}]");
-    assert!(!host.set_lines(n));
-    assert_eq!(host.chart.lines().lines().len(), 1);
-    host.set_follow_exits(false);
-    assert!(!host.chart.lines().follow);
-}
-
-#[test]
-fn click_trading_arms_by_side() {
-    let mut host = host();
-    host.set_click_trade(2);
-    assert_eq!(host.chart.settings.click_trade, Some(Side::Sell));
-    host.set_click_trade(7);
-    assert_eq!(host.chart.settings.click_trade, None);
-}
-
-#[test]
 fn drawings_round_trip_and_drop_unusable_ones() {
     let mut host = host();
     let t = OPEN as i64 + 10 * 60_000;
@@ -174,25 +150,6 @@ fn drawings_round_trip_and_drop_unusable_ones() {
     let n = text(&mut host, "not json");
     assert_eq!(host.set_drawings(n), 0);
     assert_eq!(host.chart.drawings().len(), 1);
-}
-
-#[test]
-fn trade_marks_read_from_json_and_drop_unusable_ones() {
-    let mut host = host();
-    let t = OPEN as i64 + 10 * 60_000;
-    let raw = format!(
-        r#"[{{"time":{t},"price":24600,"side":"buy","label":"Buy long"}},
-        {{"time":{t},"price":24600,"side":"hold"}},{{"time":{t},"side":"sell"}}]"#
-    );
-    let n = text(&mut host, &raw);
-    assert_eq!(host.set_trade_marks(n), 1);
-    assert_eq!(host.chart.trade_marks()[0].label, "Buy long");
-    let n = text(&mut host, "not json");
-    assert_eq!(host.set_trade_marks(n), 0);
-    assert_eq!(host.chart.trade_marks().len(), 1);
-    let n = text(&mut host, "[]");
-    assert_eq!(host.set_trade_marks(n), 0);
-    assert!(host.chart.trade_marks().is_empty());
 }
 
 #[test]

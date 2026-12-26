@@ -1,4 +1,4 @@
-//! Tags on the axes: the last price with its countdown, trade lines and times.
+//! Tags on the axes: the last price with its countdown and times.
 
 use super::axes::LABEL_X;
 use super::levels::{Taken, ink_on};
@@ -9,7 +9,7 @@ use crate::scale::{Reading, Scale};
 /// Decimals of a tag on a rebased scale.
 const REBASED_DECIMALS: usize = 2;
 /// Corner radius of tags.
-pub(crate) const TAG_RADIUS: f64 = 3.0;
+pub const TAG_RADIUS: f64 = 3.0;
 /// Gap between a tag and the edges of its axis, so its rounded corners show.
 const TAG_INSET: f64 = 1.0;
 
@@ -131,10 +131,6 @@ impl Chart {
         if let Some((top, bottom)) = last_tag {
             taken.add(top, bottom);
         }
-        let orders = self.lines.lines().iter().map(|l| self.lines.shown_price(l));
-        for price in orders {
-            self.take_tag_row(frame, price, &mut taken);
-        }
         self.plugins_tag_rows(frame, &mut taken);
         // Labels a tag would half cover go first, since they sit in the cached base layer while
         // the tags move with every tick
@@ -155,20 +151,6 @@ impl Chart {
             self.tag(p, frame, y, &text, color, ink_on(color));
             if let Some(left) = self.countdown_text() {
                 self.tag(p, frame, y + tall, &left, color, ink_on(color));
-            }
-        }
-        for l in self.lines.lines() {
-            let v = self.lines.shown_price(l);
-            let y = frame.price.y_of(v);
-            if y >= 0.0 && y <= frame.layout.plot.bottom() {
-                self.tag(
-                    p,
-                    frame,
-                    y,
-                    &self.locale.numbers.text(v, self.decimals()),
-                    self.tone(l.tone),
-                    self.theme.bg,
-                );
             }
         }
         self.paint_plugin_tags(frame, p);

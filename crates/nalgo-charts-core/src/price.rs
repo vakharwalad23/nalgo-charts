@@ -99,6 +99,11 @@ pub fn limit_problem(price: Decimal, terms: &InstrumentTerms) -> Option<PricePro
     }
 }
 
+/// A decimal price as a float for drawing.
+pub fn to_f64(d: Decimal) -> f64 {
+    number::parse(&d.to_string()).unwrap_or(f64::NAN)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

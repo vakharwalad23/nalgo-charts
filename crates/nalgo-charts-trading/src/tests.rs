@@ -1,9 +1,8 @@
 use rust_decimal::dec;
 
 use super::*;
-use crate::bars::Bar;
-use crate::chart::{Cursor, PointerKind};
-use crate::trading::{LineKind, LineStatus, LineTone, TradeLine};
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::chart::{Gesture, PointerKind, PointerType};
 
 const MIN: i64 = 60_000;
 
@@ -18,7 +17,7 @@ fn chart() -> Chart {
             volume: 1.0,
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Trading::default());
     c.resize(800.0, 500.0);
     c.load(bars, false);
     c.set_lines(vec![TradeLine {
@@ -95,7 +94,9 @@ fn an_order_line_follows_from_where_it_was_taken() {
         assert!((row(&c) - y - k).abs() < 1e-6);
     }
     let up = send(&mut c, PointerKind::Up, PointerType::Mouse, 200.0, y + 37.0);
-    assert!(matches!(up.events.as_slice(), [ChartEvent::LineDropped(_)]));
+    assert!(
+        matches!(up.events.as_slice(), [e] if matches!(e.of(), Some(TradingEvent::Dropped(_))))
+    );
 }
 
 #[test]
@@ -110,7 +111,7 @@ fn a_sideways_drag_on_a_line_pans_unless_it_holds_the_label() {
         240.0,
         y + 3.0,
     );
-    assert!(matches!(c.gesture, Gesture::Pan(_)));
+    assert!(matches!(c.gesture(), Gesture::Pan(_)));
     assert_ne!(*c.view(), home);
     let up = send(&mut c, PointerKind::Up, PointerType::Touch, 240.0, y + 3.0);
     assert!(up.events.is_empty());
@@ -124,7 +125,7 @@ fn a_sideways_drag_on_a_line_pans_unless_it_holds_the_label() {
         label - 20.0,
         y + 5.0,
     );
-    assert!(matches!(c.gesture, Gesture::Line(_)));
+    assert!(matches!(c.gesture(), Gesture::Plugin(_)));
 }
 
 #[test]
@@ -149,4 +150,17 @@ fn the_cursor_tells_what_a_press_would_take() {
     send(&mut c, PointerKind::Move, mouse, 230.0, y + 1.0);
     send(&mut c, PointerKind::Leave, mouse, 0.0, 0.0);
     assert_eq!(c.cursor(), Cursor::Cross);
+}
+
+#[test]
+fn a_chart_without_the_plugin_takes_no_lines_and_no_marks() {
+    let mut c = Chart::new("1m", MIN);
+    c.set_lines(chart().lines().lines().to_vec());
+    c.set_click_trade(Some(Side::Buy));
+    c.set_follow_exits(true);
+    c.set_fit_lines(false);
+    assert!(c.lines().lines().is_empty());
+    assert_eq!(c.click_trade(), None);
+    assert_eq!(c.set_trade_marks(Vec::new()), 0);
+    assert!(c.trade_marks().is_empty());
 }

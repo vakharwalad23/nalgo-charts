@@ -1,7 +1,7 @@
 use nalgo_charts_core::bars::Bar;
 use nalgo_charts_core::chart::{Gesture, Modifiers, PointerKind};
 use nalgo_charts_core::paint::{Op, Recorder};
-use nalgo_charts_core::trading::InstrumentTerms;
+use nalgo_charts_core::price::InstrumentTerms;
 use rust_decimal::dec;
 
 use super::*;

@@ -1,8 +1,9 @@
 use rust_decimal::{Decimal, dec};
 
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::chart::{PointerKind, PointerType};
+
 use super::*;
-use crate::scale::ScaleMode;
-use crate::trading::{LineButton, LineKind, LineStatus, LineTone, TradeLine};
 
 const MIN: i64 = 60_000;
 const OPEN: i64 = 1_792_122_300_000;
@@ -21,7 +22,7 @@ fn chart() -> Chart {
             }
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Trading::default());
     c.resize(800.0, 500.0);
     c.load(bars, true);
     c
@@ -67,7 +68,7 @@ fn a_far_target_widens_the_scale_unless_turned_off() {
     ]);
     assert!(shows(&c, 25_000.0));
     assert!(shows(&c, 24_100.0));
-    c.settings.fit_lines = false;
+    c.set_fit_lines(false);
     assert!(!shows(&c, 25_000.0));
     assert!(!shows(&c, 24_100.0));
 }
@@ -118,7 +119,7 @@ fn the_scale_holds_during_a_drag_and_fits_the_drop() {
     let during = c.frame().price;
     assert_eq!((during.top, during.bottom), (before.top, before.bottom));
     let events = c.pointer(mouse(PointerKind::Up, 200.0, top)).events;
-    let [ChartEvent::LineDropped(drop)] = events.as_slice() else {
+    let Some(TradingEvent::Dropped(drop)) = events.first().and_then(ChartEvent::of) else {
         panic!("expected a drop, got {events:?}");
     };
     let mut lines = c.lines().lines().to_vec();

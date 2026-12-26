@@ -46,10 +46,6 @@ impl Flags {
                 ChartEvent::PanesResized => Self::PANES_CHANGED,
                 ChartEvent::Changed("replay") => Self::REPLAY_CHANGED,
                 ChartEvent::Changed(_)
-                | ChartEvent::LineDropped(_)
-                | ChartEvent::LineButton { .. }
-                | ChartEvent::LineLocked { .. }
-                | ChartEvent::TradeAt { .. }
                 | ChartEvent::Plugin(_)
                 | ChartEvent::DrawingSelected(_)
                 | ChartEvent::PatternSelected(_) => 0,
@@ -504,6 +500,9 @@ pub mod scenes;
 mod sessions;
 #[path = "host_surface.rs"]
 mod surface;
+#[cfg(feature = "trading")]
+#[path = "host_trading.rs"]
+mod trading;
 #[cfg(feature = "volume-profile")]
 #[path = "host_volume_profile.rs"]
 mod volume_profile;

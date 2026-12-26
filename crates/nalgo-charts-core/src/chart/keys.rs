@@ -56,7 +56,6 @@ impl Chart {
             "Escape" => {
                 self.tool = None;
                 self.draft = None;
-                self.lines.cancel();
                 self.plugins_let_go();
                 self.gesture = Gesture::Idle;
                 Response {

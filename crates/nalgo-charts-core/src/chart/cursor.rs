@@ -1,9 +1,8 @@
 //! The pointer cursor that tells what a press would do.
 
 use super::events::Gesture;
-use super::{Chart, Frame, Layout};
+use super::{Chart, Layout};
 use crate::paint::Point;
-use crate::trading::button_rects;
 
 /// The pointer cursor a host shows over the chart.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -37,11 +36,9 @@ impl Chart {
     pub fn holding(&self) -> bool {
         match &self.gesture {
             Gesture::Idle | Gesture::Pan(_) | Gesture::Pinch { .. } => false,
-            Gesture::Axis { .. }
-            | Gesture::Line(_)
-            | Gesture::Brush(_)
-            | Gesture::Divider(_)
-            | Gesture::Place(_) => true,
+            Gesture::Axis { .. } | Gesture::Brush(_) | Gesture::Divider(_) | Gesture::Place(_) => {
+                true
+            }
             Gesture::Drawing(held) => !held.fresh,
             Gesture::Plugin(held) => held.takes,
         }
@@ -55,45 +52,20 @@ impl Chart {
             Gesture::Pan(_) | Gesture::Pinch { .. } | Gesture::Brush(_) | Gesture::Place(_) => {
                 Some(Cursor::Cross)
             }
-            Gesture::Axis { .. } | Gesture::Line(_) | Gesture::Divider(_) => Some(Cursor::Rows),
+            Gesture::Axis { .. } | Gesture::Divider(_) => Some(Cursor::Rows),
             Gesture::Drawing(_) => Some(Cursor::Move),
             Gesture::Plugin(held) => Some(held.cursor),
         }
     }
 
-    // What a press at `at` would take, apart from drawings, which the hover finds with it
-    pub(super) fn cursor_at(&self, frame: &Frame, at: Point) -> Cursor {
-        let layout = &frame.layout;
+    // What a press at `at` would take of the chart itself; plugins and drawings are asked after
+    pub(super) fn cursor_at(&self, layout: &Layout, at: Point) -> Cursor {
         if self.auto_button(layout).is_some_and(|r| r.contains(at)) {
             return Cursor::Press;
         }
         if layout.axis.contains(at) && at.y <= layout.plot.bottom() {
             return Cursor::Rows;
         }
-        if !layout.plot.contains(at) {
-            return Cursor::Cross;
-        }
-        let right = label_right(layout);
-        let button = self.lines.lines().iter().any(|line| {
-            let y = frame.price.y_of(self.lines.shown_price(line));
-            let (_, buttons) = button_rects(line, &self.locale.words, right, y);
-            buttons.iter().any(|(_, r)| r.contains(at))
-        });
-        if button {
-            return Cursor::Press;
-        }
-        let reach = super::grab::LINE_REACH_PX;
-        let line = self
-            .lines
-            .hit(at, reach, right, &frame.price, &self.locale.words);
-        if line.is_some_and(|(l, _)| l.draggable) {
-            return Cursor::Rows;
-        }
         Cursor::Cross
     }
-}
-
-/// Right end of the trade line labels.
-pub(crate) fn label_right(layout: &Layout) -> f64 {
-    layout.plot.right() - 4.0
 }

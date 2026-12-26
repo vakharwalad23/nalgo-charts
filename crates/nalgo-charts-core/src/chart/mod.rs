@@ -35,7 +35,6 @@ mod settings;
 mod studies;
 mod study_motion;
 mod tags;
-mod trade_marks;
 mod vwap;
 mod wheel;
 
@@ -59,7 +58,7 @@ pub use panes::{MIN_PANE_PX, MIN_PLOT_PX};
 pub use patterns::{MAX_SHOWN_PATTERNS, PatternPick};
 pub use series::{CandleInk, ChartType, outline};
 pub use settings::Settings;
-pub use trade_marks::{MAX_TRADE_MARKS, TradeMark, parse_trade_marks};
+pub use tags::TAG_RADIUS;
 
 use nalgo_charts_time::Zone;
 
@@ -71,9 +70,9 @@ use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::locale::Locale;
 use crate::paint::Point;
 use crate::plugin::Plugins;
+use crate::price::InstrumentTerms;
 use crate::scale::Scale;
 use crate::theme::Theme;
-use crate::trading::{InstrumentTerms, TradeLines};
 use crate::view::View;
 
 /// Most events kept for a host that does not take them.
@@ -112,10 +111,8 @@ pub struct Chart {
     history: history::History,
     // Indicator pane heights as shares of the height above the time axis
     pane_shares: ById<f64>,
-    lines: TradeLines,
     // Events that came with no input, until the host takes them
     events: Vec<ChartEvent>,
-    trade_marks: Vec<TradeMark>,
     terms: InstrumentTerms,
     patterns: patterns::Overlay,
     drawings: Vec<SavedDrawing>,
@@ -193,9 +190,7 @@ impl Chart {
             still: false,
             history: history::History::default(),
             pane_shares: ById::new(),
-            lines: TradeLines::default(),
             events: Vec::new(),
-            trade_marks: Vec::new(),
             terms: InstrumentTerms::default(),
             patterns: patterns::Overlay::default(),
             drawings: Vec::new(),
@@ -329,8 +324,8 @@ impl Chart {
     /// The price at the last trade.
     pub fn ltp(&self) -> Option<Decimal> {
         let close = self.bars.last()?.close;
-        crate::trading::from_chart(close)
-            .and_then(|p| crate::trading::snap_to_tick(p, self.terms.tick_size))
+        crate::price::from_chart(close)
+            .and_then(|p| crate::price::snap_to_tick(p, self.terms.tick_size))
     }
 }
 
@@ -338,5 +333,3 @@ impl Chart {
 mod catch_up_tests;
 #[cfg(test)]
 mod drawing_tests;
-#[cfg(test)]
-mod fit_lines_tests;

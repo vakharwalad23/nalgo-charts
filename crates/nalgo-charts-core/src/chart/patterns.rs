@@ -14,7 +14,7 @@ use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyl
 use crate::patterns::{
     Direction, Expected, Line, Pattern, PatternKind, PatternScan, Scale, Stage, end_index,
 };
-use crate::trading::{from_chart, snap_to_tick};
+use crate::price::{from_chart, snap_to_tick};
 
 /// Most patterns drawn at once; past it the chart hides the oldest ended ones.
 pub const MAX_SHOWN_PATTERNS: usize = 12;
@@ -266,8 +266,8 @@ impl Chart {
         }
         let (mouse, finger) = PATTERN_REACH_PX;
         let reach = if self.coarse { finger } else { mouse };
-        // While a click trades, only the label takes it, so the lines never swallow an order
-        let labels_only = self.settings.click_trade.is_some();
+        // While something else takes any click, only the label takes it, so the lines never swallow one
+        let labels_only = self.clicks_taken();
         let placed = self.placed_patterns(frame);
         let near = |l: &[Point; 2]| {
             let [a, b] = *l;

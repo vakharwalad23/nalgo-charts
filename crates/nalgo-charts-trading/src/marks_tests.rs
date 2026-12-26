@@ -1,7 +1,8 @@
 use super::*;
-use crate::bars::Bar;
-use crate::chart::{ChartType, Layer};
-use crate::paint::{Op, Recorder, Rgba};
+use crate::{Trading, TradingChart};
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::chart::{ChartType, Layer};
+use nalgo_charts_core::paint::{Op, Recorder};
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -18,7 +19,7 @@ fn chart() -> Chart {
             volume: 1_000.0,
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Trading::default());
     c.resize(800.0, 500.0);
     c.load(bars, false);
     c

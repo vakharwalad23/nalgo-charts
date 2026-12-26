@@ -7,7 +7,8 @@ use std::ops::BitOr;
 
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::chart::{Chart, Cursor, Frame, Key, Pointer, Response, Taken};
-use crate::paint::Painter;
+use crate::paint::{Painter, Point};
+use crate::scale::ScaleMode;
 
 /// The places a plugin is called at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -19,6 +20,11 @@ const FIRST_PLACE: u32 = 16;
 impl Hooks {
     /// `Plugin::held`, `held_mut`, `give_back`, `take`, `ticked`, `prepended` and `catch_up`.
     pub const DATA: Self = Self(1 << 8);
+
+    /// `Plugin::levels`.
+    pub const LEVELS: Self = Self(1 << 9);
+    /// `Plugin::click` and `takes_clicks`.
+    pub const CLICK: Self = Self(1 << 10);
 
     /// `Plugin::paint` at one place.
     pub const fn paint(place: Place) -> Self {
@@ -68,6 +74,8 @@ pub enum Place {
     Bricks,
     /// Over the bars.
     OverBars,
+    /// Over the indicators, among the drawings.
+    Overlay,
     /// Over the drawings and the last price line.
     Lines,
     /// On the price axis, over the last price tag. Here the plugin that paints on top elsewhere
@@ -106,6 +114,8 @@ pub mod rank {
     pub const REPLAY: u8 = 70;
     /// Price alerts.
     pub const ALERTS: u8 = 80;
+    /// Order lines and trade marks.
+    pub const TRADING: u8 = 90;
     /// A plugin that names no place of its own.
     pub const LAST: u8 = 255;
 }
@@ -194,6 +204,13 @@ pub trait Plugin: Any + Send + Sync {
         None
     }
 
+    /// The lowest and highest price of the levels the automatic scale keeps in view whatever bars
+    /// are on screen, such as orders. A log scale has no room for zero and below.
+    fn levels(&self, chart: &Chart, mode: ScaleMode) -> Option<(f64, f64)> {
+        let _ = (chart, mode);
+        None
+    }
+
     /// How many rows it has in the legend of the price pane at most.
     fn legend_rows(&self, chart: &Chart) -> usize {
         let _ = chart;
@@ -256,6 +273,18 @@ pub trait Plugin: Any + Send + Sync {
     fn release(&mut self, chart: &mut Chart, p: &Pointer, cancelled: bool) -> Response {
         let _ = (chart, p, cancelled);
         Response::default()
+    }
+
+    /// A click on the price pane that no press took; the plugin at the back is asked first.
+    fn click(&mut self, chart: &mut Chart, frame: &Frame, at: Point) -> Option<Response> {
+        let _ = (chart, frame, at);
+        None
+    }
+
+    /// Whether any click on the pane is its own, so a plugin asked earlier takes one only on its
+    /// labels and never on its lines.
+    fn takes_clicks(&self) -> bool {
+        false
     }
 
     /// Lets go of what it holds and takes back a move half done: a second finger turned the
@@ -447,6 +476,12 @@ impl Chart {
         })
     }
 
+    pub(crate) fn plugins_levels(&self, mode: ScaleMode) -> Option<(f64, f64)> {
+        self.plugins
+            .with(Hooks::LEVELS)
+            .fold(None, |r, plugin| joined(r, plugin.levels(self, mode)))
+    }
+
     pub(crate) fn plugins_legend_rows(&self) -> usize {
         let plugins = self.plugins.with(Hooks::LEGEND);
         plugins.map(|plugin| plugin.legend_rows(self)).sum()
@@ -519,6 +554,21 @@ impl Chart {
         taken
     }
 
+    pub(crate) fn click_plugins(&mut self, frame: &Frame, at: Point) -> Option<Response> {
+        let mut taken = None;
+        self.tell_plugins(Hooks::CLICK, &mut |plugin, chart| {
+            if taken.is_none() {
+                taken = plugin.click(chart, frame, at);
+            }
+        });
+        taken
+    }
+
+    /// Whether some plugin takes every click.
+    pub fn clicks_taken(&self) -> bool {
+        self.plugins.with(Hooks::CLICK).any(Plugin::takes_clicks)
+    }
+
     pub(crate) fn key_plugins(&mut self, key: &Key) -> Option<Response> {
         let mut taken = None;
         self.tell_from_top(Hooks::KEYS, &mut |plugin, chart| {
@@ -542,7 +592,10 @@ impl Chart {
         if !self.plugins.hooks.has(Hooks::DATA) {
             return None;
         }
-        let holds = |s: &Slot| s.plugin.as_deref().is_some_and(|p| p.held().is_some());
+        let holds = |s: &Slot| {
+            let plugin = s.plugin.as_deref().filter(|_| s.hooks.has(Hooks::DATA));
+            plugin.is_some_and(|p| p.held().is_some())
+        };
         let mut holders = (0..).zip(&self.plugins.slots).filter(|(_, s)| holds(s));
         let (at, _) = holders.next()?;
         Some((at, holders.next().is_some()))

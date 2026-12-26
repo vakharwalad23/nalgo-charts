@@ -224,6 +224,7 @@ dependencies = [
  "nalgo-charts-scene",
  "nalgo-charts-sessions",
  "nalgo-charts-time",
+ "nalgo-charts-trading",
  "nalgo-charts-volume-profile",
  "rust_decimal",
 ]
@@ -348,6 +349,14 @@ dependencies = [
  "jiff",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "nalgo-charts-trading"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
 ]
 
 [[package]]

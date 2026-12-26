@@ -13,7 +13,9 @@ use nalgo_charts::sessions::SessionsChart;
 use nalgo_charts::volume_profile::VolumeProfileChart;
 use rust_decimal::dec;
 
-use nalgo_charts::trading::{LineButton, LineKind, LineStatus, LineTone, Side, TradeLine};
+use nalgo_charts::trading::{
+    LineButton, LineKind, LineStatus, LineTone, Side, TradeLine, TradeMark, TradingChart,
+};
 
 const MIN: i64 = 60_000;
 // The order a layered host composites its layers in

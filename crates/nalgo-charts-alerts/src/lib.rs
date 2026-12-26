@@ -21,7 +21,7 @@ use nalgo_charts_core::chart::{
 use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::{Align, Baseline, Painter, Point, Rect, Stroke, TextStyle};
 use nalgo_charts_core::plugin::{Hooks, Place, Plugin, rank};
-use nalgo_charts_core::trading::{from_chart, snap_to_tick};
+use nalgo_charts_core::price::{from_chart, snap_to_tick};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 

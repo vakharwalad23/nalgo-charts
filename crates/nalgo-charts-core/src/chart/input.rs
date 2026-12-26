@@ -7,7 +7,6 @@ use super::grab::Grab;
 use super::{Chart, Frame};
 use crate::drawings::DrawingTool;
 use crate::paint::Point;
-use crate::trading::{entry_type_at, from_chart, snap_to_tick};
 
 impl Chart {
     /// Handles a pointer event of a host that has no event times: `pointer_at` without a time.
@@ -108,9 +107,7 @@ impl Chart {
 
     // What a press on the price pane takes before it pans
     fn press_price(&mut self, frame: &Frame, p: &Pointer) -> Option<Response> {
-        if let Some(r) = self.press_line(frame, p) {
-            return Some(r);
-        }
+        self.gesture = Gesture::Idle;
         if let Some(r) = self.press_plugins(frame, p) {
             return Some(r);
         }
@@ -126,7 +123,6 @@ impl Chart {
 
     // Ends what the first finger held when a second one lands, leaving nothing half moved
     fn drop_gesture(&mut self) {
-        self.lines.cancel();
         match std::mem::replace(&mut self.gesture, Gesture::Idle) {
             Gesture::Drawing(held) => {
                 self.end_drawing(held, true);
@@ -145,7 +141,6 @@ impl Chart {
             | Gesture::Pan(_)
             | Gesture::Pinch { .. }
             | Gesture::Axis { .. }
-            | Gesture::Line(_)
             | Gesture::Brush(_) => {}
         }
     }
@@ -157,11 +152,7 @@ impl Chart {
         if p.device == PointerType::Mouse
             && matches!(
                 self.gesture,
-                Gesture::Pan(_)
-                    | Gesture::Line(_)
-                    | Gesture::Plugin(_)
-                    | Gesture::Drawing(_)
-                    | Gesture::Brush(_)
+                Gesture::Pan(_) | Gesture::Plugin(_) | Gesture::Drawing(_) | Gesture::Brush(_)
             )
         {
             self.crosshair = self.inside(p.at).then_some(p.at);
@@ -174,7 +165,6 @@ impl Chart {
             Gesture::Divider(_) => self.move_divider(p.at),
             Gesture::Brush(stroke) => super::brush::extend(stroke, p.at),
             Gesture::Place(_) => self.move_place(&p),
-            Gesture::Line(_) => self.move_line(&self.frame(), &p),
             Gesture::Plugin(held) => {
                 let (by, frame) = (held.by, self.frame());
                 self.tell_holder(by, &mut |plugin, chart| plugin.drag(chart, &frame, &p))
@@ -203,8 +193,7 @@ impl Chart {
         }
         // Fitting the scales reads every visible row, which only something to hover is worth
         let marks = self.manual.is_some()
-            || !(self.lines.lines().is_empty()
-                && self.drawings.is_empty()
+            || !(self.drawings.is_empty()
                 && self.patterns.is_empty()
                 && !self.plugins_have_marks());
         if !marks {
@@ -213,7 +202,7 @@ impl Chart {
             return Response::redraw();
         }
         let frame = self.frame();
-        let mut cursor = self.cursor_at(&frame, p.at);
+        let mut cursor = self.cursor_at(&frame.layout, p.at);
         let mut free = cursor == Cursor::Cross && layout.plot.contains(p.at);
         let over = free.then(|| self.hover_plugins(&frame, &p));
         match over {
@@ -270,14 +259,6 @@ impl Chart {
             self.crosshair = None;
         }
         match gesture {
-            Gesture::Line(row) if cancelled || !row.grab.moved => {
-                self.lines.cancel();
-                Response::redraw()
-            }
-            Gesture::Line(_) => match self.lines.drop_line(&self.terms) {
-                Some(drop) => Response::with(ChartEvent::LineDropped(drop)),
-                None => Response::redraw(),
-            },
             Gesture::Plugin(held) => self.tell_holder(held.by, &mut |plugin, chart| {
                 plugin.release(chart, &p, cancelled)
             }),
@@ -312,19 +293,10 @@ impl Chart {
         if let Some(r) = self.click_pattern(&frame, at) {
             return r;
         }
-        if let Some(side) = self.settings.click_trade
-            && frame.layout.plot.contains(at)
+        if frame.layout.plot.contains(at)
+            && let Some(r) = self.click_plugins(&frame, at)
         {
-            let price = from_chart(frame.price.value_at(at.y))
-                .and_then(|v| snap_to_tick(v, self.terms.tick_size));
-            if let Some(price) = price {
-                let order_type = entry_type_at(side, price, self.ltp());
-                return Response::with(ChartEvent::TradeAt {
-                    side,
-                    price,
-                    order_type,
-                });
-            }
+            return r;
         }
         self.drop_selection()
     }

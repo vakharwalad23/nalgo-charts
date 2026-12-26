@@ -5,14 +5,11 @@ use std::fmt;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use rust_decimal::Decimal;
-
 use super::cursor::Cursor;
 use super::grab::Grab;
 use crate::drawings::{DrawingPoint, Handle};
 use crate::json::Json;
 use crate::paint::Point;
-use crate::trading::{LineButton, LineDrop, OrderType, Side};
 
 /// What a pointer did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,31 +78,6 @@ pub struct Key {
 /// Something the client acts on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ChartEvent {
-    /// A trade line was dropped at a new price.
-    LineDropped(LineDrop),
-    /// A button on a line's label was pressed.
-    LineButton {
-        /// Line id.
-        id: String,
-        /// Button.
-        button: LineButton,
-    },
-    /// A locked line was pressed; the reason says why it cannot move.
-    LineLocked {
-        /// Line id.
-        id: String,
-        /// Why.
-        reason: Option<String>,
-    },
-    /// A click on the price pane in click trading mode: trade at this price.
-    TradeAt {
-        /// Side armed.
-        side: Side,
-        /// Price on the tick grid.
-        price: Decimal,
-        /// Limit below the market for a buy, stop limit above it; the other way for a sell.
-        order_type: OrderType,
-    },
     /// Drawings were added, moved or removed; save `Chart::drawings`.
     DrawingsChanged,
     /// The selected drawing changed.
@@ -286,8 +258,6 @@ pub enum Gesture {
         /// Last row.
         last_y: f64,
     },
-    /// Dragging a trade line.
-    Line(RowGrab),
     /// Whatever a plugin holds.
     Plugin(Hold),
     /// A brush stroke being drawn, in pixels.

@@ -8,7 +8,7 @@ use nalgo_charts::chart::*;
 use nalgo_charts::json::Json;
 use nalgo_charts::paint::{Op, Recorder};
 use nalgo_charts::scale::ScaleMode;
-use nalgo_charts::trading::Side;
+use nalgo_charts::trading::{Side, TradeMark, TradingChart};
 use rust_decimal::dec;
 
 const MIN: i64 = 60_000;

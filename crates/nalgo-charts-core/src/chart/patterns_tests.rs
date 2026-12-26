@@ -3,7 +3,8 @@ use super::super::{Cursor, Layer};
 use super::*;
 use crate::bars::{Bar, TickEffect};
 use crate::paint::{Op, Recorder};
-use crate::trading::{InstrumentTerms, Side};
+use crate::plugin::{Hooks, Plugin};
+use crate::price::InstrumentTerms;
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -137,8 +138,29 @@ fn escape_and_a_picked_drawing_let_go_of_the_pattern() {
     assert!(c.key(&escape).events.is_empty());
 }
 
+// Takes every click, as click trading does
+struct Clicks;
+
+impl Plugin for Clicks {
+    fn id(&self) -> &'static str {
+        "clicks"
+    }
+
+    fn hooks(&self) -> Hooks {
+        Hooks::CLICK
+    }
+
+    fn click(&mut self, _: &mut Chart, _: &Frame, _: Point) -> Option<Response> {
+        Some(Response::with(ChartEvent::Changed("clicks")))
+    }
+
+    fn takes_clicks(&self) -> bool {
+        true
+    }
+}
+
 #[test]
-fn click_trading_keeps_the_lines_for_orders_and_the_label_for_the_pattern() {
+fn a_plugin_that_takes_clicks_leaves_the_pattern_its_label() {
     let mut c = chart(forming(), false);
     c.set_patterns(&MEDIUM, 1);
     let line = {
@@ -146,20 +168,19 @@ fn click_trading_keeps_the_lines_for_orders_and_the_label_for_the_pattern() {
         let [a, b] = c.placed_patterns(&frame)[0].lines[0];
         Point::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
     };
-    c.settings.click_trade = Some(Side::Buy);
     assert!(matches!(
         tap(&mut c, line).as_slice(),
-        [ChartEvent::TradeAt { .. }]
+        [ChartEvent::PatternSelected(Some(_))]
+    ));
+    c.clear_pattern();
+    let mut c = c.with(Clicks);
+    assert!(matches!(
+        tap(&mut c, line).as_slice(),
+        [ChartEvent::Changed("clicks")]
     ));
     let at = label_center(&c);
     assert!(matches!(
         tap(&mut c, at).as_slice(),
-        [ChartEvent::PatternSelected(Some(_))]
-    ));
-    c.settings.click_trade = None;
-    c.clear_pattern();
-    assert!(matches!(
-        tap(&mut c, line).as_slice(),
         [ChartEvent::PatternSelected(Some(_))]
     ));
 }

@@ -1,19 +1,18 @@
-//! Presses that hold something: how far they may shake before they drag, and trade lines and
-//! alert lines that follow the pointer from where they were taken.
+//! Presses that hold something: how far they may shake before they drag, and lines that
+//! follow the pointer from where they were taken.
 
-use super::cursor::{Cursor, label_right};
-use super::events::{ChartEvent, Gesture, Hold, Pan, Pointer, PointerType, Response, RowGrab};
-use super::{Chart, Frame};
+use super::Chart;
+use super::cursor::Cursor;
+use super::events::{Gesture, Hold, Pan, Pointer, PointerType, Response, RowGrab};
 use crate::paint::Point;
-use crate::trading::button_rects;
 
 /// Pixels a mouse press may travel and still count as a click.
 const MOUSE_SLOP: f64 = 3.0;
 /// Pixels a finger or stylus may travel and still count as a tap.
 const TOUCH_SLOP: f64 = 8.0;
-/// Pixels from a trade line or an alert that a mouse press still takes it.
-pub(super) const LINE_REACH_PX: f64 = 6.0;
-/// Pixels from a trade line or an alert that a finger still takes it.
+/// Pixels from a line that a mouse press still takes it.
+const LINE_REACH_PX: f64 = 6.0;
+/// Pixels from a line that a finger still takes it.
 const LINE_TOUCH_REACH_PX: f64 = 10.0;
 
 /// A press that starts to drag once it leaves its slop, measured from there, so nothing jumps
@@ -100,53 +99,7 @@ pub fn line_reach(device: PointerType) -> f64 {
 }
 
 impl Chart {
-    pub(super) fn press_line(&mut self, frame: &Frame, p: &Pointer) -> Option<Response> {
-        let right = label_right(&frame.layout);
-        for line in self.lines.lines() {
-            let y = frame.price.y_of(self.lines.shown_price(line));
-            let (_, buttons) = button_rects(line, &self.locale.words, right, y);
-            if let Some((button, _)) = buttons.iter().find(|(_, r)| r.contains(p.at)) {
-                return Some(Response::with(ChartEvent::LineButton {
-                    id: line.id.clone(),
-                    button: *button,
-                }));
-            }
-        }
-        let (line, label) = self.lines.hit(
-            p.at,
-            line_reach(p.device),
-            right,
-            &frame.price,
-            &self.locale.words,
-        )?;
-        let row = frame.price.y_of(self.lines.shown_price(line));
-        let (id, draggable, reason) = (line.id.clone(), line.draggable, line.lock_reason.clone());
-        if draggable && self.lines.begin(&id) {
-            self.gesture = Gesture::Line(RowGrab::new(p, row, label));
-            return Some(Response::redraw());
-        }
-        self.gesture = Gesture::Idle;
-        Some(Response::with(ChartEvent::LineLocked { id, reason }))
-    }
-
-    pub(super) fn move_line(&mut self, frame: &Frame, p: &Pointer) -> Response {
-        let Gesture::Line(row) = &mut self.gesture else {
-            return Response::default();
-        };
-        match row.follow(p) {
-            Follow::Resting => Response::default(),
-            Follow::Row(y) => {
-                self.lines.drag_to(y, &frame.price);
-                Response::redraw()
-            }
-            Follow::Sideways(from) => {
-                self.lines.cancel();
-                self.pan_from(p, from)
-            }
-        }
-    }
-
-    /// Turns the press a plugin or line held into a pan that began at `from`.
+    /// Turns the press a plugin held into a pan that began at `from`.
     pub fn pan_from(&mut self, p: &Pointer, from: Point) -> Response {
         self.gesture = Gesture::Pan(Pan::moving(p, from));
         self.move_pan(p)
@@ -164,7 +117,3 @@ impl Chart {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "grab_tests.rs"]
-mod tests;

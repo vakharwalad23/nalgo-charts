@@ -1,8 +1,8 @@
-//! What sits on the bars: the instrument's terms, trade lines, drawings and the tool in use.
+//! What sits on the bars: the instrument's terms, drawings and the tool in use.
 
 use super::{Chart, ChartType};
 use crate::drawings::{DrawingTool, SavedDrawing};
-use crate::trading::{InstrumentTerms, TradeLine, TradeLines};
+use crate::price::InstrumentTerms;
 
 impl Chart {
     /// Sets the charted instrument's tick and price limits.
@@ -20,23 +20,6 @@ impl Chart {
     /// The charted instrument's terms.
     pub fn terms(&self) -> &InstrumentTerms {
         &self.terms
-    }
-
-    /// Replaces the trade lines with the account's current orders, legs and positions.
-    pub fn set_lines(&mut self, lines: Vec<TradeLine>) {
-        self.touch();
-        self.lines.set(lines);
-    }
-
-    /// The trade lines.
-    pub fn lines(&self) -> &TradeLines {
-        &self.lines
-    }
-
-    /// Whether the stop loss and target of an order follow its entry when it is dragged.
-    pub fn set_follow_exits(&mut self, follow: bool) {
-        self.touch();
-        self.lines.follow = follow;
     }
 
     /// Replaces the drawings, as loaded from the saved drawings.

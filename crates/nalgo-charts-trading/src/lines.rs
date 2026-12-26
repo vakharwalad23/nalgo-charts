@@ -5,13 +5,13 @@
 use rust_decimal::Decimal;
 
 use super::line::{LineButton, LineStatus, TradeLine};
-use super::prices::{
-    InstrumentTerms, PriceProblem, from_chart, limit_problem, shift_price, snap_to_tick,
+use nalgo_charts_core::chart::Layout;
+use nalgo_charts_core::locale::Words;
+use nalgo_charts_core::paint::{Point, Rect, text_width};
+use nalgo_charts_core::price::{
+    InstrumentTerms, PriceProblem, from_chart, limit_problem, shift_price, snap_to_tick, to_f64,
 };
-use crate::locale::Words;
-use crate::number;
-use crate::paint::{Point, Rect, text_width};
-use crate::scale::Scale;
+use nalgo_charts_core::scale::Scale;
 
 /// A line being dragged.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,6 +46,11 @@ pub const LABEL_HEIGHT: f64 = 18.0;
 /// Text size of a line label.
 pub const LABEL_TEXT: f64 = 11.0;
 
+/// Right end of the line labels.
+pub(crate) fn label_right(layout: &Layout) -> f64 {
+    layout.plot.right() - 4.0
+}
+
 /// The label box and button boxes of a line whose label ends at `right`, centered on `y`.
 pub fn button_rects(
     line: &TradeLine,
@@ -75,6 +80,13 @@ pub struct TradeLines {
     /// Whether the stop loss and target of a group follow their entry.
     pub follow: bool,
 }
+
+// What a chart without the plugin has
+pub(crate) static NONE: TradeLines = TradeLines {
+    lines: Vec::new(),
+    drag: None,
+    follow: false,
+};
 
 impl TradeLines {
     /// Replaces the lines with the client's current state; a drag whose line is gone ends.
@@ -230,15 +242,10 @@ impl TradeLines {
     }
 }
 
-/// A decimal price as a float for drawing.
-pub fn to_f64(d: Decimal) -> f64 {
-    number::parse(&d.to_string()).unwrap_or(f64::NAN)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::trading::{LineKind, LineTone};
+    use crate::{LineKind, LineTone};
     use rust_decimal::dec;
 
     fn line(id: &str, kind: LineKind, price: Decimal, group: Option<&str>) -> TradeLine {
@@ -274,7 +281,7 @@ mod tests {
             bottom: 0.0,
             y: 0.0,
             height: 200.0,
-            mode: crate::scale::ScaleMode::Linear,
+            mode: nalgo_charts_core::scale::ScaleMode::Linear,
             base: 0.0,
             ..Scale::fit(0.0, 1.0, 0.0, 1.0)
         }
@@ -409,7 +416,7 @@ mod tests {
 
     #[test]
     fn lines_read_the_client_json() {
-        let raw = crate::json::Json::parse(
+        let raw = nalgo_charts_core::json::Json::parse(
             r#"{"id":"o1","kind":"bracket-stop","price":"95.50","label":"SL","tone":"stop",
             "draggable":true,"status":"confirmed","buttons":["cancel"],"group":"b1"}"#,
         )
@@ -427,7 +434,7 @@ mod tests {
         ] {
             let text = r#"{"id":"o1","kind":"bracket-stop","price":"95.50","label":"SL",
                 "tone":"stop","draggable":true,"status":"confirmed","buttons":["cancel"]}"#;
-            let raw = crate::json::Json::parse(&text.replace(field, bad)).unwrap();
+            let raw = nalgo_charts_core::json::Json::parse(&text.replace(field, bad)).unwrap();
             assert_eq!(TradeLine::from_json(&raw), None, "{bad}");
         }
     }

@@ -6,7 +6,6 @@ use crate::drawings::DrawingPoint;
 use crate::paint::{Point, Rect};
 use crate::plugin::joined;
 use crate::scale::{Reads, Scale, ScaleMode};
-use rust_decimal::prelude::ToPrimitive;
 
 /// Least width of the price axis; long numbers and large text widen it.
 pub const PRICE_AXIS_WIDTH: f64 = 64.0;
@@ -258,8 +257,8 @@ impl Chart {
         };
         let live = live.map(|f| (f, f));
         let (mut closed, mut live) = (range(closed), range(live));
-        if let Some((lo, hi)) = self.lines_range(mode) {
-            // Lines join the closed range so the forming bar still moves the scale in steps
+        if let Some((lo, hi)) = self.plugins_levels(mode) {
+            // Levels join the closed range so the forming bar still moves the scale in steps
             let target = if closed.is_some() {
                 &mut closed
             } else {
@@ -278,22 +277,6 @@ impl Chart {
             plot.y,
             plot.height,
         ))
-    }
-
-    /// Lowest and highest trade line price when the scale fits lines; a dragged line counts at
-    /// its price before the drag, so the scale never chases the pointer.
-    fn lines_range(&self, mode: ScaleMode) -> Option<(f64, f64)> {
-        if !self.settings.fit_lines {
-            return None;
-        }
-        self.lines
-            .lines()
-            .iter()
-            .filter_map(|l| l.price.to_f64())
-            .filter(|p| p.is_finite() && (mode != ScaleMode::Log || *p > 0.0))
-            .fold(None, |r, p| {
-                Some(r.map_or((p, p), |(a, b): (f64, f64)| (a.min(p), b.max(p))))
-            })
     }
 
     /// The visible bars split into the closed ones and the forming bar when it is on screen;

@@ -18,7 +18,7 @@ use nalgo_charts_core::bars::{Bar, Bars, TickEffect};
 use nalgo_charts_core::chart::{Chart, ChartType, Frame, outline};
 use nalgo_charts_core::paint::{Painter, Rect, Stroke};
 use nalgo_charts_core::plugin::{Hooks, Place, Plugin, rank};
-use nalgo_charts_core::trading::to_f64;
+use nalgo_charts_core::price::to_f64;
 
 /// Bars the average true range behind the brick size covers.
 const ATR_BARS: usize = 14;

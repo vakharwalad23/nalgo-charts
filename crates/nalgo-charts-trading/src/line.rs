@@ -3,8 +3,8 @@
 
 use rust_decimal::Decimal;
 
-use crate::json::Json;
-use crate::locale::{Word, words};
+use nalgo_charts_core::json::Json;
+use nalgo_charts_core::locale::{Word, words};
 
 /// What a line stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

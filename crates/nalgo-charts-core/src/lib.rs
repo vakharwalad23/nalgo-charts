@@ -1,5 +1,5 @@
 //! Candle chart engine for any app. It holds the bars, the view, the
-//! price scale, indicators, trade lines and drawings, takes pointer and key input
+//! price scale, indicators, drawings and plugins, takes pointer and key input
 //! as plain values and draws through a `Painter`, so any surface can host it.
 
 pub mod bars;
@@ -16,10 +16,10 @@ pub mod order;
 pub mod paint;
 pub mod patterns;
 pub mod plugin;
+pub mod price;
 pub mod scale;
 mod step;
 pub mod theme;
-pub mod trading;
 pub mod units;
 pub mod view;
 

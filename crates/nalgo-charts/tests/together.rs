@@ -5,8 +5,8 @@
 use nalgo_charts::alerts::{AlertEvent, AlertsChart};
 use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
+use nalgo_charts::price::InstrumentTerms;
 use nalgo_charts::replay::ReplayChart;
-use nalgo_charts::trading::InstrumentTerms;
 use rust_decimal::dec;
 
 const MIN: i64 = 60_000;

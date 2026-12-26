@@ -69,7 +69,7 @@ impl Chart {
 
     /// Low and high of what the series draws over `from..=to`: closes for the line types, the
     /// Heikin Ashi bars for that type, else the bars.
-    pub(crate) fn series_range(&self, from: usize, to: usize) -> Option<(f64, f64)> {
+    pub fn series_range(&self, from: usize, to: usize) -> Option<(f64, f64)> {
         match self.settings.chart_type {
             ChartType::Candles | ChartType::HollowCandles | ChartType::Bars | ChartType::Renko => {
                 self.bars.range(from, to)

@@ -5,7 +5,6 @@ use std::collections::VecDeque;
 
 use nalgo_charts::chart::{ChartEvent, Response};
 use nalgo_charts::json::Json;
-use nalgo_charts::trading::PriceProblem;
 
 use super::{ChartHost, Flags};
 
@@ -31,10 +30,6 @@ pub type EventKind = u32;
 /// The number of an event whose plugin has none of its own.
 pub const NAMED: EventKind = 10;
 
-const LINE_DROPPED: EventKind = 4;
-const LINE_BUTTON: EventKind = 5;
-const LINE_LOCKED: EventKind = 6;
-const TRADE_AT: EventKind = 7;
 const DRAWING_SELECTED: EventKind = 8;
 pub(super) const PATTERN_SELECTED: EventKind = 9;
 
@@ -54,10 +49,6 @@ pub struct Events {
     taken: Option<QueuedEvent>,
 }
 
-fn id_and_price(id: &str, price: String) -> Json {
-    Json::object([("id", id.into()), ("price", price.into())])
-}
-
 fn named(plugin: &str, name: &str, data: Json) -> (EventKind, Json) {
     let fields = [
         ("plugin", plugin.into()),
@@ -74,47 +65,6 @@ fn encode(event: &ChartEvent) -> Option<(EventKind, Json)> {
             code => (code, event.data()),
         },
         ChartEvent::Changed(plugin) if *plugin != "replay" => named(plugin, "changed", Json::Null),
-        ChartEvent::LineDropped(drop) => (
-            LINE_DROPPED,
-            Json::object([
-                ("id", drop.id.as_str().into()),
-                ("from", drop.from.to_string().into()),
-                ("to", drop.to.to_string().into()),
-                (
-                    "followers",
-                    Json::List(
-                        drop.followers
-                            .iter()
-                            .map(|(id, price)| id_and_price(id, price.to_string()))
-                            .collect(),
-                    ),
-                ),
-                ("problem", drop.problem.map(PriceProblem::code).into()),
-            ]),
-        ),
-        ChartEvent::LineButton { id, button } => (
-            LINE_BUTTON,
-            Json::object([("id", id.as_str().into()), ("button", button.name().into())]),
-        ),
-        ChartEvent::LineLocked { id, reason } => (
-            LINE_LOCKED,
-            Json::object([
-                ("id", id.as_str().into()),
-                ("reason", reason.as_deref().into()),
-            ]),
-        ),
-        ChartEvent::TradeAt {
-            side,
-            price,
-            order_type,
-        } => (
-            TRADE_AT,
-            Json::object([
-                ("side", side.name().into()),
-                ("price", price.to_string().into()),
-                ("order_type", order_type.name().into()),
-            ]),
-        ),
         ChartEvent::DrawingSelected(id) => (
             DRAWING_SELECTED,
             Json::object([("id", id.as_deref().into())]),

@@ -27,6 +27,8 @@ pub use nalgo_charts_replay as replay;
 pub use nalgo_charts_scene as scene;
 #[cfg(feature = "sessions")]
 pub use nalgo_charts_sessions as sessions;
+#[cfg(feature = "trading")]
+pub use nalgo_charts_trading as trading;
 #[cfg(feature = "volume-profile")]
 pub use nalgo_charts_volume_profile as volume_profile;
 
@@ -43,6 +45,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(renko::Renko::default());
     #[cfg(feature = "replay")]
     let chart = chart.with(replay::Replay::default());
+    #[cfg(feature = "trading")]
+    let chart = chart.with(trading::Trading::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

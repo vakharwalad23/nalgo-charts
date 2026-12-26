@@ -1,8 +1,10 @@
 use super::*;
 use crate::bars::Bar;
+use crate::chart::Frame;
 use crate::chart::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
 use crate::chart::{Gesture, SMOOTH_MS};
 use crate::paint::Point;
+use crate::plugin::{Hooks, Plugin};
 
 const MIN: i64 = 60_000;
 const FRAME: f64 = 1000.0 / 60.0;
@@ -118,13 +120,33 @@ fn a_mouse_a_slow_drag_and_a_rest_before_the_release_do_not_flick() {
     assert!(!c.flow.flicking());
 }
 
+// Takes every click, as click trading does
+struct Clicks;
+
+impl Plugin for Clicks {
+    fn id(&self) -> &'static str {
+        "clicks"
+    }
+
+    fn hooks(&self) -> Hooks {
+        Hooks::CLICK
+    }
+
+    fn click(&mut self, _: &mut Chart, _: &Frame, _: Point) -> Option<Response> {
+        Some(Response::with(ChartEvent::Changed("clicks")))
+    }
+
+    fn takes_clicks(&self) -> bool {
+        true
+    }
+}
+
 #[test]
 fn a_press_catches_a_flick_and_is_no_click() {
-    let mut c = chart(5_000);
+    let mut c = chart(5_000).with(Clicks);
     let t = throw(&mut c, PointerType::Touch, 16.0);
     c.advance(t + FRAME);
     let x = newest_x(&c);
-    c.settings.click_trade = Some(crate::trading::Side::Buy);
     c.pointer_at(
         at(PointerKind::Down, PointerType::Touch, 200.0, 200.0),
         t + 40.0,
