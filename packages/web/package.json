@@ -11,10 +11,73 @@
   },
   "type": "module",
   "sideEffects": false,
-  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "chart",
+    "candlestick",
+    "finance",
+    "trading",
+    "webgl",
+    "webassembly"
+  ],
+  "homepage": "https://github.com/vakharwalad23/nalgo-charts",
+  "files": [
+    "dist",
+    "wasm",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./core": "./dist/core.js",
+    "./element": "./dist/element.js",
+    "./indicators": {
+      "types": "./wasm/built_ins.d.mts",
+      "default": "./wasm/built_ins.mjs"
+    },
+    "./react": "./dist/react.js",
+    "./vue": "./dist/vue.js",
+    "./svelte": "./dist/svelte.js",
+    "./angular": "./dist/angular.js",
+    "./wasm/*": "./wasm/*",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22",
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/compiler-cli": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@babel/core": "8.1.0",
     "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "binaryen": "134.0.0",
-    "typescript": "7.1.2"
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rxjs": "7.8.2",
+    "svelte": "5.63.0",
+    "typescript": "6.0.3",
+    "vue": "3.5.48"
   }
 }

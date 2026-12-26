@@ -10,3 +10,7 @@ build/
 .vscode/
 .env
 .env.*
+packages/web/wasm/
+packages/web/LICENSE
+packages/web/NOTICE
+test-results/
