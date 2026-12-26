@@ -236,6 +236,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nalgo-charts-lang-wasm"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-lang",
+ "nalgo-charts-time",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nalgo-charts-patterns"
 version = "0.1.0"
 dependencies = [
