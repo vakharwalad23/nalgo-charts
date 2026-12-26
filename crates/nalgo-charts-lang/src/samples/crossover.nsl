@@ -1,0 +1,26 @@
+strategy "Crossover"
+capital 10000
+
+input fast = 9 min 2 max 100
+input slow = 21 min 5 max 300
+
+instrument stock = "ACME.X"
+
+series bars = stock every 5m
+
+let quick = ema(bars.close, fast)
+let calm = ema(bars.close, slow)
+
+schedule
+  square_off 15:15
+end
+
+on bar bars
+  if crosses_above(quick, calm) and is_flat(stock) then
+    buy stock 10 units market as long
+      stop_loss 1%
+      target 2%
+  elif crosses_below(quick, calm) and is_open(long) then
+    exit long
+  end
+end

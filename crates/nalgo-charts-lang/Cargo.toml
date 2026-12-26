@@ -1,0 +1,25 @@
+[package]
+name = "nalgo-charts-lang"
+description = "The nalgo-charts indicator language: parser, checker, indicator functions and chart runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+nalgo-charts-patterns.workspace = true
+nalgo-charts-time.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[features]
+default = ["docs"]
+# The reference texts of the catalog (documents, examples, warm-ups), which the web build leaves out
+docs = []
+
+[lints]
+workspace = true

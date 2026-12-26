@@ -1,0 +1,21 @@
+strategy "Rotation"
+capital 10000
+product delivery
+
+universe stocks = members "INDEX.X"
+
+series daily = stocks every 1d
+
+on time 15:00
+  when is_month_end()
+  for s in held(stocks)
+    if not (s in top(5, stocks, by: change_pct(daily.close, 60))) then
+      exit s
+    end
+  end
+  for s in top(5, stocks, by: change_pct(daily.close, 60))
+    if is_flat(s) then
+      buy s value strategy_capital() / 5 market
+    end
+  end
+end

@@ -1,0 +1,27 @@
+strategy "Pair of options"
+capital 10000
+
+instrument index = "INDEX.X"
+option ce = index expiry weekly 0 strike atm call
+option pe = index expiry weekly 0 strike atm put
+
+schedule
+  square_off 15:15
+end
+
+risk
+  max_loss_day 6000
+  lock_profit 2000 after 3000
+end
+
+on time 10:00
+  sell ce 1 lots market as ce_leg group both
+    stop_loss 30%
+  sell pe 1 lots market as pe_leg group both
+    stop_loss 30%
+end
+
+on exit ce_leg reason stop
+  modify pe_leg
+    stop_loss at entry_price(pe_leg)
+end
