@@ -58,7 +58,8 @@ bands, the volume profile, shapes and trading.
 
 ```dart
 await chart.prepareIndicators(); // the web loads the indicator language here
-chart.setIndicator('rsi', builtInIndicators.firstWhere((one) => one.id == 'rsi').source);
+final macd = builtInIndicators.firstWhere((one) => one.id == 'macd');
+chart.setIndicator(macd.id, macd.source);
 chart.setTool('segment');
 chart.setAlert('high', '120', label: 'High');
 chart.setLines([

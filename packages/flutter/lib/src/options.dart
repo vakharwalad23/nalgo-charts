@@ -254,7 +254,7 @@ final class ChartIndicator {
     required this.source,
   });
 
-  /// Its id, such as `rsi`.
+  /// Its id, such as `macd`.
   final String id;
 
   /// Its name in English.

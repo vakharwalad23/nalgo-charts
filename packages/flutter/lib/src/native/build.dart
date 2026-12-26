@@ -51,7 +51,9 @@ Future<BuiltLibrary> engineLibrary(BuildInput input) async {
       stderr.writeln('$e\nbuilding the chart from source instead');
     }
   }
-  return cargo(publishedCrate(output.resolve('crate/'), _version(root)));
+  // Written during the build and changed by nothing else, so its files are no inputs of the build
+  final built = await cargo(publishedCrate(output.resolve('crate/'), _version(root)));
+  return (file: built.file, sources: const <Uri>[]);
 }
 
 Uri _folder(Uri uri) => uri.path.endsWith('/') ? uri : uri.replace(path: '${uri.path}/');

@@ -7,22 +7,28 @@ import 'package:nalgo_charts/nalgo_charts.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prices = Prices();
+  final chart = await openChart(prices);
+  Timer.periodic(const Duration(milliseconds: 100), (_) {
+    chart.tick(DateTime.now(), prices.next());
+  });
+  runApp(Example(chart: chart));
+}
+
+/// A chart of `prices` with an alert and an indicator.
+Future<ChartController> openChart(Prices prices) async {
   final chart = await ChartController.create(bars: packBars(prices.history(2000)));
   chart
     ..countdown = true
     ..setAlert('high', (prices.last + 2).toStringAsFixed(2), label: 'High');
-  await chart.prepareIndicators();
-  chart.setIndicator('rsi', builtInIndicators.firstWhere((one) => one.id == 'rsi').source);
   chart.events.listen((event) {
     if (event case ChartAlertFired(:final id, :final price)) {
       debugPrint('alert $id fired at $price');
     }
   });
-  Timer.periodic(
-    const Duration(milliseconds: 100),
-    (_) => chart.tick(DateTime.now(), prices.next()),
-  );
-  runApp(Example(chart: chart));
+  await chart.prepareIndicators();
+  final macd = builtInIndicators.firstWhere((one) => one.id == 'macd');
+  chart.setIndicator(macd.id, macd.source);
+  return chart;
 }
 
 /// Made-up prices that wander.
