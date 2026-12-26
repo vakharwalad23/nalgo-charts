@@ -14,6 +14,8 @@
 //! assert!(matches!(events[0].of(), Some(AlertEvent::Fired { .. })));
 //! ```
 
+use std::str::FromStr;
+
 use nalgo_charts_core::chart::{
     Chart, ChartEvent, Cursor, Event, Follow, Frame, Key, Pointer, PointerType, Response, RowGrab,
     Taken, line_reach,
@@ -139,25 +141,8 @@ pub trait AlertsChart {
 
 impl AlertsChart for Chart {
     fn set_alert(&mut self, id: &str, label: &str, price: Decimal, triggered: bool) -> bool {
-        self.with_plugin(|held: &mut Alerts, chart| {
-            if id.is_empty() || id.len() > MAX_ALERT_ID {
-                return false;
-            }
-            let line = AlertLine {
-                id: id.to_owned(),
-                price,
-                label: label.chars().take(MAX_ALERT_LABEL).collect(),
-                triggered,
-            };
-            match held.alerts.iter().position(|a| a.id == id) {
-                Some(i) => held.alerts[i] = line,
-                None if held.alerts.len() >= MAX_ALERTS => return false,
-                None => held.alerts.push(line),
-            }
-            chart.touch_top();
-            true
-        })
-        .unwrap_or(false)
+        self.with_plugin(|held: &mut Alerts, chart| held.set(chart, id, label, price, triggered))
+            .unwrap_or(false)
     }
 
     fn remove_alert(&mut self, id: &str) -> bool {
@@ -177,12 +162,7 @@ impl AlertsChart for Chart {
     }
 
     fn clear_alerts(&mut self) {
-        self.with_plugin(|held: &mut Alerts, chart| {
-            held.alerts.clear();
-            held.drag = None;
-            chart.end_hold(ID);
-            chart.touch_top();
-        });
+        self.with_plugin(Alerts::clear);
     }
 
     fn alerts(&self) -> &[AlertLine] {
@@ -191,6 +171,40 @@ impl AlertsChart for Chart {
 }
 
 impl Alerts {
+    fn set(
+        &mut self,
+        chart: &mut Chart,
+        id: &str,
+        label: &str,
+        price: Decimal,
+        triggered: bool,
+    ) -> bool {
+        if id.is_empty() || id.len() > MAX_ALERT_ID {
+            return false;
+        }
+        let line = AlertLine {
+            id: id.to_owned(),
+            price,
+            label: label.chars().take(MAX_ALERT_LABEL).collect(),
+            triggered,
+        };
+        let full = self.alerts.len() >= MAX_ALERTS;
+        match self.alerts.iter_mut().find(|a| a.id == id) {
+            Some(alert) => *alert = line,
+            None if full => return false,
+            None => self.alerts.push(line),
+        }
+        chart.touch_top();
+        true
+    }
+
+    fn clear(&mut self, chart: &mut Chart) {
+        self.alerts.clear();
+        self.drag = None;
+        chart.end_hold(ID);
+        chart.touch_top();
+    }
+
     /// The price an alert shows at: where a drag holds it, else its level.
     fn shown(&self, alert: &AlertLine) -> f64 {
         match &self.drag {
@@ -407,6 +421,36 @@ impl Plugin for Alerts {
         let m = key.modifiers;
         let asked = key.code == "KeyA" && m.alt && !m.ctrl && !m.meta && !m.shift && !key.repeat;
         asked.then(|| requested(chart).unwrap_or_default())
+    }
+
+    fn save(&self) -> Json {
+        let alert = |a: &AlertLine| {
+            Json::object([
+                ("id", a.id.as_str().into()),
+                ("label", a.label.as_str().into()),
+                ("price", a.price.to_string().into()),
+                ("triggered", Json::Bool(a.triggered)),
+            ])
+        };
+        Json::List(self.alerts.iter().map(alert).collect())
+    }
+
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        self.clear(chart);
+        for a in state.list().unwrap_or_default() {
+            let text = |name| a.get(name).and_then(Json::text);
+            let price = text("price").and_then(|p| Decimal::from_str(p).ok());
+            if let (Some(id), Some(price)) = (text("id"), price) {
+                let triggered = a.get("triggered").and_then(Json::bool).unwrap_or(false);
+                self.set(
+                    chart,
+                    id,
+                    text("label").unwrap_or_default(),
+                    price,
+                    triggered,
+                );
+            }
+        }
     }
 
     fn tag_rows(&self, chart: &Chart, frame: &Frame, taken: &mut Taken) {

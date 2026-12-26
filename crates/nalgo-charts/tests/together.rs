@@ -190,7 +190,7 @@ fn a_copied_pattern_becomes_drawings_that_undo_together() {
     let ids: std::collections::BTreeSet<&str> =
         c.drawings().iter().map(|d| d.id.as_str()).collect();
     assert_eq!(ids.len(), c.drawings().len());
-    assert!(c.undo());
+    assert!(c.undo().redraw);
     assert!(c.drawings().is_empty());
 }
 

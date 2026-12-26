@@ -18,6 +18,9 @@ type Fitted = ((usize, usize), Option<(f64, f64)>);
 /// One indicator on the chart with its rows, one row of numbers per bar.
 #[derive(Debug)]
 pub struct Indicator {
+    // What it was compiled from, to save
+    pub(super) text: Box<str>,
+    pub(super) inputs: Box<str>,
     pub(super) plan: Plan,
     pub(super) runner: Box<dyn IndicatorRunner>,
     pub(super) width: usize,
@@ -47,6 +50,8 @@ impl Indicator {
     ) -> Result<Self, IndicatorError> {
         let compiled = engine.compile(text, timeframe, inputs)?;
         Ok(Self {
+            text: text.into(),
+            inputs: inputs.into(),
             width: compiled.plan.width(),
             colors: vec![None; compiled.plan.plots.len()],
             plan: compiled.plan,

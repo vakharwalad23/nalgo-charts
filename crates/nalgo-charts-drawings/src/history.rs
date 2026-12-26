@@ -1,12 +1,10 @@
 //! Undo and redo of drawing changes, and copy and paste of a drawing. The copy stays in the
 //! engine, so it works alike on every platform and never reaches the system clipboard.
 
-use nalgo_charts_core::chart::{Chart, ChartEvent, Response};
+use nalgo_charts_core::chart::{Chart, ChartEvent, MAX_UNDO, Response};
 
 use super::{Drawings, ID, SavedDrawing, selected_event};
 
-/// Most drawing changes kept for undo.
-pub const MAX_UNDO: usize = 50;
 /// Bars a pasted drawing moves later in time than its copy.
 const PASTE_SHIFT_BARS: f64 = 5.0;
 
@@ -23,43 +21,37 @@ impl History {
         self.undo.clear();
         self.redo.clear();
     }
+
+    /// Swaps `list` for the drawings before the last change; false when there is none.
+    pub(super) fn back(&mut self, list: &mut Vec<SavedDrawing>) -> bool {
+        step(&mut self.undo, &mut self.redo, list)
+    }
+
+    /// Swaps `list` for the drawings before the last `back`; false when there is none.
+    pub(super) fn forth(&mut self, list: &mut Vec<SavedDrawing>) -> bool {
+        step(&mut self.redo, &mut self.undo, list)
+    }
+}
+
+type Lists = Vec<Vec<SavedDrawing>>;
+
+fn step(from: &mut Lists, to: &mut Lists, list: &mut Vec<SavedDrawing>) -> bool {
+    let Some(kept) = from.pop() else {
+        return false;
+    };
+    to.push(std::mem::replace(list, kept));
+    true
 }
 
 impl Drawings {
     /// Records the drawings as they were before a change made on the chart.
-    pub(super) fn remember(&mut self, before: Vec<SavedDrawing>) {
+    pub(super) fn remember(&mut self, chart: &mut Chart, before: Vec<SavedDrawing>) {
         if self.history.undo.len() >= MAX_UNDO {
             self.history.undo.remove(0);
         }
         self.history.undo.push(before);
         self.history.redo.clear();
-    }
-
-    /// Takes back the last drawing change; false when there is none.
-    pub(super) fn undo(&mut self, chart: &mut Chart) -> bool {
-        let Some(before) = self.history.undo.pop() else {
-            return false;
-        };
-        let now = std::mem::replace(&mut self.list, before);
-        self.history.redo.push(now);
-        self.after_history(chart);
-        true
-    }
-
-    /// Makes the last undone change again; false when there is none.
-    pub(super) fn redo(&mut self, chart: &mut Chart) -> bool {
-        let Some(after) = self.history.redo.pop() else {
-            return false;
-        };
-        let now = std::mem::replace(&mut self.list, after);
-        self.history.undo.push(now);
-        self.after_history(chart);
-        true
-    }
-
-    /// Changes that undo and redo would take back or make again.
-    pub(super) fn history_depth(&self) -> (usize, usize) {
-        (self.history.undo.len(), self.history.redo.len())
+        chart.note_change(ID);
     }
 
     /// Keeps a copy of the selected drawing; false when none is selected.
@@ -117,28 +109,29 @@ impl Drawings {
         };
         self.selected = Some(copy.id.clone());
         self.list.push(copy.clone());
-        self.remember(before);
+        self.remember(chart, before);
         Some(copy)
     }
 
-    pub(super) fn after_history(&mut self, chart: &mut Chart) {
+    /// Settles what is selected once the list changed, and tells of the change.
+    pub(super) fn after_history(&mut self, chart: &mut Chart, changed: bool) -> Response {
+        if !changed {
+            return Response::default();
+        }
         chart.touch();
-        if let Some(id) = &self.selected
-            && !self.list.iter().any(|d| &d.id == id)
-        {
+        let lost = |id: &String| !self.list.iter().any(|d| &d.id == id);
+        if self.selected.as_ref().is_some_and(lost) {
             self.selected = None;
         }
+        self.changed()
     }
 
-    pub(super) fn history_response(&self, changed: bool) -> Response {
-        if changed {
-            Response::all(vec![
-                ChartEvent::Changed(ID),
-                selected_event(self.selected.clone()),
-            ])
-        } else {
-            Response::default()
-        }
+    /// The events of a change to the drawings.
+    pub(super) fn changed(&self) -> Response {
+        Response::all(vec![
+            ChartEvent::Changed(ID),
+            selected_event(self.selected.clone()),
+        ])
     }
 }
 

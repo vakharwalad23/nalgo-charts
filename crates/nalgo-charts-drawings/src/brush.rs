@@ -65,7 +65,7 @@ impl Drawings {
         points: Vec<DrawingPoint>,
     ) -> Response {
         self.tool = None;
-        self.remember(self.list.clone());
+        self.remember(chart, self.list.clone());
         let id = self.new_id(points.first());
         let text = tool
             .has_text()

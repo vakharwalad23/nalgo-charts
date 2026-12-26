@@ -20,6 +20,7 @@ use std::sync::Arc;
 
 use nalgo_charts_core::by_id::ById;
 use nalgo_charts_core::chart::{Chart, Frame, SETTLE_PX, ValueTag};
+use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::{Painter, Rgba};
 use nalgo_charts_core::plugin::{Change, Hooks, Place, Plugin, joined, rank};
 use nalgo_charts_core::time::Zone;
@@ -52,6 +53,8 @@ pub fn default_engine() -> Arc<dyn IndicatorEngine> {
 pub struct Indicators {
     engine: Arc<dyn IndicatorEngine>,
     list: ById<Indicator>,
+    // Saved ones the engine did not take, which are saved again as they came
+    refused: ById<Json>,
 }
 
 impl Default for Indicators {
@@ -88,6 +91,7 @@ impl IndicatorsChart for Chart {
     fn remove_indicator(&mut self, id: &str) -> bool {
         self.with_plugin(|held: &mut Indicators, chart| {
             chart.touch();
+            held.refused.remove(id);
             held.list.remove(id).is_some()
         })
         .unwrap_or(false)
@@ -107,6 +111,20 @@ impl IndicatorsChart for Chart {
     }
 }
 
+fn saved(id: &str, indicator: &Indicator) -> Json {
+    let color = |c: &Option<Rgba>| Json::from(c.map(|c| c.to_string()));
+    Json::object([
+        ("id", id.into()),
+        ("text", (*indicator.text).into()),
+        ("inputs", (*indicator.inputs).into()),
+        ("visible", Json::Bool(indicator.visible)),
+        (
+            "colors",
+            Json::List(indicator.colors.iter().map(color).collect()),
+        ),
+    ])
+}
+
 fn change(chart: &mut Chart, id: &str, change: impl FnOnce(&mut Indicator)) -> bool {
     chart
         .with_plugin(|held: &mut Indicators, chart| {
@@ -122,6 +140,7 @@ impl Indicators {
         Self {
             engine,
             list: ById::new(),
+            refused: ById::new(),
         }
     }
 
@@ -141,6 +160,7 @@ impl Indicators {
         }
         indicator.run(chart.bars());
         self.list.insert(id, indicator);
+        self.refused.remove(id);
         Ok(())
     }
 
@@ -338,6 +358,38 @@ impl Plugin for Indicators {
                 indicator.run(chart.bars());
             }
             indicator.drop_glide();
+        }
+    }
+
+    fn save(&self) -> Json {
+        let all = self.list.iter().map(|(id, indicator)| saved(id, indicator));
+        Json::List(all.chain(self.refused.values().cloned()).collect())
+    }
+
+    // One the engine refuses, as when the language is not loaded yet, is kept for the next save
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        chart.touch();
+        self.list = ById::new();
+        self.refused = ById::new();
+        for one in state.list().unwrap_or_default() {
+            let field = |name| one.get(name).and_then(Json::text);
+            let (Some(id), Some(text)) = (field("id"), field("text")) else {
+                continue;
+            };
+            if self
+                .set(chart, id, text, field("inputs").unwrap_or_default())
+                .is_err()
+            {
+                self.refused.insert(id, one.clone());
+            }
+            let Some(indicator) = self.list.get_mut(id) else {
+                continue;
+            };
+            indicator.visible = one.get("visible").and_then(Json::bool).unwrap_or(true);
+            let colors = one.get("colors").and_then(Json::list).unwrap_or_default();
+            for (color, one) in indicator.colors.iter_mut().zip(colors) {
+                *color = one.text().and_then(Rgba::parse);
+            }
         }
     }
 

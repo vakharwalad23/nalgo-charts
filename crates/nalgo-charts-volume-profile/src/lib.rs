@@ -12,6 +12,7 @@
 mod rows;
 
 use nalgo_charts_core::chart::{Chart, Frame};
+use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::{Dash, Painter, Point, Rect, Stroke};
 use nalgo_charts_core::plugin::{Hooks, Place, Plugin, rank};
 
@@ -45,14 +46,18 @@ pub trait VolumeProfileChart {
     fn volume_profile(&self) -> u16;
 }
 
+fn shown_rows(rows: u16) -> u16 {
+    match rows {
+        0 => 0,
+        n => n.clamp(MIN_PROFILE_ROWS, MAX_PROFILE_ROWS),
+    }
+}
+
 impl VolumeProfileChart for Chart {
     fn set_volume_profile(&mut self, rows: u16) {
         self.with_plugin(|profile: &mut VolumeProfile, chart| {
             chart.touch();
-            profile.rows = match rows {
-                0 => 0,
-                n => n.clamp(MIN_PROFILE_ROWS, MAX_PROFILE_ROWS),
-            };
+            profile.rows = shown_rows(rows);
         });
     }
 
@@ -72,6 +77,15 @@ impl Plugin for VolumeProfile {
 
     fn rank(&self) -> u8 {
         rank::VOLUME_PROFILE
+    }
+
+    fn save(&self) -> Json {
+        Json::Number(f64::from(self.rows))
+    }
+
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        chart.touch();
+        self.rows = shown_rows(state.number().unwrap_or(0.0) as u16);
     }
 
     fn paint(&self, chart: &Chart, frame: &Frame, _: Place, p: &mut dyn Painter) {

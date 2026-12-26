@@ -329,7 +329,12 @@ impl Drawings {
         Some((points?, vec![exact - whole; original.len()]))
     }
 
-    pub(super) fn end_drawing(&mut self, held: DrawingGrab, cancelled: bool) -> Response {
+    pub(super) fn end_drawing(
+        &mut self,
+        chart: &mut Chart,
+        held: DrawingGrab,
+        cancelled: bool,
+    ) -> Response {
         let Some(d) = self.list.iter_mut().find(|d| d.id == held.id) else {
             return Response::redraw();
         };
@@ -345,7 +350,7 @@ impl Drawings {
         if let Some(d) = before.iter_mut().find(|d| d.id == held.id) {
             d.points = held.original;
         }
-        self.remember(before);
+        self.remember(chart, before);
         Response::with(ChartEvent::Changed(ID))
     }
 

@@ -16,6 +16,7 @@
 mod place;
 
 use nalgo_charts_core::chart::{Chart, Frame};
+use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::{Align, Baseline, Painter, Point, Rect, TextStyle};
 use nalgo_charts_core::plugin::{Change, Hooks, Place, Plugin, rank};
 
@@ -100,6 +101,16 @@ impl Plugin for Sessions {
 
     fn rank(&self) -> u8 {
         rank::SESSIONS
+    }
+
+    // The bands come from the host each time; the reader only shows or hides them
+    fn save(&self) -> Json {
+        Json::object([("shown", Json::Bool(self.shown))])
+    }
+
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        chart.touch();
+        self.shown = state.get("shown").and_then(Json::bool).unwrap_or(true);
     }
 
     fn bars(&mut self, chart: &mut Chart, change: Change) {

@@ -43,7 +43,6 @@ use nalgo_charts_core::plugin::{Aim, Hooks, Place, Plugin, rank};
 
 pub use geometry::{FIB_LEVELS, Ink, OWN_LEVEL, Prim, Sketch, hit, measure_label, pill_box, prims};
 pub use handles::{Handle, handles};
-pub use history::MAX_UNDO;
 pub use saved::{
     DrawingPoint, SavedDrawing, drawings_json, note_text, parse_drawing, parse_drawings,
 };
@@ -206,15 +205,6 @@ pub trait DrawingsChart {
     /// not read.
     fn edit_drawings(&mut self, ask: &Json) -> Option<Response>;
 
-    /// Takes back the last drawing change; false when there is none.
-    fn undo(&mut self) -> bool;
-
-    /// Makes the last undone change again; false when there is none.
-    fn redo(&mut self) -> bool;
-
-    /// Changes that undo and redo would take back or make again.
-    fn history_depth(&self) -> (usize, usize);
-
     /// Keeps a copy of the selected drawing; false when none is selected.
     fn copy_drawing(&mut self) -> bool;
 
@@ -297,19 +287,6 @@ impl DrawingsChart for Chart {
         on(self, |d, chart| d.edit_drawings(chart, ask))
     }
 
-    fn undo(&mut self) -> bool {
-        on(self, Drawings::undo)
-    }
-
-    fn redo(&mut self) -> bool {
-        on(self, Drawings::redo)
-    }
-
-    fn history_depth(&self) -> (usize, usize) {
-        self.plugin::<Drawings>()
-            .map_or((0, 0), Drawings::history_depth)
-    }
-
     fn copy_drawing(&mut self) -> bool {
         on(self, |d, _| d.copy_drawing())
     }
@@ -322,8 +299,9 @@ impl DrawingsChart for Chart {
 impl Drawings {
     fn set_drawings(&mut self, chart: &mut Chart, drawings: Vec<SavedDrawing>) {
         self.history.clear();
+        chart.forget_changes(ID);
         self.list = drawings;
-        self.after_history(chart);
+        self.after_history(chart, true);
     }
 
     fn set_tool(&mut self, chart: &mut Chart, tool: Option<DrawingTool>) {
@@ -416,15 +394,15 @@ impl Plugin for Drawings {
         match self.held.take() {
             Some(Held::Brush(stroke)) if !cancelled => self.finish_brush(chart, &stroke),
             Some(Held::Place(grab, _)) => self.end_place(chart, &grab, p, cancelled),
-            Some(Held::Move(held)) => self.end_drawing(held, cancelled),
+            Some(Held::Move(held)) => self.end_drawing(chart, held, cancelled),
             Some(Held::Brush(_)) | None => Response::redraw(),
         }
     }
 
-    fn let_go(&mut self, _: &mut Chart) {
+    fn let_go(&mut self, chart: &mut Chart) {
         match self.held.take() {
             Some(Held::Move(held)) => {
-                self.end_drawing(held, true);
+                self.end_drawing(chart, held, true);
             }
             Some(Held::Place(..)) => self.unplace(),
             Some(Held::Brush(_)) | None => {}
@@ -444,8 +422,6 @@ impl Plugin for Drawings {
         let plain = !m.alt && !m.ctrl && !m.meta && !m.shift;
         let command = (m.ctrl || m.meta) && !m.alt;
         let changed = match key.code.as_str() {
-            "KeyZ" if command && !m.shift => self.undo(chart),
-            "KeyZ" | "KeyY" if command && (m.shift || key.code == "KeyY") => self.redo(chart),
             "KeyC" if command && !m.shift => {
                 self.copy_drawing();
                 false
@@ -471,7 +447,39 @@ impl Plugin for Drawings {
             }
             _ => return None,
         };
-        Some(self.history_response(changed))
+        Some(if changed {
+            self.changed()
+        } else {
+            Response::default()
+        })
+    }
+
+    fn save(&self) -> Json {
+        Json::object([
+            ("items", drawings_json(&self.list)),
+            ("hidden", Json::Bool(self.hidden)),
+            ("style", Json::from(&self.next_style)),
+        ])
+    }
+
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        self.set_tool(chart, None);
+        self.held = None;
+        let items = state.get("items").map(parse_drawings);
+        self.set_drawings(chart, items.unwrap_or_default());
+        self.hidden = state.get("hidden").and_then(Json::bool).unwrap_or(false);
+        let style = state.get("style").and_then(DrawingStyle::from_json);
+        self.next_style = style.unwrap_or_default();
+    }
+
+    fn undo(&mut self, chart: &mut Chart) -> Response {
+        let changed = self.history.back(&mut self.list);
+        self.after_history(chart, changed)
+    }
+
+    fn redo(&mut self, chart: &mut Chart) -> Response {
+        let changed = self.history.forth(&mut self.list);
+        self.after_history(chart, changed)
     }
 
     fn step(&mut self, chart: &mut Chart, k: f64) -> (bool, bool) {

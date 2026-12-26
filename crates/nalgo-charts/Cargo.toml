@@ -65,6 +65,10 @@ volume-profile = ["dep:nalgo-charts-volume-profile"]
 zones = ["dep:nalgo-charts-time", "nalgo-charts-time/zones"]
 
 [[test]]
+name = "state"
+required-features = ["full"]
+
+[[test]]
 name = "timeframes"
 required-features = ["full"]
 

@@ -35,7 +35,7 @@ impl Drawings {
             return false;
         }
         chart.touch();
-        self.remember(before);
+        self.remember(chart, before);
         true
     }
 
@@ -186,7 +186,7 @@ impl Drawings {
             _ => false,
         };
         Some(if changed {
-            self.history_response(true)
+            self.changed()
         } else {
             Response::redraw()
         })

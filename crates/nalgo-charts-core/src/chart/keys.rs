@@ -20,6 +20,9 @@ impl Chart {
         if let Some(taken) = self.key_plugins(key) {
             return taken;
         }
+        if let Some(done) = self.history_key(key) {
+            return done;
+        }
         let m = key.modifiers;
         let plain = !m.alt && !m.ctrl && !m.meta && !m.shift;
         let plot = self.layout().plot;

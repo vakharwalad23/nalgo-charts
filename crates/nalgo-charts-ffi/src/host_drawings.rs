@@ -1,4 +1,4 @@
-//! Drawings through the host: the saved ones, the tool in use, changes and their history.
+//! Drawings through the host: the saved ones, the tool in use, changes and copies.
 
 use nalgo_charts::drawings::{DrawingTool, DrawingsChart, drawings_json, parse_drawings};
 use nalgo_charts::json::Json;
@@ -42,16 +42,6 @@ impl ChartHost {
         done.map_or_else(Flags::default, |response| self.respond(&response))
     }
 
-    /// Takes back the last drawing change; false when there is none.
-    pub fn undo(&mut self) -> bool {
-        self.chart.undo()
-    }
-
-    /// Makes the last undone drawing change again; false when there is none.
-    pub fn redo(&mut self) -> bool {
-        self.chart.redo()
-    }
-
     /// Keeps a copy of the selected drawing; false when none is selected.
     pub fn copy_drawing(&mut self) -> bool {
         self.chart.copy_drawing()
@@ -87,18 +77,6 @@ pub extern "C" fn nalgo_chart_set_tool(handle: *mut ChartHost, name_len: u32) ->
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_edit_drawings(handle: *mut ChartHost, text_len: u32) -> u32 {
     with(handle, 0, |h| h.edit_drawings(len(text_len)).0)
-}
-
-/// Takes back the last drawing change; 1 when the drawings changed and need saving.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_undo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.undo()))
-}
-
-/// Makes the last undone drawing change again; 1 when the drawings changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_redo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.redo()))
 }
 
 /// Keeps a copy of the selected drawing; 1 when one was selected.

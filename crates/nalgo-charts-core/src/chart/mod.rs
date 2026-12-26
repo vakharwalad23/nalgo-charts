@@ -12,6 +12,7 @@ pub(crate) mod format;
 mod frame;
 mod grab;
 mod grid;
+mod history;
 mod input;
 mod keys;
 mod legend;
@@ -25,6 +26,7 @@ mod panes;
 mod render;
 mod series;
 mod settings;
+mod state;
 mod tags;
 mod wheel;
 mod zones;
@@ -41,6 +43,7 @@ pub use events::{
 };
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::{Follow, Grab, line_reach};
+pub use history::MAX_UNDO;
 pub use levels::{Quote, Taken, ValueTag, ink_on};
 pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
@@ -55,6 +58,7 @@ use nalgo_charts_time::Zone;
 use crate::bars::{Bar, Bars};
 use crate::by_id::ById;
 use crate::calendar::Calendar;
+use crate::json::Json;
 use crate::locale::Locale;
 use crate::paint::Point;
 use crate::plugin::Plugins;
@@ -121,6 +125,9 @@ pub struct Chart {
     still: bool,
     // Heights of the panes under the price pane as shares of the height above the time axis
     pane_shares: ById<f64>,
+    order: history::Order,
+    // Saved state of plugins this chart does not have, which goes out again as it came
+    stray: Vec<(String, Json)>,
     // Events that came with no input, until the host takes them
     events: Vec<ChartEvent>,
     terms: InstrumentTerms,
@@ -181,6 +188,8 @@ impl Chart {
             timeframe: timeframe.to_owned(),
             still: false,
             pane_shares: ById::new(),
+            order: history::Order::default(),
+            stray: Vec::new(),
             events: Vec::new(),
             terms: InstrumentTerms::default(),
             manual: None,

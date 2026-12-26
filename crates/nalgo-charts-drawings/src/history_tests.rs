@@ -76,20 +76,20 @@ fn place_move_and_delete_undo_and_redo_in_order() {
     c.key(&key("Delete", Modifiers::default()));
     assert!(c.drawings().is_empty());
     assert_eq!(c.history_depth(), (3, 0));
-    assert!(c.undo());
+    assert!(c.undo().redraw);
     assert_eq!(c.drawings(), moved.as_slice());
-    assert!(c.undo());
+    assert!(c.undo().redraw);
     assert_eq!(c.drawings(), placed.as_slice());
-    assert!(c.undo());
+    assert!(c.undo().redraw);
     assert!(c.drawings().is_empty());
-    assert!(!c.undo());
-    assert!(c.redo());
-    assert!(c.redo());
+    assert!(!c.undo().redraw);
+    assert!(c.redo().redraw);
+    assert!(c.redo().redraw);
     assert_eq!(c.drawings(), moved.as_slice());
     assert_eq!(c.history_depth(), (2, 1));
     segment(&mut c, (100.0, 100.0), (150.0, 120.0));
     assert_eq!(c.history_depth(), (3, 0));
-    assert!(!c.redo());
+    assert!(!c.redo().redraw);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn the_oldest_change_drops_past_the_cap() {
         segment(&mut c, (x, 200.0), (x + 20.0, 180.0));
     }
     assert_eq!(c.history_depth(), (MAX_UNDO, 0));
-    while c.undo() {}
+    while c.undo().redraw {}
     assert_eq!(c.drawings().len(), 5);
 }
 

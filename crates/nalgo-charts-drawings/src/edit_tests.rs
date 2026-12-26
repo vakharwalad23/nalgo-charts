@@ -345,7 +345,7 @@ fn a_host_adds_and_removes_drawings_in_single_steps() {
         "a taken id stays as it was"
     );
     assert!(texts(&c).contains(&"R1".to_owned()));
-    assert!(c.undo());
+    assert!(c.undo().redraw);
     assert_eq!(
         ids(&c),
         [own.as_str()],

@@ -146,20 +146,7 @@ pub trait PatternsChart {
 
 impl PatternsChart for Chart {
     fn set_patterns(&mut self, scales: &[Scale], min_quality: u8) {
-        self.with_plugin(|held: &mut Patterns, chart| {
-            chart.touch();
-            held.min_quality = min_quality;
-            if scales.is_empty() {
-                *held = Patterns::default();
-                return;
-            }
-            let shown = held.scan.as_ref();
-            if !shown.is_some_and(|s| s.scales().eq(scales.iter().copied())) {
-                let daily = chart.bars().period_ms() >= DAY_MS;
-                held.scan = Some(PatternScan::new(scales, daily));
-                held.follow(chart, true);
-            }
-        });
+        self.with_plugin(|held: &mut Patterns, chart| held.set(chart, scales, min_quality));
     }
 
     fn selected_pattern(&self) -> Option<PatternPick> {
@@ -200,6 +187,21 @@ impl PatternsChart for Chart {
 }
 
 impl Patterns {
+    fn set(&mut self, chart: &mut Chart, scales: &[Scale], min_quality: u8) {
+        chart.touch();
+        self.min_quality = min_quality;
+        if scales.is_empty() {
+            *self = Self::default();
+            return;
+        }
+        let shown = self.scan.as_ref();
+        if !shown.is_some_and(|s| s.scales().eq(scales.iter().copied())) {
+            let daily = chart.bars().period_ms() >= DAY_MS;
+            self.scan = Some(PatternScan::new(scales, daily));
+            self.follow(chart, true);
+        }
+    }
+
     fn pattern(&self, id: u64) -> Option<&Pattern> {
         self.scan.as_ref()?.get(id)
     }
@@ -316,6 +318,26 @@ impl Plugin for Patterns {
     fn deselect(&mut self, _: &mut Chart) -> Option<ChartEvent> {
         let selected = self.selected.take();
         selected.map(|_| ChartEvent::plugin(PatternEvent::Selected(None)))
+    }
+
+    fn save(&self) -> Json {
+        let scales = self.scan.iter().flat_map(PatternScan::scales);
+        Json::object([
+            (
+                "scales",
+                Json::List(scales.map(|s| s.name().into()).collect()),
+            ),
+            ("min_quality", Json::Number(f64::from(self.min_quality))),
+        ])
+    }
+
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        let scales = state.get("scales").and_then(Json::list).unwrap_or_default();
+        let read = |s: &Json| Scale::parse(s.text()?);
+        let scales: Vec<Scale> = scales.iter().filter_map(read).collect();
+        let quality = state.get("min_quality").and_then(Json::number);
+        self.selected = None;
+        self.set(chart, &scales, quality.unwrap_or(0.0) as u8);
     }
 
     fn busy(&self) -> bool {

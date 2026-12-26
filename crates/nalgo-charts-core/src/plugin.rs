@@ -7,6 +7,7 @@ use std::ops::BitOr;
 
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::chart::{Chart, ChartEvent, Cursor, Frame, Key, Pointer, Response, Taken, ValueTag};
+use crate::json::Json;
 use crate::paint::{Painter, Point};
 use crate::scale::ScaleMode;
 
@@ -394,12 +395,37 @@ pub trait Plugin: Any + Send {
         None
     }
 
+    /// Takes back its last change, one it told `Chart::note_change` of; no redraw when it has none.
+    fn undo(&mut self, chart: &mut Chart) -> Response {
+        let _ = chart;
+        Response::default()
+    }
+
+    /// Makes the last change it took back again; no redraw when it has none.
+    fn redo(&mut self, chart: &mut Chart) -> Response {
+        let _ = chart;
+        Response::default()
+    }
+
+    /// What of it to save with the chart, `Json::Null` for nothing. What the host sets anew each
+    /// time, such as orders, does not belong in it.
+    fn save(&self) -> Json {
+        Json::Null
+    }
+
+    /// Takes what `save` once wrote, maybe in an older version: a field that does not read falls
+    /// back to its default and never loses the rest.
+    fn restore(&mut self, chart: &mut Chart, state: &Json) {
+        let _ = (chart, state);
+    }
+
     /// Adds the rows of the price axis its tags take, so level tags step around them.
     fn tag_rows(&self, chart: &Chart, frame: &Frame, taken: &mut Taken) {
         let _ = (chart, frame, taken);
     }
 
-    /// Paints what belongs at `place`, one of those among its hooks. `frame.layer` tells which part of the picture is wanted.
+    /// Paints what belongs at `place`, one of those among its hooks. `frame.layer` tells which
+    /// part of the picture is wanted.
     fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
         let _ = (chart, frame, place, p);
     }
@@ -463,6 +489,11 @@ impl Plugins {
             let wants = |(at, s): (usize, &Slot)| (s.hooks.0 >> bit & 1 == 1).then_some(at);
             self.slots.iter().enumerate().filter_map(wants).collect()
         });
+    }
+
+    fn of_id(&self, id: &str) -> Option<usize> {
+        let named = |s: &Slot| s.plugin.as_deref().is_some_and(|p| p.id() == id);
+        self.slots.iter().position(named)
     }
 
     fn find(&self, kind: TypeId) -> Option<usize> {
@@ -804,14 +835,32 @@ impl Chart {
         self.plugins.hooks.has(Hooks::paint(Place::Bricks))
     }
 
-    /// Runs `tell` on the plugin that holds the press.
+    pub(crate) fn plugins_state(&self) -> Vec<(String, Json)> {
+        let all = self.plugins.slots.iter();
+        let states = all.filter_map(|s| s.plugin.as_deref());
+        states
+            .map(|p| (p.id().to_owned(), p.save()))
+            .filter(|(_, state)| *state != Json::Null)
+            .collect()
+    }
+
+    /// Hands a saved state to the plugin of an id; false without one.
+    pub(crate) fn restore_plugin(&mut self, id: &str, state: &Json) -> bool {
+        let found = self.plugins.of_id(id).is_some();
+        self.tell_holder(id, &mut |plugin, chart| {
+            plugin.restore(chart, state);
+            Response::default()
+        });
+        found
+    }
+
+    /// Runs `tell` on the plugin of an id, such as the one that holds the press.
     pub(crate) fn tell_holder(
         &mut self,
         id: &str,
         tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self) -> Response,
     ) -> Response {
-        let named = |s: &Slot| s.plugin.as_deref().is_some_and(|p| p.id() == id);
-        let Some(at) = self.plugins.slots.iter().position(named) else {
+        let Some(at) = self.plugins.of_id(id) else {
             return Response::default();
         };
         let Some(mut held) = self.lift(at) else {
