@@ -29,6 +29,7 @@ nalgo-charts-scene = { version = "0.1.0", path = "crates/nalgo-charts-scene" }
 nalgo-charts-sessions = { version = "0.1.0", path = "crates/nalgo-charts-sessions" }
 nalgo-charts-time = { version = "0.1.0", path = "crates/nalgo-charts-time" }
 nalgo-charts-trading = { version = "0.1.0", path = "crates/nalgo-charts-trading" }
+nalgo-charts-shapes = { version = "0.1.0", path = "crates/nalgo-charts-shapes" }
 nalgo-charts-volume-profile = { version = "0.1.0", path = "crates/nalgo-charts-volume-profile" }
 ab_glyph_rasterizer = "0.1.10"
 bytemuck = { version = "1.25.2", features = ["derive"] }

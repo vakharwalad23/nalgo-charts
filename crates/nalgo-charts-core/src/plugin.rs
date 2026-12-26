@@ -137,6 +137,8 @@ pub mod rank {
     pub const INDICATORS: u8 = 40;
     /// Chart patterns.
     pub const PATTERNS: u8 = 50;
+    /// Shapes of the app's own.
+    pub const SHAPES: u8 = 55;
     /// Drawings.
     pub const DRAWINGS: u8 = 60;
     /// Bar replay.

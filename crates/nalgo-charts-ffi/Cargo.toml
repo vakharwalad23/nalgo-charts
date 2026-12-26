@@ -19,8 +19,9 @@ rust_decimal.workspace = true
 [features]
 default = ["nsl", "plugins"]
 # Every plugin; a smaller set names its own
-plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "trading", "volume-profile"]
+plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "shapes", "trading", "volume-profile"]
 sessions = ["nalgo-charts/sessions"]
+shapes = ["nalgo-charts/shapes"]
 compare = ["nalgo-charts/compare"]
 alerts = ["nalgo-charts/alerts"]
 renko = ["nalgo-charts/renko"]

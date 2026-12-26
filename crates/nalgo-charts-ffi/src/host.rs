@@ -109,6 +109,7 @@ pub struct ChartHost {
     numbers: Vec<f64>,
     text: Vec<u8>,
     out: Vec<u8>,
+    view: [f64; 8],
     events: events::Events,
     // The scene frames for GPU hosts, made on first use since the glyph atlas takes a megabyte
     gpu: Option<Box<scenes::Scenes>>,
@@ -145,6 +146,7 @@ impl ChartHost {
             numbers: Vec::new(),
             text: Vec::new(),
             out: Vec::new(),
+            view: [f64::NAN; 8],
             events: events::Events::default(),
             gpu: None,
         }
@@ -494,6 +496,9 @@ pub mod scenes;
 #[cfg(feature = "sessions")]
 #[path = "host_sessions.rs"]
 mod sessions;
+#[cfg(feature = "shapes")]
+#[path = "host_shapes.rs"]
+mod shapes;
 #[path = "host_state.rs"]
 mod state;
 #[path = "host_surface.rs"]

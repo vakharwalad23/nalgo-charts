@@ -23,6 +23,7 @@ nalgo-charts-renko = { workspace = true, optional = true }
 nalgo-charts-replay = { workspace = true, optional = true }
 nalgo-charts-scene = { workspace = true, optional = true }
 nalgo-charts-sessions = { workspace = true, optional = true }
+nalgo-charts-shapes = { workspace = true, optional = true }
 nalgo-charts-time = { workspace = true, optional = true }
 nalgo-charts-trading = { workspace = true, optional = true }
 nalgo-charts-volume-profile = { workspace = true, optional = true }
@@ -34,7 +35,7 @@ rust_decimal.workspace = true
 default = []
 full = ["import", "lang", "plugins", "scene", "zones"]
 # Every plugin
-plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "trading", "volume-profile"]
+plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "shapes", "trading", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
 # Indicators over the bars and in panes, and the built-in ones; `lang` runs them
@@ -45,6 +46,8 @@ lang = ["dep:nalgo-charts-lang", "nalgo-charts-indicators?/lang"]
 scene = ["dep:nalgo-charts-scene"]
 # Shaded and labelled time ranges, such as an auction
 sessions = ["dep:nalgo-charts-sessions"]
+# Shapes of the app's own by time and price
+shapes = ["dep:nalgo-charts-shapes"]
 # Other symbols as lines on the price pane
 compare = ["dep:nalgo-charts-compare"]
 # Price alert lines: dragged, asked for at the crosshair, fired by trades

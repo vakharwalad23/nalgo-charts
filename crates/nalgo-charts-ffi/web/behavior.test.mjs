@@ -7,6 +7,8 @@ import { BARS, DOWN, LEAVE, MINUTE, MOVE, RSI, TOUCH, UP, session, walk } from '
 const bars = walk(BARS, 7, 100);
 const [last, , , , near] = bars.at(-1);
 const RENKO = 8;
+// A row on the time axis
+const H_AXIS = 590;
 const FIRED = /^3/;
 
 const start = () => session('behavior', [], bars);
@@ -207,4 +209,68 @@ test('a second finger puts back what the first one held', async () => {
   s.key('Escape');
   s.key('Escape');
   assert.equal(s.saved(), saved);
+});
+
+test('a chart is saved, put back on another and undone across plugins', async () => {
+  const [s, other] = [await start(), await start()];
+  s.c.set_indicator(s.text(`r\n\n${RSI}`));
+  s.c.set_volume_profile(24);
+  s.c.set_shapes(s.text([{ id: 'x', kind: 'circle', radius: 9, points: [{ x: 0.5, y: 0.5 }] }]));
+  alert(s, 'a', near + 2);
+  s.c.set_tool(s.text('segment'));
+  s.click(300, 200);
+  s.click(420, 240);
+  const saved = s.state();
+  assert.deepEqual(Object.keys(JSON.parse(saved).plugins), [
+    'sessions', 'volume-profile', 'indicators', 'patterns', 'drawings', 'alerts',
+  ]);
+  assert.equal(other.c.restore_state(other.text(saved)), 1);
+  assert.equal(other.state(), saved);
+  assert.equal(other.c.undo(), 0, 'nothing to take back after a load');
+
+  assert.equal(s.c.undo(), 1);
+  assert.notEqual(s.state(), saved);
+  assert.equal(s.c.redo(), 1);
+  assert.equal(s.state(), saved);
+  assert.equal(other.c.restore_state(other.text('{')), 0);
+  assert.equal(other.state(), saved);
+});
+
+test('a shape of the app stays on its bars and tells what the reader does with it', async () => {
+  const s = await start();
+  const bar = 340;
+  const at = (i) => bars[i][0];
+  const box = {
+    id: 'zone', kind: 'rect', fill: '#2d7ff966', drag: 'both',
+    points: [{ time: at(bar - 8), price: near + 6 }, { time: at(bar + 8), price: near + 2 }],
+  };
+  const plain = s.picture();
+  assert.equal(s.c.set_shapes(s.text([box, { id: 'bad', kind: 'star', points: [] }])), 1);
+  assert.notEqual(s.picture(), plain);
+
+  const spot = () => {
+    const [from, to, top, bottom, x, y, wide, tall] = s.view();
+    return [x + ((at(bar) - from) / (to - from)) * wide, y + ((top - near - 4) / (top - bottom)) * tall];
+  };
+  const [x, y] = spot();
+  s.pointer(MOVE, x, y);
+  const told = (text) => text.split(' 10').map((one) => JSON.parse(one.replace(/^10/, '')));
+  assert.deepEqual(told(s.events()), [{ plugin: 'shapes', name: 'hover', data: { id: 'zone' } }]);
+  s.drag([x, y], [x + 80, y]);
+  const events = told(s.events());
+  assert.deepEqual([...new Set(events.map((e) => e.name))], ['press', 'drag', 'drop']);
+  const moved = events.at(-1).data.points;
+  assert.ok(moved[0].time > at(bar - 8));
+  assert.equal((moved[1].time - moved[0].time) / MINUTE, 16);
+  assert.equal(moved[0].price, near + 6);
+
+  // Panned by the time axis, the shape goes with its bars and the app is not asked
+  s.pointer(MOVE, 300, H_AXIS);
+  assert.match(s.events(), /"id":null/);
+  const before = s.view();
+  s.drag([300, H_AXIS], [420, H_AXIS]);
+  assert.ok(s.view()[0] < before[0]);
+  assert.equal(s.events(), '');
+  assert.equal(s.c.remove_shape(s.text('zone')), 1);
+  assert.equal(s.c.put_shape(s.text('{}')), 0);
 });

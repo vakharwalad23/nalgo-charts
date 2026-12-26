@@ -26,6 +26,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-replay` | plugin: shows past bars one by one |
 | `crates/nalgo-charts-trading` | plugin: order lines, click trading and trade marks |
 | `crates/nalgo-charts-drawings` | plugin: drawing tools with their history |
+| `crates/nalgo-charts-shapes` | plugin: shapes an app places by time and price |
 | `crates/nalgo-charts-patterns` | plugin: chart patterns drawn over the bars |
 | `crates/nalgo-charts-volume-profile` | plugin: volume by price of the bars on screen |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |

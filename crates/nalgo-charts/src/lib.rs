@@ -31,6 +31,8 @@ pub use nalgo_charts_replay as replay;
 pub use nalgo_charts_scene as scene;
 #[cfg(feature = "sessions")]
 pub use nalgo_charts_sessions as sessions;
+#[cfg(feature = "shapes")]
+pub use nalgo_charts_shapes as shapes;
 #[cfg(feature = "trading")]
 pub use nalgo_charts_trading as trading;
 #[cfg(feature = "volume-profile")]
@@ -57,6 +59,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(indicators::Indicators::default());
     #[cfg(feature = "patterns")]
     let chart = chart.with(patterns::Patterns::default());
+    #[cfg(feature = "shapes")]
+    let chart = chart.with(shapes::Shapes::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

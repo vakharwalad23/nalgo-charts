@@ -76,6 +76,32 @@ impl ChartHost {
         })
     }
 
+    /// The times at the left and right edge of the price pane, the prices at its top and bottom,
+    /// then its rectangle; the first four are NaN before bars load.
+    pub fn view(&mut self) -> &[f64; 8] {
+        let frame = self.chart.frame();
+        let (plot, bars) = (frame.layout.plot, self.chart.bars());
+        let time = |x| {
+            let at = bars.time_at(self.chart.index_at(&frame, x));
+            at.map_or(f64::NAN, |t| t as f64)
+        };
+        let price = |y| match bars.is_empty() {
+            true => f64::NAN,
+            false => frame.price.value_at(y),
+        };
+        self.view = [
+            time(plot.x),
+            time(plot.right()),
+            price(plot.y),
+            price(plot.bottom()),
+            plot.x,
+            plot.y,
+            plot.width,
+            plot.height,
+        ];
+        &self.view
+    }
+
     /// The highest or lowest price on screen, NaN before bars load.
     pub fn screen_price(&self, top: bool) -> f64 {
         if self.chart.bars().is_empty() {

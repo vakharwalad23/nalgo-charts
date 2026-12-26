@@ -225,6 +225,7 @@ dependencies = [
  "nalgo-charts-replay",
  "nalgo-charts-scene",
  "nalgo-charts-sessions",
+ "nalgo-charts-shapes",
  "nalgo-charts-time",
  "nalgo-charts-trading",
  "nalgo-charts-volume-profile",
@@ -358,6 +359,13 @@ dependencies = [
 
 [[package]]
 name = "nalgo-charts-sessions"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+]
+
+[[package]]
+name = "nalgo-charts-shapes"
 version = "0.1.0"
 dependencies = [
  "nalgo-charts-core",

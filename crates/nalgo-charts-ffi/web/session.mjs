@@ -183,5 +183,12 @@ export const session = async (name, lines, bars) => {
     c.render_layers();
     return [...layer(1)[0]];
   };
-  return { picture, live, events, row, column, saved, find, c, text, numbers, load, pointer, drag, click, key, shot, settle };
+  /** The times at the edges, the prices at top and bottom, and the pane itself. */
+  const view = () => [...new Float64Array(raw.memory.buffer, c.view(), 8)];
+  /** What the host would save, as text. */
+  const state = () => {
+    const count = c.save_state();
+    return Buffer.from(bytes(c.out_text(), count)).toString();
+  };
+  return { picture, live, events, view, state, row, column, saved, find, c, text, numbers, load, pointer, drag, click, key, shot, settle };
 };

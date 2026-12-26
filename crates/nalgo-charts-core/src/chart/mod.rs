@@ -292,15 +292,15 @@ impl Chart {
         &self.view
     }
 
-    /// Raises an event that came with no input, such as one a trade led to.
+    /// Raises an event no response carries, such as one a trade or a hover led to.
     pub fn raise(&mut self, event: impl Event) {
         if self.events.len() < MAX_EVENTS {
             self.events.push(ChartEvent::plugin(event));
         }
     }
 
-    /// The events raised since the last call without an input, in order. A host takes them after
-    /// each trade.
+    /// The events raised since the last call, in order. A host takes them after each trade and each
+    /// input, before the ones the input itself answered with.
     pub fn take_events(&mut self) -> Vec<ChartEvent> {
         std::mem::take(&mut self.events)
     }
