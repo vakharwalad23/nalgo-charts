@@ -30,7 +30,7 @@ fn reach((mouse, touch): (f64, f64), device: PointerType) -> f64 {
 impl Chart {
     /// Where a drawing's points show, which a drawing being moved or settling draws between bars.
     pub(crate) fn drawing_pixels(&self, frame: &Frame, d: &SavedDrawing) -> Vec<Point> {
-        if d.tool == DrawingTool::NalgoAnchoredVwap {
+        if d.tool == DrawingTool::AnchoredVwap {
             return self.vwap_anchor(frame, d).into_iter().collect();
         }
         let drift = self.drift.as_ref().filter(|f| f.id == d.id);
@@ -137,10 +137,7 @@ impl Chart {
     // A press on the last point of a path, as the second one of a double click is, ends it
     fn ends_path(&self, frame: &Frame, p: &Pointer) -> bool {
         let last = self.draft.as_ref().and_then(|d| {
-            let last = d
-                .points
-                .last()
-                .filter(|_| d.tool == DrawingTool::NalgoPath)?;
+            let last = d.points.last().filter(|_| d.tool == DrawingTool::Path)?;
             let x = self.x_at(frame, self.bars.index_of_time(last.timestamp));
             Some(Point::new(x, frame.price.y_of(last.value)))
         });
@@ -165,7 +162,7 @@ impl Chart {
     pub(super) fn placing_path(&self) -> bool {
         self.draft
             .as_ref()
-            .is_some_and(|d| d.tool == DrawingTool::NalgoPath)
+            .is_some_and(|d| d.tool == DrawingTool::Path)
     }
 
     /// Shows the draft's next point under a press that drags, on a finger as well.

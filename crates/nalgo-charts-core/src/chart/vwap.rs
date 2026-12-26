@@ -70,7 +70,7 @@ impl Chart {
             return;
         }
         for d in self.shown_drawings() {
-            if d.tool != DrawingTool::NalgoAnchoredVwap {
+            if d.tool != DrawingTool::AnchoredVwap {
                 continue;
             }
             let tail = self.vwap(frame, d, last - 1, last);

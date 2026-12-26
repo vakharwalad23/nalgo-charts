@@ -23,14 +23,14 @@ pub fn handles(tool: DrawingTool, pixels: &[Point]) -> Vec<Handle> {
         price,
     };
     match (tool, pixels) {
-        (DrawingTool::NalgoBrush, _) => Vec::new(),
+        (DrawingTool::Brush, _) => Vec::new(),
         (
-            DrawingTool::NalgoRect
-            | DrawingTool::NalgoMeasure
-            | DrawingTool::NalgoEllipse
-            | DrawingTool::NalgoPriceRange
-            | DrawingTool::NalgoDateRange
-            | DrawingTool::NalgoGannBox,
+            DrawingTool::Rect
+            | DrawingTool::Measure
+            | DrawingTool::Ellipse
+            | DrawingTool::PriceRange
+            | DrawingTool::DateRange
+            | DrawingTool::GannBox,
             &[a, b],
         ) => {
             let (x, y) = ((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn a_rectangle_has_a_handle_on_every_corner_and_side() {
         let pixels = [Point::new(10.0, 20.0), Point::new(50.0, 80.0)];
-        let all = handles(DrawingTool::NalgoRect, &pixels);
+        let all = handles(DrawingTool::Rect, &pixels);
         assert_eq!(all.len(), 8);
         let side = all.iter().find(|h| h.price.is_none()).unwrap();
         assert_eq!((side.at, side.time), (Point::new(10.0, 50.0), Some(0)));
@@ -74,6 +74,6 @@ mod tests {
         let all = handles(DrawingTool::Segment, &pixels);
         assert_eq!(all.len(), 2);
         assert_eq!((all[1].time, all[1].price), (Some(1), Some(1)));
-        assert!(handles(DrawingTool::NalgoBrush, &pixels).is_empty());
+        assert!(handles(DrawingTool::Brush, &pixels).is_empty());
     }
 }

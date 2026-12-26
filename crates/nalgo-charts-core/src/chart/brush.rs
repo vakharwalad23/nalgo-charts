@@ -40,7 +40,7 @@ impl Chart {
             .map(|&i| self.free_point(&frame, *stroke.get(i)?))
             .collect();
         match points {
-            Some(points) if points.len() >= 2 => self.add_drawing(DrawingTool::NalgoBrush, points),
+            Some(points) if points.len() >= 2 => self.add_drawing(DrawingTool::Brush, points),
             _ => Response::redraw(),
         }
     }

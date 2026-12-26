@@ -179,11 +179,7 @@ fn a_locked_drawing_is_selected_but_neither_moves_nor_goes() {
 #[test]
 fn hidden_drawings_neither_show_nor_take_presses() {
     let mut c = chart();
-    place(
-        &mut c,
-        DrawingTool::NalgoRect,
-        &[(300.0, 200.0), (500.0, 300.0)],
-    );
+    place(&mut c, DrawingTool::Rect, &[(300.0, 200.0), (500.0, 300.0)]);
     c.selected = None;
     c.hide_drawings(true);
     click(&mut c, 400.0, 250.0);
@@ -198,8 +194,8 @@ fn hidden_drawings_neither_show_nor_take_presses() {
 fn a_drawing_goes_to_the_front_and_the_back() {
     let mut c = chart();
     let rect = [(300.0, 200.0), (500.0, 300.0)];
-    let first = place(&mut c, DrawingTool::NalgoRect, &rect);
-    let second = place(&mut c, DrawingTool::NalgoRect, &rect);
+    let first = place(&mut c, DrawingTool::Rect, &rect);
+    let second = place(&mut c, DrawingTool::Rect, &rect);
     assert!(c.stack_drawing(&second, false));
     assert!(!c.stack_drawing(&second, false));
     c.selected = None;
@@ -211,14 +207,14 @@ fn a_drawing_goes_to_the_front_and_the_back() {
 #[test]
 fn a_path_ends_on_enter_or_a_press_on_its_last_point() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoPath));
+    c.set_tool(Some(DrawingTool::Path));
     for (x, y) in [(200.0, 200.0), (300.0, 150.0), (400.0, 260.0)] {
         assert!(click(&mut c, x, y).events.is_empty());
     }
     let done = click(&mut c, 401.0, 261.0);
     assert!(done.events.contains(&ChartEvent::DrawingsChanged));
     assert_eq!(c.drawings()[0].points.len(), 3);
-    c.set_tool(Some(DrawingTool::NalgoPath));
+    c.set_tool(Some(DrawingTool::Path));
     for (x, y) in [(200.0, 300.0), (300.0, 350.0), (400.0, 360.0)] {
         click(&mut c, x, y);
     }
@@ -227,7 +223,7 @@ fn a_path_ends_on_enter_or_a_press_on_its_last_point() {
     assert!(done.events.contains(&ChartEvent::DrawingsChanged));
     assert_eq!(c.drawings()[1].points.len(), 2);
     // One point alone makes no path, and Escape drops it
-    c.set_tool(Some(DrawingTool::NalgoPath));
+    c.set_tool(Some(DrawingTool::Path));
     click(&mut c, 200.0, 300.0);
     press(&mut c, "Enter");
     assert_eq!(c.drawings().len(), 2);
@@ -243,12 +239,12 @@ fn lines_take_a_label_and_a_note_keeps_its_text() {
     );
     let note = place(
         &mut c,
-        DrawingTool::NalgoCallout,
+        DrawingTool::Callout,
         &[(300.0, 300.0), (400.0, 260.0)],
     );
     let measure = place(
         &mut c,
-        DrawingTool::NalgoMeasure,
+        DrawingTool::Measure,
         &[(300.0, 350.0), (400.0, 320.0)],
     );
     assert!(!c.set_drawing_text(&measure, "Up"), "it writes its own");
@@ -372,7 +368,7 @@ fn a_host_asks_for_changes_in_one_object() {
     let mut c = chart();
     let ask = |c: &mut Chart, doc: &str| c.edit_drawings(&Json::parse(doc).unwrap());
     ask(&mut c, r##"{"next":{"color":"#0a0b0c","width":2}}"##).unwrap();
-    let id = place(&mut c, DrawingTool::NalgoText, &[(300.0, 200.0)]);
+    let id = place(&mut c, DrawingTool::Text, &[(300.0, 200.0)]);
     assert_eq!(c.drawings()[0].style.width, Some(2.0));
     let doc = format!(r#"{{"id":"{id}","text":"Gap","style":{{"width":4}},"locked":true}}"#);
     let done = ask(&mut c, &doc).unwrap();

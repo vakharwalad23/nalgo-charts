@@ -154,7 +154,7 @@ fn without_smoothing_a_moved_drawing_goes_from_bar_to_bar() {
 #[test]
 fn a_rectangle_side_moves_only_that_side_and_a_corner_two() {
     let mut c = chart(true);
-    place(&mut c, DrawingTool::NalgoRect, A, B);
+    place(&mut c, DrawingTool::Rect, A, B);
     c.drift = None;
     let was = c.drawings()[0].points.clone();
     let p = pixels(&c);

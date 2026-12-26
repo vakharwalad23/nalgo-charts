@@ -31,7 +31,7 @@ fn labels(pieces: &[Prim]) -> Vec<&str> {
 
 #[test]
 fn an_ellipse_fills_its_box_and_takes_presses_inside() {
-    let pieces = sketch(DrawingTool::NalgoEllipse, &[A, B]);
+    let pieces = sketch(DrawingTool::Ellipse, &[A, B]);
     let Some(Prim::Path(points)) = pieces.iter().find(|p| matches!(p, Prim::Path(_))) else {
         panic!("no outline");
     };
@@ -48,7 +48,7 @@ fn an_ellipse_fills_its_box_and_takes_presses_inside() {
 fn a_triangle_closes_once_it_has_three_points() {
     let c = Point::new(180.0, 220.0);
     let count = |pixels: &[Point]| {
-        let pieces = sketch(DrawingTool::NalgoTriangle, pixels);
+        let pieces = sketch(DrawingTool::Triangle, pixels);
         pieces
             .iter()
             .filter(|p| matches!(p, Prim::Line(..)))
@@ -60,20 +60,20 @@ fn a_triangle_closes_once_it_has_three_points() {
 #[test]
 fn a_path_ends_in_an_arrow_head() {
     let c = Point::new(300.0, 100.0);
-    let pieces = sketch(DrawingTool::NalgoPath, &[A, B, c]);
+    let pieces = sketch(DrawingTool::Path, &[A, B, c]);
     assert_eq!(pieces.first(), Some(&Prim::Path(vec![A, B, c])));
     let heads = pieces
         .iter()
         .filter(|p| matches!(p, Prim::Line(from, _) if *from == c));
     assert_eq!(heads.count(), 2);
-    assert_eq!(DrawingTool::NalgoPath.point_range(), (2, MAX_PATH_POINTS));
+    assert_eq!(DrawingTool::Path.point_range(), (2, MAX_PATH_POINTS));
 }
 
 #[test]
 fn arrow_marks_stand_outside_the_bar_they_point_at() {
     for (tool, ink, side) in [
-        (DrawingTool::NalgoArrowUp, Ink::Up, 1.0),
-        (DrawingTool::NalgoArrowDown, Ink::Down, -1.0),
+        (DrawingTool::ArrowUp, Ink::Up, 1.0),
+        (DrawingTool::ArrowDown, Ink::Down, -1.0),
     ] {
         let pieces = sketch(tool, &[A]);
         let [Prim::Mark(corners, found)] = pieces.as_slice() else {
@@ -86,11 +86,11 @@ fn arrow_marks_stand_outside_the_bar_they_point_at() {
 
 #[test]
 fn ranges_say_what_they_measure() {
-    let price = sketch(DrawingTool::NalgoPriceRange, &[A, B]);
+    let price = sketch(DrawingTool::PriceRange, &[A, B]);
     assert_eq!(labels(&price), ["+10.00 (+10.00%)"]);
-    let date = sketch(DrawingTool::NalgoDateRange, &[A, B]);
+    let date = sketch(DrawingTool::DateRange, &[A, B]);
     assert_eq!(labels(&date), ["14 bars, 2h 15m"]);
-    let both = sketch(DrawingTool::NalgoMeasure, &[A, B]);
+    let both = sketch(DrawingTool::Measure, &[A, B]);
     assert_eq!(labels(&both), ["+10.00 (+10.00%), 14 bars"]);
 }
 
@@ -111,14 +111,14 @@ fn a_length_of_time_shows_its_two_largest_units() {
 
 #[test]
 fn a_callout_is_taken_by_its_box() {
-    let pieces = sketch(DrawingTool::NalgoCallout, &[A, B]);
+    let pieces = sketch(DrawingTool::Callout, &[A, B]);
     assert_eq!(labels(&pieces), ["Breakout"]);
     assert!(hit(&pieces, Point::new(220.0, 104.0), 0.0, 11.0));
 }
 
 #[test]
 fn a_gann_fan_runs_its_middle_line_through_the_second_point() {
-    let pieces = sketch(DrawingTool::NalgoGannFan, &[A, B]);
+    let pieces = sketch(DrawingTool::GannFan, &[A, B]);
     assert_eq!(labels(&pieces).len(), 9);
     let rays: Vec<(Point, Point)> = pieces
         .iter()
@@ -133,12 +133,12 @@ fn a_gann_fan_runs_its_middle_line_through_the_second_point() {
     assert!(((to.y - A.y) / (to.x - A.x) + 1.0).abs() < 1e-9);
     // The tint never takes a press meant for the bars under it
     assert!(!hit(&pieces, Point::new(300.0, 160.0), 2.0, 11.0));
-    assert_eq!(sketch(DrawingTool::NalgoGannFan, &[A, A]).len(), 1);
+    assert_eq!(sketch(DrawingTool::GannFan, &[A, A]).len(), 1);
 }
 
 #[test]
 fn a_gann_box_has_seven_levels_each_way() {
-    let pieces = sketch(DrawingTool::NalgoGannBox, &[A, B]);
+    let pieces = sketch(DrawingTool::GannBox, &[A, B]);
     let lines = pieces.iter().filter(|p| matches!(p, Prim::Level(..)));
     assert_eq!(lines.count(), 14);
     assert_eq!(labels(&pieces)[2..4], ["0.25", "0.25"]);
@@ -148,11 +148,11 @@ fn a_gann_box_has_seven_levels_each_way() {
 fn elliott_waves_name_their_turns_outside_them() {
     let points = [A, B, Point::new(230.0, 150.0), Point::new(300.0, 40.0)];
     for (tool, names) in [
-        (DrawingTool::NalgoElliottCorrection, ["0", "A", "B", "C"]),
-        (DrawingTool::NalgoElliottDoubleCombo, ["0", "W", "X", "Y"]),
-        (DrawingTool::NalgoElliottImpulse, ["0", "1", "2", "3"]),
-        (DrawingTool::NalgoElliottTriangle, ["0", "A", "B", "C"]),
-        (DrawingTool::NalgoElliottTripleCombo, ["0", "W", "X", "Y"]),
+        (DrawingTool::ElliottCorrection, ["0", "A", "B", "C"]),
+        (DrawingTool::ElliottDoubleCombo, ["0", "W", "X", "Y"]),
+        (DrawingTool::ElliottImpulse, ["0", "1", "2", "3"]),
+        (DrawingTool::ElliottTriangle, ["0", "A", "B", "C"]),
+        (DrawingTool::ElliottTripleCombo, ["0", "W", "X", "Y"]),
     ] {
         let pieces = sketch(tool, &points);
         assert_eq!(labels(&pieces), names, "{tool:?}");

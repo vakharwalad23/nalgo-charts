@@ -401,7 +401,7 @@ fn inputs_are_capped_and_short_rows_dropped() {
 #[test]
 fn a_tool_picked_by_name_places_a_drawing_and_unknown_names_stop_drawing() {
     let mut host = host_with_bars(300);
-    let name = b"nalgoLongPosition";
+    let name = b"longPosition";
     host.text_input(name.len()).copy_from_slice(name);
     assert!(host.set_tool(name.len()));
     for (x, y) in [(300.0, 200.0), (450.0, 150.0)] {
@@ -423,7 +423,7 @@ fn a_tool_picked_by_name_places_a_drawing_and_unknown_names_stop_drawing() {
 #[test]
 fn the_brush_picked_by_name_draws_a_stroke() {
     let mut host = host_with_bars(300);
-    let name = b"nalgoBrush";
+    let name = b"brush";
     host.text_input(name.len()).copy_from_slice(name);
     assert!(host.set_tool(name.len()));
     host.pointer(0, 1, 0, Spot::untimed(200.0, 200.0));

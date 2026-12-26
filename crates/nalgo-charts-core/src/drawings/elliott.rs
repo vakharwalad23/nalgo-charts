@@ -9,11 +9,11 @@ const NAME_PX: (f64, f64) = (6.0, 16.0);
 
 const fn names(tool: DrawingTool) -> &'static [&'static str] {
     match tool {
-        DrawingTool::NalgoElliottImpulse => &["0", "1", "2", "3", "4", "5"],
-        DrawingTool::NalgoElliottCorrection => &["0", "A", "B", "C"],
-        DrawingTool::NalgoElliottTriangle => &["0", "A", "B", "C", "D", "E"],
-        DrawingTool::NalgoElliottDoubleCombo => &["0", "W", "X", "Y"],
-        DrawingTool::NalgoElliottTripleCombo => &["0", "W", "X", "Y", "X", "Z"],
+        DrawingTool::ElliottImpulse => &["0", "1", "2", "3", "4", "5"],
+        DrawingTool::ElliottCorrection => &["0", "A", "B", "C"],
+        DrawingTool::ElliottTriangle => &["0", "A", "B", "C", "D", "E"],
+        DrawingTool::ElliottDoubleCombo => &["0", "W", "X", "Y"],
+        DrawingTool::ElliottTripleCombo => &["0", "W", "X", "Y", "X", "Z"],
         _ => &[],
     }
 }

@@ -115,7 +115,7 @@ mod tests {
     fn a_change_to_drawings_tells_the_host_to_save() {
         let h = nalgo_chart_new();
         let host = unsafe { &mut *h };
-        let saved = r#"[{"id":"a","tool":"nalgoArrowUp","points":[{"timestamp":1,"value":2}]}]"#;
+        let saved = r#"[{"id":"a","tool":"arrowUp","points":[{"timestamp":1,"value":2}]}]"#;
         let write = |doc: &str| {
             let host = unsafe { &mut *h };
             host.text_input(doc.len()).copy_from_slice(doc.as_bytes());

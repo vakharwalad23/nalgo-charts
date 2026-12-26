@@ -101,9 +101,9 @@ fn a_label_follows_the_part_of_the_line_on_screen() {
 #[test]
 fn shapes_are_labelled_at_their_top_left() {
     let tools = [
-        DrawingTool::NalgoRect,
-        DrawingTool::NalgoEllipse,
-        DrawingTool::NalgoTriangle,
+        DrawingTool::Rect,
+        DrawingTool::Ellipse,
+        DrawingTool::Triangle,
     ];
     for tool in tools {
         let at = label(tool, "Supply", &[(500.0, 300.0), (200.0, 100.0)]);

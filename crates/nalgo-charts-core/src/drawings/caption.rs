@@ -38,7 +38,7 @@ fn place(s: &Sketch<'_>) -> Option<(Point, Align)> {
             let end = if b.x >= a.x { plot.right() } else { plot.x };
             above(a, Point::new(end, a.y), plot)
         }
-        DrawingTool::Segment | DrawingTool::NalgoArrow => above(a, b, plot),
+        DrawingTool::Segment | DrawingTool::Arrow => above(a, b, plot),
         DrawingTool::RayLine => between(a, b, plot, true),
         DrawingTool::StraightLine
         | DrawingTool::ParallelStraightLine

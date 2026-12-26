@@ -173,19 +173,19 @@ pub fn prims(s: &Sketch<'_>) -> Vec<Prim> {
                 Point::new(a.x, plot.bottom()),
             ));
         }
-        DrawingTool::NalgoText => {
+        DrawingTool::Text => {
             out.push(Prim::Note(s.text.unwrap_or("").to_owned(), a, Align::Left));
         }
-        DrawingTool::NalgoBrush => out.push(Prim::Path(s.pixels.to_vec())),
-        DrawingTool::NalgoAnchoredVwap => out.push(Prim::Path(s.trail.to_vec())),
-        DrawingTool::NalgoArrowUp => super::shapes::mark(&mut out, a, true),
-        DrawingTool::NalgoArrowDown => super::shapes::mark(&mut out, a, false),
-        DrawingTool::NalgoPath => super::shapes::path(&mut out, s.pixels),
-        DrawingTool::NalgoElliottImpulse
-        | DrawingTool::NalgoElliottCorrection
-        | DrawingTool::NalgoElliottTriangle
-        | DrawingTool::NalgoElliottDoubleCombo
-        | DrawingTool::NalgoElliottTripleCombo => {
+        DrawingTool::Brush => out.push(Prim::Path(s.pixels.to_vec())),
+        DrawingTool::AnchoredVwap => out.push(Prim::Path(s.trail.to_vec())),
+        DrawingTool::ArrowUp => super::shapes::mark(&mut out, a, true),
+        DrawingTool::ArrowDown => super::shapes::mark(&mut out, a, false),
+        DrawingTool::Path => super::shapes::path(&mut out, s.pixels),
+        DrawingTool::ElliottImpulse
+        | DrawingTool::ElliottCorrection
+        | DrawingTool::ElliottTriangle
+        | DrawingTool::ElliottDoubleCombo
+        | DrawingTool::ElliottTripleCombo => {
             super::elliott::wave(&mut out, s.tool, s.pixels);
         }
         _ => {
@@ -245,43 +245,43 @@ fn two_or_three(out: &mut Vec<Prim>, s: &Sketch<'_>, a: Point, b: Point, c: Opti
             levels(out, rows, left, plot.right());
             out.push(Prim::Line(a, b));
         }
-        DrawingTool::NalgoRect | DrawingTool::NalgoMeasure => {
+        DrawingTool::Rect | DrawingTool::Measure => {
             super::shapes::rect(out, a, b);
-            if s.tool == DrawingTool::NalgoMeasure {
+            if s.tool == DrawingTool::Measure {
                 let label = measure_label(s.value(0), s.value(1), s.bars, decimals);
                 super::shapes::pill_over(out, label, a, b, super::shapes::way(s));
             }
         }
-        DrawingTool::NalgoEllipse => super::shapes::ellipse(out, a, b),
-        DrawingTool::NalgoTriangle => super::shapes::triangle(out, a, b, c),
-        DrawingTool::NalgoPriceRange => super::shapes::price_range(out, s, a, b),
-        DrawingTool::NalgoDateRange => super::shapes::date_range(out, s, a, b),
-        DrawingTool::NalgoCallout => {
+        DrawingTool::Ellipse => super::shapes::ellipse(out, a, b),
+        DrawingTool::Triangle => super::shapes::triangle(out, a, b, c),
+        DrawingTool::PriceRange => super::shapes::price_range(out, s, a, b),
+        DrawingTool::DateRange => super::shapes::date_range(out, s, a, b),
+        DrawingTool::Callout => {
             out.push(Prim::Line(a, b));
             out.push(Prim::Pill(s.text.unwrap_or("").to_owned(), b, Ink::Own));
         }
-        DrawingTool::NalgoGannFan => super::gann::fan(out, a, b, plot),
-        DrawingTool::NalgoGannBox => super::gann::square(out, a, b),
-        DrawingTool::NalgoLongPosition | DrawingTool::NalgoShortPosition => {
-            let long = s.tool == DrawingTool::NalgoLongPosition;
+        DrawingTool::GannFan => super::gann::fan(out, a, b, plot),
+        DrawingTool::GannBox => super::gann::square(out, a, b),
+        DrawingTool::LongPosition | DrawingTool::ShortPosition => {
+            let long = s.tool == DrawingTool::LongPosition;
             super::tools::position(out, long, (a, b, c), s.values, decimals);
         }
-        DrawingTool::NalgoArrow => super::tools::arrow(out, a, b),
+        DrawingTool::Arrow => super::tools::arrow(out, a, b),
         DrawingTool::FibonacciExtension => super::tools::fib_extension(out, (a, b, c), s),
         DrawingTool::AndrewsPitchfork => super::tools::pitchfork(out, (a, b, c), plot),
         DrawingTool::HorizontalStraightLine
         | DrawingTool::VerticalStraightLine
-        | DrawingTool::NalgoText
-        | DrawingTool::NalgoBrush
-        | DrawingTool::NalgoPath
-        | DrawingTool::NalgoArrowUp
-        | DrawingTool::NalgoArrowDown
-        | DrawingTool::NalgoAnchoredVwap
-        | DrawingTool::NalgoElliottImpulse
-        | DrawingTool::NalgoElliottCorrection
-        | DrawingTool::NalgoElliottTriangle
-        | DrawingTool::NalgoElliottDoubleCombo
-        | DrawingTool::NalgoElliottTripleCombo => {}
+        | DrawingTool::Text
+        | DrawingTool::Brush
+        | DrawingTool::Path
+        | DrawingTool::ArrowUp
+        | DrawingTool::ArrowDown
+        | DrawingTool::AnchoredVwap
+        | DrawingTool::ElliottImpulse
+        | DrawingTool::ElliottCorrection
+        | DrawingTool::ElliottTriangle
+        | DrawingTool::ElliottDoubleCombo
+        | DrawingTool::ElliottTripleCombo => {}
     }
 }
 

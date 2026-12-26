@@ -24,55 +24,55 @@ pub enum DrawingTool {
     /// Fibonacci retracement between two prices.
     FibonacciLine,
     /// Rectangle between two corners.
-    NalgoRect,
+    Rect,
     /// Text note at a point.
-    NalgoText,
+    Text,
     /// Price and bar distance between two points.
-    NalgoMeasure,
+    Measure,
     /// Long position: entry, target above and stop below, with reward to risk.
-    NalgoLongPosition,
+    LongPosition,
     /// Short position: entry, target below and stop above, with reward to risk.
-    NalgoShortPosition,
+    ShortPosition,
     /// Line with an arrow head at the second point.
-    NalgoArrow,
+    Arrow,
     /// Trend-based Fibonacci extension from three points.
     FibonacciExtension,
     /// Andrews' pitchfork from a pivot and two swing points.
     AndrewsPitchfork,
     /// Free-hand path drawn with one drag.
-    NalgoBrush,
+    Brush,
     /// Ellipse in the box of its corners.
-    NalgoEllipse,
+    Ellipse,
     /// Triangle through three points.
-    NalgoTriangle,
+    Triangle,
     /// Line through each point pressed, with an arrow head at its end.
-    NalgoPath,
+    Path,
     /// Up marker under its point.
-    NalgoArrowUp,
+    ArrowUp,
     /// Down marker over its point.
-    NalgoArrowDown,
+    ArrowDown,
     /// Price change between two points.
-    NalgoPriceRange,
+    PriceRange,
     /// Bars and time between two points.
-    NalgoDateRange,
+    DateRange,
     /// Text in a box with a line to its first point.
-    NalgoCallout,
+    Callout,
     /// Volume weighted average price from its bar on.
-    NalgoAnchoredVwap,
+    AnchoredVwap,
     /// Gann fan of nine lines from the first point.
-    NalgoGannFan,
+    GannFan,
     /// Gann box of price and time levels between two corners.
-    NalgoGannBox,
+    GannBox,
     /// Elliott impulse wave, 0 to 5.
-    NalgoElliottImpulse,
+    ElliottImpulse,
     /// Elliott correction wave, 0 and A to C.
-    NalgoElliottCorrection,
+    ElliottCorrection,
     /// Elliott triangle wave, 0 and A to E.
-    NalgoElliottTriangle,
+    ElliottTriangle,
     /// Elliott double combo wave, 0 and W to Y.
-    NalgoElliottDoubleCombo,
+    ElliottDoubleCombo,
     /// Elliott triple combo wave, 0 and W to Z.
-    NalgoElliottTripleCombo,
+    ElliottTripleCombo,
 }
 
 impl DrawingTool {
@@ -87,34 +87,34 @@ impl DrawingTool {
         Self::ParallelStraightLine,
         Self::PriceChannelLine,
         Self::FibonacciLine,
-        Self::NalgoRect,
-        Self::NalgoText,
-        Self::NalgoMeasure,
-        Self::NalgoLongPosition,
-        Self::NalgoShortPosition,
-        Self::NalgoArrow,
+        Self::Rect,
+        Self::Text,
+        Self::Measure,
+        Self::LongPosition,
+        Self::ShortPosition,
+        Self::Arrow,
         Self::FibonacciExtension,
         Self::AndrewsPitchfork,
-        Self::NalgoBrush,
-        Self::NalgoEllipse,
-        Self::NalgoTriangle,
-        Self::NalgoPath,
-        Self::NalgoArrowUp,
-        Self::NalgoArrowDown,
-        Self::NalgoPriceRange,
-        Self::NalgoDateRange,
-        Self::NalgoCallout,
-        Self::NalgoAnchoredVwap,
-        Self::NalgoGannFan,
-        Self::NalgoGannBox,
-        Self::NalgoElliottImpulse,
-        Self::NalgoElliottCorrection,
-        Self::NalgoElliottTriangle,
-        Self::NalgoElliottDoubleCombo,
-        Self::NalgoElliottTripleCombo,
+        Self::Brush,
+        Self::Ellipse,
+        Self::Triangle,
+        Self::Path,
+        Self::ArrowUp,
+        Self::ArrowDown,
+        Self::PriceRange,
+        Self::DateRange,
+        Self::Callout,
+        Self::AnchoredVwap,
+        Self::GannFan,
+        Self::GannBox,
+        Self::ElliottImpulse,
+        Self::ElliottCorrection,
+        Self::ElliottTriangle,
+        Self::ElliottDoubleCombo,
+        Self::ElliottTripleCombo,
     ];
 
-    /// The tool stored under `name` (`segment`, `nalgoLongPosition`), or `None` when unknown.
+    /// The tool stored under `name` (`segment`, `longPosition`), or `None` when unknown.
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|tool| tool.name() == name)
     }
@@ -131,39 +131,39 @@ impl DrawingTool {
             Self::ParallelStraightLine => "parallelStraightLine",
             Self::PriceChannelLine => "priceChannelLine",
             Self::FibonacciLine => "fibonacciLine",
-            Self::NalgoRect => "nalgoRect",
-            Self::NalgoText => "nalgoText",
-            Self::NalgoMeasure => "nalgoMeasure",
-            Self::NalgoLongPosition => "nalgoLongPosition",
-            Self::NalgoShortPosition => "nalgoShortPosition",
-            Self::NalgoArrow => "nalgoArrow",
+            Self::Rect => "rect",
+            Self::Text => "text",
+            Self::Measure => "measure",
+            Self::LongPosition => "longPosition",
+            Self::ShortPosition => "shortPosition",
+            Self::Arrow => "arrow",
             Self::FibonacciExtension => "fibonacciExtension",
             Self::AndrewsPitchfork => "andrewsPitchfork",
-            Self::NalgoBrush => "nalgoBrush",
-            Self::NalgoEllipse => "nalgoEllipse",
-            Self::NalgoTriangle => "nalgoTriangle",
-            Self::NalgoPath => "nalgoPath",
-            Self::NalgoArrowUp => "nalgoArrowUp",
-            Self::NalgoArrowDown => "nalgoArrowDown",
-            Self::NalgoPriceRange => "nalgoPriceRange",
-            Self::NalgoDateRange => "nalgoDateRange",
-            Self::NalgoCallout => "nalgoCallout",
-            Self::NalgoAnchoredVwap => "nalgoAnchoredVwap",
-            Self::NalgoGannFan => "nalgoGannFan",
-            Self::NalgoGannBox => "nalgoGannBox",
-            Self::NalgoElliottImpulse => "nalgoElliottImpulse",
-            Self::NalgoElliottCorrection => "nalgoElliottCorrection",
-            Self::NalgoElliottTriangle => "nalgoElliottTriangle",
-            Self::NalgoElliottDoubleCombo => "nalgoElliottDoubleCombo",
-            Self::NalgoElliottTripleCombo => "nalgoElliottTripleCombo",
+            Self::Brush => "brush",
+            Self::Ellipse => "ellipse",
+            Self::Triangle => "triangle",
+            Self::Path => "path",
+            Self::ArrowUp => "arrowUp",
+            Self::ArrowDown => "arrowDown",
+            Self::PriceRange => "priceRange",
+            Self::DateRange => "dateRange",
+            Self::Callout => "callout",
+            Self::AnchoredVwap => "anchoredVwap",
+            Self::GannFan => "gannFan",
+            Self::GannBox => "gannBox",
+            Self::ElliottImpulse => "elliottImpulse",
+            Self::ElliottCorrection => "elliottCorrection",
+            Self::ElliottTriangle => "elliottTriangle",
+            Self::ElliottDoubleCombo => "elliottDoubleCombo",
+            Self::ElliottTripleCombo => "elliottTripleCombo",
         }
     }
 
     /// Fewest and most points a stored drawing of the tool has; only the brush and the path vary.
     pub const fn point_range(self) -> (usize, usize) {
         match self {
-            Self::NalgoBrush => (2, MAX_BRUSH_POINTS),
-            Self::NalgoPath => (2, MAX_PATH_POINTS),
+            Self::Brush => (2, MAX_BRUSH_POINTS),
+            Self::Path => (2, MAX_PATH_POINTS),
             _ => (self.points(), self.points()),
         }
     }
@@ -173,43 +173,41 @@ impl DrawingTool {
         match self {
             Self::HorizontalStraightLine
             | Self::VerticalStraightLine
-            | Self::NalgoText
-            | Self::NalgoArrowUp
-            | Self::NalgoArrowDown
-            | Self::NalgoAnchoredVwap => 1,
+            | Self::Text
+            | Self::ArrowUp
+            | Self::ArrowDown
+            | Self::AnchoredVwap => 1,
             Self::ParallelStraightLine
             | Self::PriceChannelLine
-            | Self::NalgoLongPosition
-            | Self::NalgoShortPosition
+            | Self::LongPosition
+            | Self::ShortPosition
             | Self::FibonacciExtension
             | Self::AndrewsPitchfork
-            | Self::NalgoTriangle => 3,
+            | Self::Triangle => 3,
             Self::Segment
             | Self::RayLine
             | Self::StraightLine
             | Self::HorizontalRayLine
             | Self::FibonacciLine
-            | Self::NalgoRect
-            | Self::NalgoMeasure
-            | Self::NalgoArrow
-            | Self::NalgoBrush
-            | Self::NalgoEllipse
-            | Self::NalgoPath
-            | Self::NalgoPriceRange
-            | Self::NalgoDateRange
-            | Self::NalgoCallout
-            | Self::NalgoGannFan
-            | Self::NalgoGannBox => 2,
-            Self::NalgoElliottCorrection | Self::NalgoElliottDoubleCombo => 4,
-            Self::NalgoElliottImpulse
-            | Self::NalgoElliottTriangle
-            | Self::NalgoElliottTripleCombo => 6,
+            | Self::Rect
+            | Self::Measure
+            | Self::Arrow
+            | Self::Brush
+            | Self::Ellipse
+            | Self::Path
+            | Self::PriceRange
+            | Self::DateRange
+            | Self::Callout
+            | Self::GannFan
+            | Self::GannBox => 2,
+            Self::ElliottCorrection | Self::ElliottDoubleCombo => 4,
+            Self::ElliottImpulse | Self::ElliottTriangle | Self::ElliottTripleCombo => 6,
         }
     }
 
     /// Whether the tool is text of the user's, so it cannot be without one.
     pub const fn has_text(self) -> bool {
-        matches!(self, Self::NalgoText | Self::NalgoCallout)
+        matches!(self, Self::Text | Self::Callout)
     }
 
     /// Whether the user may put a label on it: lines and shapes that write no text of their own,
@@ -226,10 +224,10 @@ impl DrawingTool {
                 | Self::ParallelStraightLine
                 | Self::PriceChannelLine
                 | Self::FibonacciLine
-                | Self::NalgoRect
-                | Self::NalgoArrow
-                | Self::NalgoEllipse
-                | Self::NalgoTriangle
+                | Self::Rect
+                | Self::Arrow
+                | Self::Ellipse
+                | Self::Triangle
         )
     }
 
@@ -237,8 +235,8 @@ impl DrawingTool {
     /// many as it is given until it is finished.
     pub const fn place_points(self) -> usize {
         match self {
-            Self::NalgoLongPosition | Self::NalgoShortPosition => 2,
-            Self::NalgoPath => MAX_PATH_POINTS,
+            Self::LongPosition | Self::ShortPosition => 2,
+            Self::Path => MAX_PATH_POINTS,
             _ => self.points(),
         }
     }
@@ -248,8 +246,8 @@ impl DrawingTool {
     /// tool names.
     pub fn complete(self, mut points: Vec<DrawingPoint>) -> Vec<DrawingPoint> {
         let long = match self {
-            Self::NalgoLongPosition => true,
-            Self::NalgoShortPosition => false,
+            Self::LongPosition => true,
+            Self::ShortPosition => false,
             _ => return points,
         };
         if let [entry, corner] = points.as_slice() {
