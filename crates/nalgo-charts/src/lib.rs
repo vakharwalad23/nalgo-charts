@@ -69,4 +69,5 @@ pub fn with_plugins(chart: Chart) -> Chart {
 /// The examples of the guides, so they keep compiling.
 #[cfg(doctest)]
 #[doc = include_str!("../../../docs/plugins.md")]
+#[cfg_attr(feature = "import", doc = include_str!("../../../docs/importer.md"))]
 pub struct Guides;

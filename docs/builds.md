@@ -18,9 +18,9 @@ name too.
 
 | Module | Holds | gzip -9 | raw |
 |---|---|---|---|
-| `nalgo_chart_core.wasm` | the core alone | 126,552 | 314,181 |
-| `nalgo_chart.wasm` | the core and every plugin | 262,483 | 663,958 |
-| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 224,369 | 640,410 |
+| `nalgo_chart_core.wasm` | the core alone | 125,758 | 314,181 |
+| `nalgo_chart.wasm` | the core and every plugin | 261,239 | 663,971 |
+| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,291 | 519,702 |
 
 Name the plugins to build another set as `nalgo_chart.wasm`:
 
@@ -32,6 +32,13 @@ The exports of a plugin that is left out are absent, so a page tests for one wit
 `'nalgo_chart_set_alert' in exports`. The indicator language is needed only with `indicators`.
 
 A test holds the core to 135,000 bytes gzip.
+
+## The strategy feature
+
+The parser and checker of `nalgo-charts-lang` can also read texts that start with `strategy` and hold
+orders. The code that runs such a text is not part of this project, so the `strategy` feature is off by
+default and no web module has it. A test looks for its words in `nalgo_indicators.wasm`. Without the
+feature, `strategy` on the first line is an error like any other word.
 
 ## Native libraries
 
