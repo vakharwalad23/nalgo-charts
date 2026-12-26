@@ -17,3 +17,7 @@ test-results/
 packages/flutter/pubspec.lock
 packages/flutter/test/failures/
 .flutter-plugins-dependencies
+packages/flutter/wasm/
+packages/flutter/lib/src/built_ins.dart
+packages/flutter/LICENSE
+packages/flutter/NOTICE

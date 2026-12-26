@@ -91,13 +91,13 @@ mixin _FfiSurface implements ChartEngine {
   bool removeAlert(String id) => _removeAlert(_h, _text(id)) == 1;
 
   @override
-  List<ChartEngineEvent> takeEvents() {
-    final events = <ChartEngineEvent>[];
+  List<ChartEvent> takeEvents() {
+    final events = <ChartEvent>[];
     for (var kind = _nextEvent(_h); kind != 0; kind = _nextEvent(_h)) {
       final len = _eventTextLen(_h);
       final at = _eventText(_h);
       final text = len == 0 || at == nullptr ? '' : utf8.decode(at.asTypedList(len));
-      final event = ChartEngineEvent.decode(kind, text);
+      final event = ChartEvent.decode(kind, text);
       if (event != null) {
         events.add(event);
       }

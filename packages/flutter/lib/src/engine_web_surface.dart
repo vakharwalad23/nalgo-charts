@@ -51,7 +51,7 @@ extension type _SurfaceExports(JSObject _) implements JSObject {
 
 // Alerts, indicators, sessions, bands, terms, trade lines, toggles, drawings and the event queue
 mixin _WasmSurface implements ChartEngine {
-  _Module get _module;
+  _Page get _page;
 
   _Exports get _x;
 
@@ -74,10 +74,10 @@ mixin _WasmSurface implements ChartEngine {
   bool removeAlert(String id) => _s.removeAlert(_h, _text(id)) == 1;
 
   @override
-  List<ChartEngineEvent> takeEvents() {
-    final events = <ChartEngineEvent>[];
+  List<ChartEvent> takeEvents() {
+    final events = <ChartEvent>[];
     for (var kind = _s.nextEvent(_h); kind != 0; kind = _s.nextEvent(_h)) {
-      final event = ChartEngineEvent.decode(kind, _read(_s.eventText(_h), _s.eventTextLen(_h)));
+      final event = ChartEvent.decode(kind, _read(_s.eventText(_h), _s.eventTextLen(_h)));
       if (event != null) {
         events.add(event);
       }
@@ -87,7 +87,7 @@ mixin _WasmSurface implements ChartEngine {
 
   @override
   Future<void>? prepareIndicators() =>
-      _module.indicatorsReady ? null : _module.loadIndicators().toDart;
+      _page.module.indicatorsReady ? null : _page.module.loadIndicators().toDart;
 
   @override
   ChartIndicatorError? setIndicator(

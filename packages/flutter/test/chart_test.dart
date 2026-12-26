@@ -8,6 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nalgo_charts/nalgo_charts.dart';
+import 'package:nalgo_charts/src/keys.dart';
+
+import 'fake_engine.dart';
 
 int _f(double v) => (Float32List(1)..[0] = v).buffer.asUint32List()[0];
 
@@ -97,340 +100,6 @@ final class _FrameWriter {
   }
 }
 
-final class _FakeEngine implements ChartEngine {
-  ChartFrame next = ChartFrame.empty();
-  int renders = 0;
-  int ticks = 0;
-  bool disposed = false;
-  Size size = Size.zero;
-  int nextFlags = 1;
-
-  @override
-  bool configure(String timeframe, int periodMs) => timeframe.isNotEmpty;
-  @override
-  void theme(List<int> colors) {}
-  @override
-  void resize(double width, double height) => size = Size(width, height);
-  @override
-  void load(Float64List bars, {required bool lastForming}) {}
-  @override
-  bool catchUp(Float64List bars, {required bool lastForming}) => true;
-  @override
-  int prepend(Float64List bars) => bars.length ~/ barFields;
-  @override
-  (double, double)? screenPrices() => (99, 101);
-  int tickFlags = 1;
-  @override
-  ChartFlags tick(int atMs, double price, double volume) {
-    ticks++;
-    return ChartFlags(tickFlags);
-  }
-
-  final List<String> patternCalls = [];
-  @override
-  void showPatterns(int scaleBits, int minQuality) =>
-      patternCalls.add('show $scaleBits $minQuality');
-  @override
-  bool focusPattern(int id) {
-    patternCalls.add('focus $id');
-    return id == 5;
-  }
-
-  @override
-  bool clearPattern() => true;
-  @override
-  bool copyPattern() => true;
-
-  final Map<String, String> compares = {};
-  @override
-  bool setCompare(String id, String label, int color, Float64List bars) {
-    compares[id] = label;
-    return bars.isNotEmpty;
-  }
-
-  @override
-  bool removeCompare(String id) => compares.remove(id) != null;
-  int compareTicks = 0;
-  @override
-  bool compareTick(String id, int atMs, double price) {
-    compareTicks++;
-    return compares.containsKey(id);
-  }
-
-  final List<String> pointers = [];
-  int resets = 0;
-  @override
-  ChartFlags pointer(
-    ChartPointerKind kind,
-    int id,
-    ChartDevice device,
-    double x,
-    double y, {
-    double atMs = double.nan,
-  }) {
-    pointers.add('${kind.name} ${device.name}');
-    times.add(atMs);
-    return ChartFlags(nextFlags);
-  }
-
-  @override
-  ChartFlags wheel(double dx, double dy, double x, double y, {double atMs = double.nan}) {
-    wheels.add(Offset(dx, dy));
-    return ChartFlags(nextFlags);
-  }
-
-  @override
-  ChartFlags pinch(double factor, double x, double y) {
-    pinches.add(factor);
-    return ChartFlags(nextFlags);
-  }
-
-  /// Event times of the pointers, wheel deltas and pinch factors, in order.
-  final List<double> times = [];
-  final List<Offset> wheels = [];
-  final List<double> pinches = [];
-
-  /// What the engine answers about the pointer.
-  ChartCursor nextCursor = ChartCursor.cross;
-  bool held = false;
-
-  @override
-  ChartCursor cursor() => nextCursor;
-  @override
-  bool holding() => held;
-  @override
-  ChartFlags key(String code, int mods, {bool repeat = false}) => ChartFlags(nextFlags);
-  @override
-  void resetView() => resets++;
-  ChartScaleMode mode = ChartScaleMode.linear;
-  @override
-  void scaleMode(ChartScaleMode mode) => this.mode = mode;
-  ChartType type = ChartType.candles;
-  @override
-  void chartType(ChartType type) => this.type = type;
-  String? lookJson;
-  @override
-  bool look(String lookJson) {
-    this.lookJson = lookJson;
-    return lookJson.startsWith('{');
-  }
-
-  (double?, double?, double?) quoted = (null, null, null);
-  @override
-  bool quote({double? bid, double? ask, double? previousClose}) {
-    quoted = (bid, ask, previousClose);
-    return true;
-  }
-
-  @override
-  double? brickSize() => type == ChartType.renko ? 2.5 : null;
-  String? edit;
-  @override
-  ChartFlags editDrawings(String changeJson) {
-    edit = changeJson;
-    return const ChartFlags(5);
-  }
-
-  ChartMagnet snap = ChartMagnet.off;
-  @override
-  void magnet(ChartMagnet magnet) => snap = magnet;
-  final Map<String, String> alerts = {};
-  List<ChartEngineEvent> queued = [];
-  final List<String> calls = [];
-  @override
-  bool setAlert(String id, String label, String price, {bool triggered = false}) {
-    alerts[id] = price;
-    return true;
-  }
-
-  @override
-  bool removeAlert(String id) => alerts.remove(id) != null;
-  @override
-  List<ChartEngineEvent> takeEvents() {
-    final out = queued;
-    queued = [];
-    return out;
-  }
-
-  @override
-  Future<void>? prepareIndicators() => null;
-
-  @override
-  ChartIndicatorError? setIndicator(
-    String id,
-    String source, {
-    Map<String, Object?> inputs = const {},
-  }) {
-    calls.add('indicator $id');
-    return source.isEmpty ? const ChartIndicatorError('invalid', ['empty']) : null;
-  }
-
-  @override
-  bool removeIndicator(String id) => calls.remove('indicator $id');
-  @override
-  bool indicatorVisible(String id, bool visible) => calls.contains('indicator $id');
-  String? lastColors;
-  @override
-  bool indicatorColors(String id, List<String?> colors) {
-    lastColors = encodeIndicatorColors(id, colors);
-    return calls.contains('indicator $id');
-  }
-
-  @override
-  void setSessions(List<(int, int)> sessions) => calls.add('sessions ${sessions.length}');
-  @override
-  void sessionOpen(int? openMs) => calls.add('open $openMs');
-  @override
-  bool setBands(List<ChartBand> bands) {
-    calls.add('bands ${bands.length}');
-    return true;
-  }
-
-  @override
-  bool setTerms(String tickSize, {String? upperLimit, String? lowerLimit}) {
-    calls.add('terms $tickSize $upperLimit $lowerLimit');
-    return true;
-  }
-
-  @override
-  bool setLines(String linesJson) {
-    calls.add('lines');
-    return true;
-  }
-
-  @override
-  void followExits(bool on) => calls.add('follow $on');
-  @override
-  void clickTrade(ChartSide? side) => calls.add('click ${side?.name}');
-  @override
-  void showVolume(bool on) => calls.add('volume $on');
-  @override
-  void showBands(bool on) => calls.add('bands $on');
-  String stored = '[]';
-  @override
-  int setDrawings(String drawingsJson) {
-    stored = drawingsJson;
-    return 1;
-  }
-
-  @override
-  int setTradeMarks(String marksJson) {
-    calls.add('marks $marksJson');
-    return 1;
-  }
-
-  @override
-  String drawings() => stored;
-
-  int undos = 0;
-  @override
-  bool undo() => ++undos > 0;
-  @override
-  bool redo() => false;
-  @override
-  bool copyDrawing() => true;
-  @override
-  bool pasteDrawing() => true;
-  int shown = 0;
-  bool picking = false;
-  @override
-  bool startReplay(int atMs) {
-    shown = 10;
-    return true;
-  }
-
-  @override
-  bool replayStep() => ++shown > 0;
-  @override
-  bool replayBack() => --shown > 0;
-  @override
-  bool stopReplay() {
-    final was = shown > 0;
-    shown = 0;
-    return was;
-  }
-
-  @override
-  void replayPick(bool on) => picking = on;
-  @override
-  int replayShown() => shown;
-  int profileRows = 0;
-  @override
-  void volumeProfile(int rows) => profileRows = rows;
-  String? tool;
-  @override
-  bool setTool(String? name) {
-    tool = name;
-    return name != null && name != 'spline';
-  }
-
-  final Map<String, double> shares = {};
-  @override
-  double? paneShare(String id) => shares[id];
-  @override
-  void setPaneShare(String id, double? share) =>
-      share == null ? shares.remove(id) : shares[id] = share;
-  double smoothing = -1;
-  // Frames the fake still glides after a tick, and the frame times it was stepped at
-  int glideFrames = 0;
-  final List<double> steps = [];
-
-  @override
-  void setSmoothing(double ms) => smoothing = ms;
-
-  int glideBits = 0;
-  @override
-  ChartMotion advance(double nowMs) {
-    steps.add(nowMs);
-    if (glideFrames == 0) {
-      return const ChartMotion(0);
-    }
-    glideFrames--;
-    return ChartMotion((glideFrames > 0 ? 3 : 1) | glideBits);
-  }
-
-  final List<int?> clock = [];
-  @override
-  bool setNow(int? nowMs) {
-    clock.add(nowMs);
-    return clock.length.isOdd;
-  }
-
-  @override
-  ChartFrame render() {
-    renders++;
-    return next;
-  }
-
-  // Layers to hand out in order; without them the whole frame is the base
-  final List<ChartLayers> layerQueue = [];
-
-  // Scenes to hand out in order; without them the engine has none and frames are layered
-  final List<ChartScenes> sceneQueue = [];
-
-  @override
-  ChartScenes renderScenes(double scale) =>
-      sceneQueue.isNotEmpty ? sceneQueue.removeAt(0) : ChartScenes.unavailable();
-
-  @override
-  ChartLayers renderLayers() {
-    renders++;
-    if (layerQueue.isNotEmpty) {
-      return layerQueue.removeAt(0);
-    }
-    return ChartLayers(
-      fresh: true,
-      base: next,
-      baseSplit: next.words.length,
-      live: ChartFrame.empty(),
-      liveSplit: 0,
-    );
-  }
-
-  @override
-  void dispose() => disposed = true;
-}
-
 ChartFrame _sample({bool mesh = false}) {
   final w = _FrameWriter(mesh: mesh)
     ..rect(0, 0, 400, 300, 0x121519ff)
@@ -444,6 +113,13 @@ ChartFrame _sample({bool mesh = false}) {
     ..flush();
   w.words.addAll([5, _f(0), _f(0), _f(200), _f(200), 6, 99]);
   return w.build();
+}
+
+/// The events of one kind a chart sends from now on.
+List<T> heard<T extends ChartEvent>(ChartController controller) {
+  final out = <T>[];
+  controller.events.where((e) => e is T).cast<T>().listen(out.add);
+  return out;
 }
 
 Widget _framed(ChartController controller) => Directionality(
@@ -470,7 +146,7 @@ void main() {
   });
 
   testWidgets('ticks in one frame render once and the view sizes the engine', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     await tester.pumpWidget(
       Directionality(
@@ -509,7 +185,7 @@ void main() {
           controller: page,
           child: Column(
             children: [
-              SizedBox(height: 400, child: _host(ChartController(_FakeEngine()..next = _sample()))),
+              SizedBox(height: 400, child: _host(ChartController(FakeEngine()..next = _sample()))),
               const ColoredBox(
                 color: Color(0xFF000000),
                 child: SizedBox(height: 800, width: 400, child: Text('below')),
@@ -532,7 +208,7 @@ void main() {
   testWidgets('a gliding tick steps once per display frame at vsync time, then stops', (
     tester,
   ) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine, layered: false);
     expect(engine.smoothing, ChartController.defaultSmoothingMs);
     await tester.pumpWidget(_framed(controller));
@@ -551,7 +227,7 @@ void main() {
       expect(engine.steps[i] - engine.steps[i - 1], closeTo(16, 0.001));
     }
 
-    final still = _FakeEngine()..next = _sample();
+    final still = FakeEngine()..next = _sample();
     final plain = ChartController(still, layered: false, smoothing: 0);
     await tester.pumpWidget(_framed(plain));
     await tester.pump();
@@ -562,9 +238,9 @@ void main() {
   });
 
   testWidgets('replay calls reach the engine and pick raises the callback', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
-    var changed = 0;
-    final controller = ChartController(engine, onReplayChanged: () => changed++);
+    final engine = FakeEngine()..next = _sample();
+    final controller = ChartController(engine);
+    final changed = heard<ChartReplayChanged>(controller);
     expect(engine.startReplay(DateTime.utc(2026, 11, 20, 4).millisecondsSinceEpoch), isTrue);
     expect(controller.replayStep(), isTrue);
     expect(controller.replayShown, 11);
@@ -579,16 +255,16 @@ void main() {
     controller.replayPick(true);
     expect(engine.picking, isTrue);
     expect(const ChartFlags(32).replayChanged, isTrue);
-    expect(changed, 0);
+    expect(changed, isEmpty);
     await tester.pump();
     controller.dispose();
   });
 
   testWidgets('alerts and events reach the engine and the callback', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
-    final got = <ChartEngineEvent>[];
-    final controller = ChartController(engine, onEvents: got.addAll);
-    expect(controller.setAlert('a1', 'Above', '24510.05'), isTrue);
+    final engine = FakeEngine()..next = _sample();
+    final controller = ChartController(engine);
+    final got = heard<ChartEvent>(controller);
+    expect(controller.setAlert('a1', '24510.05', label: 'Above'), isTrue);
     expect(engine.alerts, {'a1': '24510.05'});
     expect(controller.removeAlert('a1'), isTrue);
     expect(controller.removeAlert('a1'), isFalse);
@@ -629,18 +305,18 @@ void main() {
   testWidgets('indicators, sessions, terms, lines, toggles and drawings reach the engine', (
     tester,
   ) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     expect(controller.setIndicator('rsi', 'plot x'), isNull);
-    expect(controller.setIndicator('bad', '')?.messages, ['empty']);
+    expect(controller.setIndicator('bad', '')?.diagnostics.single.message, 'empty');
     expect(controller.indicatorVisible('rsi', false), isTrue);
-    expect(controller.indicatorColors('rsi', ['#112233', null]), isTrue);
-    expect(engine.lastColors, 'rsi\t#112233,');
+    expect(controller.indicatorColors('rsi', [const Color(0xff112233), null]), isTrue);
+    expect(engine.lastColors, 'rsi\t#112233ff,');
     expect(controller.removeIndicator('rsi'), isTrue);
     controller.sessions([(1, 2)], openMs: 1);
     expect(controller.setBands([const ChartBand(1, 2, 'Pre-open')]), isTrue);
     expect(controller.setTerms('0.05', upperLimit: '25000'), isTrue);
-    expect(controller.setLines('[]'), isTrue);
+    expect(controller.setLines(const []), isTrue);
     controller
       ..followExits(false)
       ..clickTrade(ChartSide.sell)
@@ -660,16 +336,26 @@ void main() {
       'volume false',
       'bands false',
     ]);
-    expect(controller.setDrawings('[{"id":"d1"}]'), 1);
-    expect(controller.drawings(), '[{"id":"d1"}]');
+    expect(
+      controller.setDrawings([
+        {'id': 'd1'},
+      ]),
+      1,
+    );
+    expect(controller.drawings(), [
+      {'id': 'd1'},
+    ]);
     await tester.pump();
     controller.dispose();
   });
 
   testWidgets('compares reach the engine', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
-    expect(controller.setCompare('bank', 'OTHER', 0x2878dcff, Float64List(barFields)), isTrue);
+    expect(
+      controller.setCompare('bank', 'OTHER', const Color(0xff2878dc), Float64List(barFields)),
+      isTrue,
+    );
     expect(engine.compares, {'bank': 'OTHER'});
     controller.compareTick('bank', DateTime.utc(2026, 11, 23, 4), 51000);
     controller.compareTick('other', DateTime.utc(2026, 11, 23, 4), 51000);
@@ -684,7 +370,7 @@ void main() {
   testWidgets('a resting finger reads the crosshair and a double tap resets the view', (
     tester,
   ) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     await tester.pumpWidget(
       Directionality(
@@ -726,7 +412,7 @@ void main() {
   });
 
   testWidgets('a hand that holds something keeps it on a long press', (tester) async {
-    final engine = _FakeEngine()
+    final engine = FakeEngine()
       ..next = _sample()
       ..held = true;
     final controller = ChartController(engine);
@@ -743,7 +429,7 @@ void main() {
   });
 
   testWidgets('trackpad gestures scroll and pinch by what each event adds', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     await tester.pumpWidget(_host(controller));
     final at = tester.getCenter(find.byType(ChartView));
@@ -768,7 +454,7 @@ void main() {
   });
 
   testWidgets('a hidden chart takes ticks and renders once when it shows again', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     Widget shown({required bool on}) => TickerMode(enabled: on, child: _host(controller));
     await tester.pumpWidget(shown(on: true));
@@ -788,21 +474,21 @@ void main() {
   });
 
   testWidgets('a glide that nears the oldest bar asks for history', (tester) async {
-    final engine = _FakeEngine()
+    final engine = FakeEngine()
       ..next = _sample()
       ..glideFrames = 2
       ..glideBits = 4;
-    var asked = 0;
-    final controller = ChartController(engine, onNeedHistory: () => asked++);
+    final controller = ChartController(engine);
+    final asked = heard<ChartNeedsHistory>(controller);
     await tester.pumpWidget(_host(controller));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(asked, greaterThan(0));
+    expect(asked, isNotEmpty);
     controller.dispose();
   });
 
   testWidgets('a scale mode reaches the engine and draws again', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     await tester.pumpWidget(
       Directionality(
@@ -843,9 +529,9 @@ void main() {
   });
 
   testWidgets('pointer input that asks for history calls back', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
-    var asked = 0;
-    final controller = ChartController(engine, onNeedHistory: () => asked++);
+    final engine = FakeEngine()..next = _sample();
+    final controller = ChartController(engine);
+    final asked = heard<ChartNeedsHistory>(controller);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -855,14 +541,14 @@ void main() {
     engine.nextFlags = 3;
     await tester.dragFrom(const Offset(100, 100), const Offset(300, 0));
     await tester.pump();
-    expect(asked, greaterThan(0));
+    expect(asked, isNotEmpty);
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
     expect(engine.disposed, isTrue);
   });
 
   testWidgets('the painter matches its golden frame', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);
     await tester.pumpWidget(
       Directionality(
@@ -889,7 +575,7 @@ void main() {
               ..label('1234', 100, 50, 0xe6e9eeff)
               ..label('12', 60, 20, 0xe6e9eeff))
             .build();
-    final controller = ChartController(_FakeEngine()..next = frame, layered: false);
+    final controller = ChartController(FakeEngine()..next = frame, layered: false);
     await tester.pumpWidget(_framed(controller));
     await tester.pump();
     expect(
@@ -904,7 +590,7 @@ void main() {
     final frame = _sample(mesh: true);
     expect(frame.words.where((w) => w == 7), isNotEmpty);
     expect(frame.colors.length, frame.vertices.length ~/ 2);
-    final engine = _FakeEngine()..next = frame;
+    final engine = FakeEngine()..next = frame;
     final controller = ChartController(engine);
     await tester.pumpWidget(
       Directionality(
@@ -926,7 +612,7 @@ void main() {
   });
 
   testWidgets('the single frame fallback draws the same golden frame', (tester) async {
-    final engine = _FakeEngine()..next = _sample();
+    final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine, layered: false);
     await tester.pumpWidget(_framed(controller));
     await tester.pump();
@@ -959,7 +645,7 @@ void main() {
       ];
     }
 
-    final engine = _FakeEngine();
+    final engine = FakeEngine();
     final first = layersFor(150).first;
     engine.layerQueue.add(first);
     final controller = ChartController(engine);
@@ -1057,7 +743,7 @@ void main() {
     for (final i in [0, 1, sceneAtlasSize, sceneAtlasSize + 1]) {
       atlas.fillRange(i * 4, i * 4 + 4, 255);
     }
-    final engine = _FakeEngine();
+    final engine = FakeEngine();
     engine.sceneQueue.add(
       ChartScenes(ready: true, fresh: true, base: base, live: live, atlas: atlas, atlasRows: 64),
     );
@@ -1095,9 +781,9 @@ void main() {
   testWidgets('a divider drag reports resized panes and the cursor follows the engine', (
     tester,
   ) async {
-    final engine = _FakeEngine()..next = _sample();
-    var resized = 0;
-    final controller = ChartController(engine, onPanesResized: () => resized++);
+    final engine = FakeEngine()..next = _sample();
+    final controller = ChartController(engine);
+    final resized = heard<ChartStateChanged>(controller);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -1122,7 +808,7 @@ void main() {
       ..nextCursor = ChartCursor.cross;
     await gesture.up();
     await tester.pump();
-    expect(resized, 1);
+    expect(resized, hasLength(1));
     expect(controller.cursor.value, ChartCursor.cross);
     controller.setPaneShare('rsi', 0.3);
     expect(controller.paneShare('rsi'), 0.3);

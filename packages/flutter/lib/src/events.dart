@@ -74,28 +74,95 @@ final class ChartBand {
   final String label;
 }
 
-/// Why an indicator did not compile: a code and the messages of its diagnostics.
+/// An error or a warning in an indicator's text.
+final class ChartDiagnostic {
+  /// A diagnostic.
+  const ChartDiagnostic(this.message, {this.isError = true, this.line, this.column, this.length});
+
+  /// Reads one as the engine writes it; null without a message.
+  static ChartDiagnostic? decode(Object? raw) {
+    if (raw case {'message': final String message}) {
+      final span = switch (raw['span']) {
+        final Map<String, Object?> m => m,
+        _ => const <String, Object?>{},
+      };
+      int? at(String key) => switch (span[key]) {
+        final num n => n.toInt(),
+        _ => null,
+      };
+      return ChartDiagnostic(
+        message,
+        isError: raw['severity'] != 'warning',
+        line: at('line'),
+        column: at('column'),
+        length: at('length'),
+      );
+    }
+    return null;
+  }
+
+  /// What is wrong.
+  final String message;
+
+  /// Whether the text cannot run because of it.
+  final bool isError;
+
+  /// Line, counted from 1.
+  final int? line;
+
+  /// Column, counted from 1.
+  final int? column;
+
+  /// Characters it covers.
+  final int? length;
+}
+
+/// What compiling an indicator's text finds.
+final class ChartIndicatorCheck {
+  /// A check.
+  const ChartIndicatorCheck(this.diagnostics, this.summary);
+
+  /// Reads the engine's answer.
+  static ChartIndicatorCheck decode(String text) {
+    final raw = _object(text);
+    return ChartIndicatorCheck(_diagnostics(raw?['diagnostics']), switch (raw?['summary']) {
+      final Map<String, Object?> summary => summary,
+      _ => null,
+    });
+  }
+
+  /// Errors and warnings.
+  final List<ChartDiagnostic> diagnostics;
+
+  /// What it draws and its inputs, as decoded JSON with `placement`, `plots`, `hlines` and
+  /// `inputs`; null when the text has an error.
+  final Map<String, Object?>? summary;
+}
+
+List<ChartDiagnostic> _diagnostics(Object? raw) => [
+  if (raw is List<Object?>)
+    for (final one in raw) ?ChartDiagnostic.decode(one),
+];
+
+/// Why an indicator did not compile.
 final class ChartIndicatorError {
   /// An error.
-  const ChartIndicatorError(this.code, this.messages);
+  const ChartIndicatorError(this.code, this.diagnostics);
 
   /// `invalid`, `inputs_invalid` or the engine's reason.
   final String code;
 
-  /// What is wrong, one message per diagnostic.
-  final List<String> messages;
+  /// The errors in the text.
+  final List<ChartDiagnostic> diagnostics;
 
   /// Reads the engine's error JSON; a generic error when it is unreadable.
   static ChartIndicatorError decode(String text) {
     final raw = _object(text);
     final code = raw?['error'];
-    final diagnostics = raw?['diagnostics'];
-    final messages = <String>[
-      if (diagnostics is List<Object?>)
-        for (final d in diagnostics)
-          if (d is Map<String, Object?> && d['message'] is String) d['message']! as String,
-    ];
-    return ChartIndicatorError(code is String ? code : 'unknown', messages);
+    return ChartIndicatorError(
+      code is String ? code : 'unknown',
+      _diagnostics(raw?['diagnostics']),
+    );
   }
 }
 
@@ -111,12 +178,33 @@ final class ChartFollower {
   final String price;
 }
 
-/// Something the chart reports with data, read from the engine's event queue.
-sealed class ChartEngineEvent {
-  const ChartEngineEvent();
+ChartEvent? _shape(String name, Object? data) {
+  if (data is! Map<String, Object?>) {
+    return null;
+  }
+  final (id, at, price, points) = (data['id'], data['time'], data['price'], data['points']);
+  if (name == 'hover') {
+    return ChartShapeHovered(id is String ? id : null);
+  }
+  if (id is! String) {
+    return null;
+  }
+  if (points is List<Object?>) {
+    final moved = points.whereType<Map<String, Object?>>().toList();
+    return ChartShapeMoved(id, moved, dropped: name == 'drop');
+  }
+  final time = at is num ? DateTime.fromMillisecondsSinceEpoch(at.toInt(), isUtc: true) : null;
+  return price is num
+      ? ChartShapePressed(id, time, price.toDouble(), clicked: name == 'click')
+      : null;
+}
+
+/// Something that happened on a chart. Prices are decimal strings on the tick grid.
+sealed class ChartEvent {
+  const ChartEvent();
 
   /// Reads one queued event by its engine kind and JSON; null for an unknown kind or bad JSON.
-  static ChartEngineEvent? decode(int kind, String text) {
+  static ChartEvent? decode(int kind, String text) {
     final f = _object(text);
     if (f == null) {
       return null;
@@ -162,13 +250,20 @@ sealed class ChartEngineEvent {
         }
         final pattern = ChartPattern.decode(f);
         return pattern == null ? null : ChartPatternSelected(pattern);
+      case 10:
+        final (plugin, name) = (s('plugin'), s('name'));
+        if (plugin == null || name == null) {
+          return null;
+        }
+        return (plugin == 'shapes' ? _shape(name, f['data']) : null) ??
+            ChartPluginEvent(plugin, name, f['data']);
     }
     return null;
   }
 }
 
 /// An alert line was dragged to a new price; save it.
-final class ChartAlertMoved extends ChartEngineEvent {
+final class ChartAlertMoved extends ChartEvent {
   /// The event.
   const ChartAlertMoved(this.id, this.price);
 
@@ -180,7 +275,7 @@ final class ChartAlertMoved extends ChartEngineEvent {
 }
 
 /// Alt+A asked for an alert at the crosshair's price.
-final class ChartAlertRequested extends ChartEngineEvent {
+final class ChartAlertRequested extends ChartEvent {
   /// The event.
   const ChartAlertRequested(this.price);
 
@@ -189,7 +284,7 @@ final class ChartAlertRequested extends ChartEngineEvent {
 }
 
 /// A trade crossed an alert.
-final class ChartAlertFired extends ChartEngineEvent {
+final class ChartAlertFired extends ChartEvent {
   /// The event.
   const ChartAlertFired(this.id, this.price);
 
@@ -201,7 +296,7 @@ final class ChartAlertFired extends ChartEngineEvent {
 }
 
 /// A trade line was dropped at a new price, or sprang back when `problem` says why.
-final class ChartLineDropped extends ChartEngineEvent {
+final class ChartLineDropped extends ChartEvent {
   /// The event.
   const ChartLineDropped(this.id, this.from, this.to, this.followers, this.problem);
 
@@ -222,7 +317,7 @@ final class ChartLineDropped extends ChartEngineEvent {
 }
 
 /// A button on a trade line's label was pressed.
-final class ChartLineButtonPressed extends ChartEngineEvent {
+final class ChartLineButtonPressed extends ChartEvent {
   /// The event.
   const ChartLineButtonPressed(this.id, this.button);
 
@@ -234,7 +329,7 @@ final class ChartLineButtonPressed extends ChartEngineEvent {
 }
 
 /// A locked trade line was pressed.
-final class ChartLineLocked extends ChartEngineEvent {
+final class ChartLineLocked extends ChartEvent {
   /// The event.
   const ChartLineLocked(this.id, this.reason);
 
@@ -246,7 +341,7 @@ final class ChartLineLocked extends ChartEngineEvent {
 }
 
 /// A click in click trading mode: trade at this price.
-final class ChartTradeAt extends ChartEngineEvent {
+final class ChartTradeAt extends ChartEvent {
   /// The event.
   const ChartTradeAt(this.side, this.price, this.orderType);
 
@@ -261,7 +356,7 @@ final class ChartTradeAt extends ChartEngineEvent {
 }
 
 /// The selected drawing changed.
-final class ChartDrawingSelected extends ChartEngineEvent {
+final class ChartDrawingSelected extends ChartEvent {
   /// The event.
   const ChartDrawingSelected(this.id);
 
@@ -270,7 +365,7 @@ final class ChartDrawingSelected extends ChartEngineEvent {
 }
 
 /// The selected chart pattern changed, or moved to a new stage on a closed bar.
-final class ChartPatternSelected extends ChartEngineEvent {
+final class ChartPatternSelected extends ChartEvent {
   /// The event.
   const ChartPatternSelected(this.pattern);
 
@@ -278,9 +373,256 @@ final class ChartPatternSelected extends ChartEngineEvent {
   final ChartPattern? pattern;
 }
 
+/// The view nears the oldest bar: load older ones and hand them to `prepend`.
+final class ChartNeedsHistory extends ChartEvent {
+  /// The event.
+  const ChartNeedsHistory();
+}
+
+/// What `saveState` returns changed.
+final class ChartStateChanged extends ChartEvent {
+  /// The event.
+  const ChartStateChanged();
+}
+
+/// A trade opened a bar, so the one before it closed.
+final class ChartBarOpened extends ChartEvent {
+  /// The event.
+  const ChartBarOpened();
+}
+
+/// A press in pick mode started a replay, or a replay reached the newest bar.
+final class ChartReplayChanged extends ChartEvent {
+  /// The event.
+  const ChartReplayChanged();
+}
+
+/// The pointer came over a shape or left the last one.
+final class ChartShapeHovered extends ChartEvent {
+  /// The event.
+  const ChartShapeHovered(this.id);
+
+  /// Shape id, null when the pointer left.
+  final String? id;
+}
+
+/// A shape was pressed or clicked.
+final class ChartShapePressed extends ChartEvent {
+  /// The event.
+  const ChartShapePressed(this.id, this.time, this.price, {required this.clicked});
+
+  /// Shape id.
+  final String id;
+
+  /// The time under the pointer, null before bars load.
+  final DateTime? time;
+
+  /// The price under the pointer.
+  final double price;
+
+  /// Whether the press ended where it began.
+  final bool clicked;
+}
+
+/// A shape is being dragged, or was let go.
+final class ChartShapeMoved extends ChartEvent {
+  /// The event.
+  const ChartShapeMoved(this.id, this.points, {required this.dropped});
+
+  /// Shape id.
+  final String id;
+
+  /// Its points now, as the shape was given them.
+  final List<Map<String, Object?>> points;
+
+  /// Whether it was let go.
+  final bool dropped;
+}
+
+/// An event of a plugin that has none of its own here.
+final class ChartPluginEvent extends ChartEvent {
+  /// The event.
+  const ChartPluginEvent(this.plugin, this.name, this.data);
+
+  /// The plugin's id.
+  final String plugin;
+
+  /// The event's name.
+  final String name;
+
+  /// What it carries, as decoded JSON.
+  final Object? data;
+}
+
+/// What a line of an order, a position or a draft stands for.
+enum ChartLineKind {
+  /// A working order.
+  order('order'),
+
+  /// The entry of a bracket order.
+  bracketEntry('bracket-entry'),
+
+  /// The stop loss of a bracket order.
+  bracketStop('bracket-stop'),
+
+  /// The target of a bracket order.
+  bracketTarget('bracket-target'),
+
+  /// An open position.
+  position('position'),
+
+  /// A stop that waits for its trigger.
+  triggerStop('trigger-stop'),
+
+  /// A target that waits for its trigger.
+  triggerTarget('trigger-target'),
+
+  /// The entry of an order not sent yet.
+  draftEntry('draft-entry'),
+
+  /// The stop loss of an order not sent yet.
+  draftStop('draft-stop'),
+
+  /// The target of an order not sent yet.
+  draftTarget('draft-target');
+
+  const ChartLineKind(this.wire);
+
+  /// The engine's name.
+  final String wire;
+}
+
+/// The color of a trade line.
+enum ChartLineTone {
+  /// A buy.
+  buy,
+
+  /// A sell.
+  sell,
+
+  /// A stop loss.
+  stop,
+
+  /// A target.
+  target,
+
+  /// A position.
+  position,
+
+  /// A draft.
+  draft,
+}
+
+/// How far a trade line is known.
+enum ChartLineStatus {
+  /// It stands.
+  confirmed,
+
+  /// Its last change is on the way.
+  sending,
+
+  /// It was not sent.
+  draft,
+}
+
+/// An order, a position or a draft at its price.
+final class ChartTradeLine {
+  /// A line.
+  const ChartTradeLine({
+    required this.id,
+    required this.kind,
+    required this.price,
+    required this.label,
+    required this.tone,
+    this.draggable = false,
+    this.lockReason,
+    this.status = ChartLineStatus.confirmed,
+    this.buttons = const [],
+    this.group,
+  });
+
+  /// The app's id.
+  final String id;
+
+  /// What it stands for.
+  final ChartLineKind kind;
+
+  /// Price as a decimal string.
+  final String price;
+
+  /// Its text.
+  final String label;
+
+  /// Its color.
+  final ChartLineTone tone;
+
+  /// Whether it can be moved.
+  final bool draggable;
+
+  /// Why it cannot be moved, told when it is pressed.
+  final String? lockReason;
+
+  /// How far it is known.
+  final ChartLineStatus status;
+
+  /// Buttons on its label.
+  final List<ChartLineButton> buttons;
+
+  /// Lines of one order share a group.
+  final String? group;
+
+  /// The line as the engine reads it.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.wire,
+    'price': price,
+    'label': label,
+    'tone': tone.name,
+    'draggable': draggable,
+    'lock_reason': ?lockReason,
+    'status': status.name,
+    'buttons': [for (final b in buttons) b.wire],
+    'group': ?group,
+  };
+}
+
+/// An arrow at a trade that happened.
+final class ChartTradeMark {
+  /// A mark.
+  const ChartTradeMark({
+    required this.time,
+    required this.price,
+    required this.side,
+    this.label = '',
+  });
+
+  /// When it traded.
+  final DateTime time;
+
+  /// Its price.
+  final double price;
+
+  /// Its side.
+  final ChartSide side;
+
+  /// Its text.
+  final String label;
+
+  /// The mark as the engine reads it.
+  Map<String, Object?> toJson() => {
+    'time': time.millisecondsSinceEpoch,
+    'price': price,
+    'side': side.wire,
+    'label': label,
+  };
+}
+
+/// A text without tabs and line breaks, which part the fields of an engine input.
+String cell(String text) => text.replaceAll(RegExp(r'[\t\r\n]+'), ' ');
+
 /// The text an engine reads for bands: one `from\tto\tlabel` line each.
 String encodeBands(List<ChartBand> bands) =>
-    bands.map((b) => '${b.fromMs}\t${b.toMs}\t${b.label}\n').join();
+    bands.map((b) => '${b.fromMs}\t${b.toMs}\t${cell(b.label)}\n').join();
 
 /// The text an engine reads for indicator colors: `id\tcolor,color`, an empty entry per plot
 /// that keeps its own color.

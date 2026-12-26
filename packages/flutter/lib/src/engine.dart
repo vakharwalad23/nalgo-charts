@@ -2,6 +2,12 @@ import 'dart:typed_data';
 
 import 'events.dart';
 
+/// The version of the engine's functions this package calls.
+const int chartAbi = 1;
+
+/// Numbers [ChartEngine.view] answers.
+const int viewFields = 8;
+
 /// Fields of one bar in a load: time in ms, open, high, low, close, volume.
 const int barFields = 6;
 
@@ -291,6 +297,37 @@ const int sceneBatchWords = 8;
 /// Side of the glyph atlas in texels.
 const int sceneAtlasSize = 1024;
 
+/// A word drawn by the app's text engine for an engine that has no letters for it.
+final class ChartWord {
+  /// A word; `left` and `top` lead from its start on the baseline to its picture.
+  const ChartWord({
+    required this.width,
+    required this.height,
+    required this.left,
+    required this.top,
+    required this.advance,
+    required this.coverage,
+  });
+
+  /// Pixels across the picture.
+  final int width;
+
+  /// Pixels down the picture.
+  final int height;
+
+  /// Pixels from the start of the word to the picture's left edge.
+  final int left;
+
+  /// Pixels from the baseline to the picture's top edge, below zero above it.
+  final int top;
+
+  /// How far the text after the word moves.
+  final double advance;
+
+  /// A byte per pixel, row by row.
+  final Uint8List coverage;
+}
+
 /// The scene frames of one render: like [ChartLayers], as triangles.
 final class ChartScenes {
   /// Scenes; `atlas` is set when the atlas image changed.
@@ -301,6 +338,7 @@ final class ChartScenes {
     required this.live,
     this.atlas,
     this.atlasRows = 0,
+    this.wordsWanted = false,
   });
 
   /// The engine cannot build scenes; draw layers instead.
@@ -325,6 +363,9 @@ final class ChartScenes {
 
   /// Rows in [atlas].
   final int atlasRows;
+
+  /// Whether a word waits for [ChartEngine.supplyText] because the atlas has no letters for it.
+  final bool wordsWanted;
 }
 
 /// One chart inside the engine: native through FFI or WebAssembly on the web.
@@ -440,7 +481,7 @@ abstract interface class ChartEngine {
   bool copyPattern();
 
   /// The events queued since the last call, oldest first.
-  List<ChartEngineEvent> takeEvents();
+  List<ChartEvent> takeEvents();
 
   /// Null when indicators can compile now. Otherwise loads the part of the engine that runs
   /// them and completes when they can; a failed load throws and the next call tries again.
@@ -558,6 +599,48 @@ abstract interface class ChartEngine {
   /// Draws the layered frames and copies what changed into Dart memory: the base and overlay
   /// only when the base was drawn again.
   ChartLayers renderLayers();
+
+  /// The plugins in this build, the bits of `ChartPlugin`.
+  int plugins();
+
+  /// Sets the zones by IANA name: the one times are shown in and the exchange's, null for the same
+  /// one. False, with nothing changed, when one is unknown.
+  bool setZones(String shown, String? exchange);
+
+  /// Sets how numbers and words are written from a JSON document; false when unreadable.
+  bool locale(String localeJson);
+
+  /// Sets how many trades the forming bar holds, on a chart whose bars count them.
+  void setTrades(int trades);
+
+  /// Times at the left and right edge of the price pane, prices at its top and bottom, NaN before
+  /// bars load, then its `x`, `y`, width and height.
+  Float64List? view();
+
+  /// The words the scenes wait for, a JSON array of `{text, px}`.
+  String wantedTexts();
+
+  /// Hands over the first of [wantedTexts]; false when none is wanted or it does not fit.
+  bool supplyText(ChartWord word);
+
+  /// What compiling an indicator for this chart finds, without showing it: a JSON object of
+  /// `diagnostics` and `summary`. Null when the inputs do not read. Needs [prepareIndicators].
+  String? checkIndicator(String timeframe, String source, String inputsJson);
+
+  /// Shows the shapes of a JSON array in place of the present ones; returns how many were kept.
+  int setShapes(String shapesJson);
+
+  /// Adds a shape or changes the one of its id; false when it does not read.
+  bool putShape(String shapeJson);
+
+  /// Removes a shape; false when there is none.
+  bool removeShape(String id);
+
+  /// What the reader changed, as a JSON object.
+  String saveState();
+
+  /// Puts back what [saveState] returned; false when it does not read.
+  bool restoreState(String stateJson);
 
   /// Builds the scene frames for `scale` device pixels per logical pixel and copies what
   /// changed into Dart memory: the base only when it was built again, the atlas when it grew.

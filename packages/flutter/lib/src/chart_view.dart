@@ -3,25 +3,36 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'controller.dart';
 import 'engine.dart';
 import 'layered_painter.dart';
+import 'options.dart';
 import 'painter.dart';
 import 'scene_painter.dart';
 
 /// A chart surface: sizes the engine, passes pointer, wheel and key input, and paints frames.
 class ChartView extends StatefulWidget {
   /// A view over `controller`.
-  const ChartView({super.key, required this.controller, required this.label, this.fontFamily});
+  const ChartView({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.fontFamily,
+    this.describe,
+  });
 
   /// The chart.
   final ChartController controller;
 
-  /// What the chart shows, for screen readers.
+  /// What the chart shows, for screen readers, such as `ACME`.
   final String label;
+
+  /// Writes what a screen reader hears after the label, to translate it; English when null.
+  final String Function(ChartSummary summary)? describe;
 
   /// Face for text the engine's own letters cannot write; the system's when null.
   final String? fontFamily;
@@ -67,6 +78,9 @@ double browserPinch(double scale, double devicePixelRatio) => math
 
 class _ChartViewState extends State<ChartView> {
   CustomPainter? _painter;
+  // What a screen reader hears, written at most once a second and only while one listens
+  final ValueNotifier<String> _spoken = ValueNotifier('');
+  DateTime _spokenAt = DateTime.fromMillisecondsSinceEpoch(0);
   double _ratio = 1;
   final FocusNode _focus = FocusNode(debugLabel: 'chart');
 
@@ -105,6 +119,28 @@ class _ChartViewState extends State<ChartView> {
     return ChartPainter(frame: () => c.frame, repaint: c, fontFamily: widget.fontFamily);
   }
 
+  void _speak() {
+    final now = DateTime.now();
+    if (!SemanticsBinding.instance.semanticsEnabled ||
+        now.difference(_spokenAt) < const Duration(seconds: 1)) {
+      return;
+    }
+    _spokenAt = now;
+    final summary = widget.controller.summary;
+    _spoken.value = widget.describe?.call(summary) ?? summary.english;
+  }
+
+  void _attach() => widget.controller
+    ..devicePixelRatio = _ratio
+    ..fontFamily = widget.fontFamily
+    ..addListener(_speak);
+
+  @override
+  void initState() {
+    super.initState();
+    _attach();
+  }
+
   void _dropPainter() {
     final old = _painter;
     if (old is LayeredChartPainter) {
@@ -131,9 +167,9 @@ class _ChartViewState extends State<ChartView> {
   void didUpdateWidget(ChartView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller || oldWidget.fontFamily != widget.fontFamily) {
-      widget.controller
-        ..devicePixelRatio = _ratio
-        ..shown = TickerMode.valuesOf(context).enabled;
+      oldWidget.controller.removeListener(_speak);
+      _attach();
+      widget.controller.shown = TickerMode.valuesOf(context).enabled;
       _dropPainter();
     }
   }
@@ -141,8 +177,10 @@ class _ChartViewState extends State<ChartView> {
   @override
   void dispose() {
     _press?.cancel();
+    widget.controller.removeListener(_speak);
     _dropPainter();
     _focus.dispose();
+    _spoken.dispose();
     super.dispose();
   }
 
@@ -258,9 +296,10 @@ class _ChartViewState extends State<ChartView> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return Semantics(
-      label: widget.label,
-      image: true,
+    return ValueListenableBuilder(
+      valueListenable: _spoken,
+      builder: (context, spoken, child) =>
+          Semantics(label: widget.label, value: spoken, image: true, child: child),
       child: Focus(
         focusNode: _focus,
         onKeyEvent: (_, event) {

@@ -30,6 +30,7 @@ extension type _SceneExports(JSObject _) implements JSObject {
 const int _sceneReady = 1;
 const int _sceneBase = 2;
 const int _sceneAtlas = 4;
+const int _sceneWords = 8;
 
 mixin _WasmScenes {
   _Exports get _x;
@@ -62,6 +63,7 @@ mixin _WasmScenes {
       live: _scene(_liveLayer),
       atlas: atlas,
       atlasRows: atlas == null ? 0 : rows,
+      wordsWanted: bits & _sceneWords != 0,
     );
   }
 

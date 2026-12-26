@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
+import 'dart:ui_web' as ui_web;
 
 import 'engine.dart';
 import 'events.dart';
 import 'frame_buffers.dart';
 import 'scene_buffers.dart';
 
+part 'engine_web_host.dart';
 part 'engine_web_layers.dart';
 part 'engine_web_look.dart';
 part 'engine_web_patterns.dart';
@@ -146,18 +148,26 @@ extension type _Memory(JSObject _) implements JSObject {
   external JSArrayBuffer get buffer;
 }
 
-// The page's chart module, from `nalgo_chart.mjs` beside the app
+// The page's chart module, from the package's `wasm` folder
 extension type _Module(JSObject _) implements JSObject {
   external _Exports get exports;
   external bool get indicatorsReady;
   external JSPromise<JSAny?> loadIndicators();
+  external JSObject check(String text, JSObject options);
 }
+
+extension type _Zones(JSObject _) implements JSObject {
+  external JSFloat64Array zoneOffsets(String zone);
+}
+
+// What every chart of the page shares
+typedef _Page = ({_Module module, _Zones zones});
 
 extension type _Loader(JSObject _) implements JSObject {
   external JSPromise<_Module> loadChart();
 }
 
-_Module? _shared;
+_Page? _shared;
 int _tries = 0;
 
 // The single frame among the engine's outputs (0 and 1 are the layered base and live part)
@@ -166,33 +176,37 @@ const int _singleFrame = 2;
 /// Loads the chart WebAssembly module once per page; every chart shares it. Its indicator module
 /// follows in the background, so the first chart waits for neither its bytes nor its compile.
 Future<ChartEngine Function()> loadChartEngine() async {
-  var module = _shared;
-  if (module == null) {
+  var page = _shared;
+  if (page == null) {
     // A browser may keep a failed import for its address, so a new try asks at another one
-    final path = _tries == 0 ? 'chart/nalgo_chart.mjs' : 'chart/nalgo_chart.mjs?try=$_tries';
+    final again = _tries == 0 ? '' : '?try=$_tries';
     _tries++;
-    final url = Uri.base.resolve(path).toString();
-    final loader = _Loader(await importModule(url.toJS).toDart);
-    module = await loader.loadChart().toDart;
-    _shared = module;
+    Future<JSObject> load(String name) {
+      final file = ui_web.assetManager.getAssetUrl('packages/nalgo_charts/wasm/$name');
+      return importModule(Uri.base.resolve('$file$again').toString().toJS).toDart;
+    }
+
+    final (chart, zones) = await (load('nalgo_chart.mjs'), load('zone.mjs')).wait;
+    page = (module: await _Loader(chart).loadChart().toDart, zones: _Zones(zones));
+    _shared = page;
     // A chart that needs indicators asks again and reports the failure itself
-    module.loadIndicators().toDart.ignore();
+    page.module.loadIndicators().toDart.ignore();
   }
-  final shared = module;
+  final shared = page;
   return () => WasmChartEngine._(shared);
 }
 
 /// A chart in the shared WebAssembly module.
 final class WasmChartEngine
-    with _WasmSurface, _WasmLook, _WasmLayers, _WasmScenes, _WasmPatterns
+    with _WasmSurface, _WasmLook, _WasmLayers, _WasmScenes, _WasmPatterns, _WasmHost
     implements ChartEngine {
-  WasmChartEngine._(this._module) : _x = _module.exports, _h = _module.exports.create() {
+  WasmChartEngine._(this._page) : _x = _page.module.exports, _h = _page.module.exports.create() {
     // Rectangles and thin lines come as one triangle list, drawn with drawVertices
     _x.setMesh(_h, 1);
   }
 
   @override
-  final _Module _module;
+  final _Page _page;
   @override
   final _Exports _x;
   @override

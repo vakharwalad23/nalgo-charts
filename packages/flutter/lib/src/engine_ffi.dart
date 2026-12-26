@@ -10,6 +10,7 @@ import 'events.dart';
 import 'frame_buffers.dart';
 import 'scene_buffers.dart';
 
+part 'engine_ffi_host.dart';
 part 'engine_ffi_layers.dart';
 part 'engine_ffi_look.dart';
 part 'engine_ffi_patterns.dart';
@@ -219,11 +220,13 @@ external int _indexCount(Pointer<_Host> h, int which);
 const int _singleFrame = 2;
 
 /// Loads the engine; native libraries need no loading.
-Future<ChartEngine Function()> loadChartEngine() async => FfiChartEngine.new;
+Future<ChartEngine Function()> loadChartEngine() async => _abi() == chartAbi
+    ? FfiChartEngine.new
+    : throw StateError('the chart library is of another version');
 
 /// A chart in the native library.
 final class FfiChartEngine
-    with _FfiSurface, _FfiLook, _FfiLayers, _FfiScenes, _FfiPatterns
+    with _FfiSurface, _FfiLook, _FfiLayers, _FfiScenes, _FfiPatterns, _FfiHost
     implements ChartEngine, Finalizable {
   /// A new chart.
   FfiChartEngine() : _h = _new() {

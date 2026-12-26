@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nalgo_charts/nalgo_charts.dart';
@@ -186,6 +187,97 @@ void main() {
       engine.chartType(type);
       expect(engine.render().words, isNotEmpty);
     }
+  });
+
+  test('zones, words, shapes, checks and the saved state work on the native library', () async {
+    final chart = await ChartController.create(
+      timeframe: '1h',
+      bars: packBars([
+        for (var i = 0; i < 100; i++)
+          ChartBar(
+            time: DateTime.utc(2026, 7, 6, 12).add(Duration(hours: i)),
+            open: 100,
+            high: 102,
+            low: 99,
+            close: 101,
+          ),
+      ]),
+      zone: 'Asia/Tokyo',
+      exchangeZone: 'America/New_York',
+    );
+    addTearDown(chart.dispose);
+    chart.resize(const Size(800, 500));
+    expect(ChartPlugin.values.every(chart.has), isTrue);
+    String text() => utf8.decode(chart.engine.render().text);
+    expect(chart.zones('Atlantis/Poseidonis'), isFalse);
+    expect(text(), contains('Jul'));
+    expect(
+      chart.locale(const ChartLocale(decimal: ',', group: '.', words: {'jul': 'julio'})),
+      isTrue,
+    );
+    expect(text(), allOf(contains('julio'), contains('101,00')));
+    final view = chart.viewport!;
+    expect(view.from, lessThan(view.to));
+    expect(view.bottom, lessThan(view.top));
+    expect(view.pane.width, greaterThan(500));
+    for (final one in builtInIndicators) {
+      final check = chart.checkIndicator(one.source);
+      expect(check?.diagnostics.where((d) => d.isError), isEmpty, reason: one.id);
+      expect(check?.summary, isNotNull, reason: one.id);
+      expect(chart.setIndicator(one.id, one.source), isNull, reason: one.id);
+    }
+    final wrong = chart.checkIndicator('plot nonsense(')!;
+    expect(wrong.summary, isNull);
+    expect(wrong.diagnostics.first.line, 1);
+    expect(
+      chart.putShape({
+        'id': 's1',
+        'kind': 'label',
+        'text': 'Here',
+        'points': [
+          {'time': DateTime.utc(2026, 7, 9).millisecondsSinceEpoch, 'price': 101},
+        ],
+      }),
+      isTrue,
+    );
+    expect(text(), contains('Here'));
+    expect(chart.setAlert('a1', '101.5', label: 'Watch'), isTrue);
+    final state = chart.saveState();
+    expect(
+      chart.setTimeframe('4h', bars: Float64List.fromList([0, 101, 102, 100, 101, 1])),
+      isTrue,
+    );
+    expect(chart.saveState(), state);
+    expect(text(), allOf(contains('Watch'), contains('101,50')));
+    expect(chart.setTimeframe('tick'), isTrue);
+    chart.setTrades(1);
+  });
+
+  testWidgets('words in any script reach the scenes', (tester) async {
+    late ChartController chart;
+    await tester.runAsync(() async {
+      chart = await ChartController.create(
+        bars: Float64List.fromList([1792122300000.0, 100, 101, 99, 100.5, 10]),
+      );
+    });
+    // Marathi for an alert, which the engine has no letters for
+    final word = String.fromCharCodes([0x938, 0x942, 0x91a, 0x928, 0x93e]);
+    chart
+      ..resize(const Size(600, 400))
+      ..setAlert('a1', '100.2', label: word);
+    var frames = 0;
+    while (chart.atlasImage == null && frames++ < 200) {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+    }
+    expect(chart.scenes.ready, isTrue);
+    expect(chart.scenes.wordsWanted, isFalse);
+    expect(chart.atlasImage, isNotNull);
+    late Image image;
+    await tester.runAsync(() async => image = await chart.image());
+    expect((image.width, image.height), (600, 400));
+    image.dispose();
+    chart.dispose();
   });
 
   test('the native library finds a pattern, selects it by a click and copies its lines', () async {

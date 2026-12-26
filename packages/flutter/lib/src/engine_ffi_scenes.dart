@@ -63,6 +63,7 @@ external int _atlasRows(Pointer<_Host> h);
 const int _sceneReady = 1;
 const int _sceneBase = 2;
 const int _sceneAtlas = 4;
+const int _sceneWords = 8;
 
 mixin _FfiScenes {
   Pointer<_Host> get _h;
@@ -91,6 +92,7 @@ mixin _FfiScenes {
       live: _scene(_liveLayer),
       atlas: atlas,
       atlasRows: atlas == null ? 0 : rows,
+      wordsWanted: bits & _sceneWords != 0,
     );
   }
 

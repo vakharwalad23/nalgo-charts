@@ -59,6 +59,25 @@ void drawScene(
   }
 }
 
+/// The paint that reads an atlas image texel by texel.
+Paint atlasPaint(ui.Image atlas) => Paint()
+  ..shader = ui.ImageShader(
+    atlas,
+    TileMode.clamp,
+    TileMode.clamp,
+    Float64List.fromList(const [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+    filterQuality: FilterQuality.none,
+  );
+
+/// Draws every part of the scenes in order: base, live, overlay, top and pointer.
+void drawScenes(Canvas canvas, ChartScenes scenes, Paint paint, double devicePixelRatio) {
+  final (base, live) = (scenes.base, scenes.live);
+  drawScene(canvas, base, paint, devicePixelRatio, to: base.split);
+  drawScene(canvas, live, paint, devicePixelRatio, to: live.split);
+  drawScene(canvas, base, paint, devicePixelRatio, from: base.split);
+  drawScene(canvas, live, paint, devicePixelRatio, from: live.split);
+}
+
 /// Draws scene frames: every mark is a textured triangle over one glyph atlas, a handful of
 /// draw calls per frame. The base is kept as a GPU image once it holds still, as the layered
 /// painter keeps it, and whenever scenes are not current the layered painter draws instead.
@@ -111,14 +130,7 @@ class SceneChartPainter extends CustomPainter {
     }
     if (!identical(atlas, _atlasSeen)) {
       _atlasSeen = atlas;
-      _paint = Paint()
-        ..shader = ui.ImageShader(
-          atlas,
-          TileMode.clamp,
-          TileMode.clamp,
-          Float64List.fromList(const [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
-          filterQuality: FilterQuality.none,
-        );
+      _paint = atlasPaint(atlas);
     }
     final paint = _paint;
     if (paint == null) {

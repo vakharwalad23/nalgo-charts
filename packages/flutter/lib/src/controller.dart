@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -5,29 +8,57 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'engine.dart';
+import 'engine_ffi.dart' if (dart.library.js_interop) 'engine_web.dart' show loadChartEngine;
 import 'events.dart';
+import 'keys.dart';
+import 'options.dart';
+import 'painter.dart';
 import 'patterns.dart';
+import 'scene_painter.dart';
+import 'words.dart';
 
 part 'controller_look.dart';
 part 'controller_patterns.dart';
+part 'controller_plugins.dart';
 part 'controller_scenes.dart';
 
-/// Drives one chart: feeds it bars, ticks and input, and renders at most once per frame.
+/// Drives one chart: feeds it bars, trades and input, and renders at most once per frame. It tells
+/// its listeners after each frame, and `events` what happened.
 final class ChartController extends ChangeNotifier
-    with _ControllerScenes, _ControllerLook, _ControllerPatterns {
-  /// A controller over `engine`; it owns the engine and frees it on dispose.
+    with _ControllerScenes, _ControllerLook, _ControllerPlugins, _ControllerPatterns {
+  /// A controller over `engine`; it owns the engine and frees it on dispose. [create] makes both.
   ChartController(
     this.engine, {
     this.layered = true,
     this.useScenes = true,
-    this.onNeedHistory,
-    this.onPanesResized,
-    this.onReplayChanged,
-    this.onEvents,
-    this.onDrawingsChanged,
     this.smoothing = defaultSmoothingMs,
   }) {
     engine.setSmoothing(smoothing);
+  }
+
+  /// Loads the engine once for the app and makes a chart; `bars` as [packBars] gives them.
+  ///
+  /// Throws an [ArgumentError] for a timeframe or a zone that is none.
+  static Future<ChartController> create({
+    String timeframe = '1m',
+    Float64List? bars,
+    bool lastForming = true,
+    ChartTheme theme = ChartTheme.dark,
+    String? zone,
+    String? exchangeZone,
+    double smoothing = defaultSmoothingMs,
+  }) async {
+    final chart = ChartController((await loadChartEngine())(), smoothing: smoothing)..theme(theme);
+    final zoned = zone != null || exchangeZone != null;
+    if (zoned && !chart.zones(zone ?? 'UTC', exchange: exchangeZone)) {
+      chart.dispose();
+      throw ArgumentError('unknown zone: $zone, $exchangeZone');
+    }
+    if (!chart.setTimeframe(timeframe, bars: bars, lastForming: lastForming)) {
+      chart.dispose();
+      throw ArgumentError.value(timeframe, 'timeframe');
+    }
+    return chart;
   }
 
   /// The glide time constant a controller smooths live motion with, in milliseconds.
@@ -54,21 +85,10 @@ final class ChartController extends ChangeNotifier
   @override
   bool get _sceneMode => layered && useScenes;
 
-  /// Called when the view nears the oldest bar.
-  final VoidCallback? onNeedHistory;
+  final StreamController<ChartEvent> _events = StreamController.broadcast(sync: true);
 
-  /// Called when a divider drag changed pane heights; read them with [paneShare] to save them.
-  final VoidCallback? onPanesResized;
-
-  /// Called when a press in pick mode started replay.
-  final VoidCallback? onReplayChanged;
-
-  /// Called with the events that carry data (alerts, trade lines, click trades, drawing
-  /// and pattern selection), oldest first, after the input or tick that raised them.
-  final ValueChanged<List<ChartEngineEvent>>? onEvents;
-
-  /// Called when an input added, moved or removed a drawing; read them with [drawings] to save.
-  final VoidCallback? onDrawingsChanged;
+  /// What happens on the chart, as it happens.
+  Stream<ChartEvent> get events => _events.stream;
 
   /// The cursor for where the mouse is and what it holds.
   final ValueNotifier<ChartCursor> cursor = ValueNotifier<ChartCursor>(ChartCursor.cross);
@@ -79,7 +99,18 @@ final class ChartController extends ChangeNotifier
   bool _disposed = false;
   bool _shown = true;
   bool _stale = false;
-  Size _size = Size.zero;
+  ui.Size _size = ui.Size.zero;
+  String _timeframe = '1m';
+  double? _price;
+  Timer? _clock;
+  bool _countdown = false;
+
+  /// The timeframe of the bars.
+  @override
+  String get timeframe => _timeframe;
+
+  /// The newest price; null before bars load.
+  double? get price => _price;
 
   /// The last rendered frame, when not [layered].
   ChartFrame get frame => _frame;
@@ -93,25 +124,42 @@ final class ChartController extends ChangeNotifier
   /// Frames rendered so far, for tests and the frame time overlay.
   int frames = 0;
 
+  void _emit(ChartEvent event) {
+    // A listener of an earlier event may have disposed the chart
+    if (!_disposed) {
+      _events.add(event);
+    }
+  }
+
   @override
   void _apply(ChartFlags flags) {
-    if (flags.needHistory) {
-      onNeedHistory?.call();
-    }
-    if (flags.panesChanged) {
-      onPanesResized?.call();
-    }
-    if (flags.replayChanged) {
-      onReplayChanged?.call();
-    }
-    if (flags.drawingsChanged) {
-      onDrawingsChanged?.call();
+    if (flags.redraw) {
+      invalidate();
     }
     if (flags.event) {
       _deliverEvents();
     }
-    if (flags.redraw) {
-      invalidate();
+    if (flags.panesChanged || flags.drawingsChanged) {
+      _emit(const ChartStateChanged());
+    }
+    if (flags.replayChanged) {
+      _emit(const ChartReplayChanged());
+    }
+    if (flags.barOpened) {
+      _emit(const ChartBarOpened());
+    }
+    if (flags.needHistory) {
+      _emit(const ChartNeedsHistory());
+    }
+  }
+
+  @override
+  void _deliverEvents() {
+    for (final event in engine.takeEvents()) {
+      if (event is ChartShapeMoved && event.dropped) {
+        _shapeMoved(event);
+      }
+      _emit(event);
     }
   }
 
@@ -119,10 +167,14 @@ final class ChartController extends ChangeNotifier
   /// nothing until it shows again; the view sets it.
   bool get shown => _shown;
   set shown(bool value) {
+    if (value == _shown) {
+      return;
+    }
     _shown = value;
     if (value && _stale) {
       invalidate();
     }
+    _tellTime();
   }
 
   /// Asks for a render before the next frame; many calls in one frame render once.
@@ -175,22 +227,37 @@ final class ChartController extends ChangeNotifier
     frames++;
     notifyListeners();
     if (motion.needHistory) {
-      onNeedHistory?.call();
+      _emit(const ChartNeedsHistory());
     }
     if (motion.moving) {
       invalidate();
     }
   }
 
-  /// Sets the timeframe; false when the engine cannot read it.
-  bool configure(String timeframe, int periodMs) {
-    final ok = engine.configure(timeframe, periodMs);
+  /// Shows another timeframe, such as `5m`, with `bars` of its own. It keeps the settings and what
+  /// the reader drew and set; compared symbols go with the old timeframe. False, with nothing
+  /// changed, for a text that is no timeframe.
+  bool setTimeframe(String timeframe, {Float64List? bars, bool lastForming = true}) {
+    final ms = timeframeMs(timeframe);
+    if (ms == null) {
+      return false;
+    }
+    final state = engine.saveState();
+    if (!engine.configure(timeframe, ms)) {
+      return false;
+    }
+    _timeframe = timeframe;
+    for (final set in [..._kept.values]) {
+      set();
+    }
+    load(bars ?? Float64List(0), lastForming: lastForming);
+    engine.restoreState(state);
     invalidate();
-    return ok;
+    return true;
   }
 
   /// Sets the size when it changed.
-  void resize(Size size) {
+  void resize(ui.Size size) {
     if (size == _size) {
       return;
     }
@@ -199,168 +266,107 @@ final class ChartController extends ChangeNotifier
     invalidate();
   }
 
-  /// Replaces the bars.
+  /// Replaces the bars, oldest first, as [packBars] gives them.
   void load(Float64List bars, {bool lastForming = true}) {
-    engine.load(bars, lastForming: lastForming);
+    // The newest ones first; what one call cannot take goes in front of them
+    var from = math.max(0, bars.length - maxBarsPerCall * barFields);
+    engine.load(Float64List.sublistView(bars, from), lastForming: lastForming);
+    while (from > 0) {
+      final end = from;
+      from = math.max(0, end - maxBarsPerCall * barFields);
+      engine.prepend(Float64List.sublistView(bars, from, end));
+    }
+    _keepPrice(bars);
     invalidate();
   }
 
-  /// Replaces the newest bars with a fresh copy, keeping the view; false when it does not reach
-  /// back to the bars held, so the caller loads instead.
+  void _keepPrice(Float64List bars) =>
+      _price = bars.length < barFields ? null : bars[bars.length - 2];
+
+  /// Replaces the newest bars with a fresh copy, keeping the view, as after a lost connection;
+  /// false when it does not reach back to the bars held, so the caller loads instead.
   bool catchUp(Float64List bars, {bool lastForming = true}) {
-    final caught = engine.catchUp(bars, lastForming: lastForming);
-    invalidate();
+    final newest = math.max(0, bars.length - maxBarsPerCall * barFields);
+    final caught = engine.catchUp(Float64List.sublistView(bars, newest), lastForming: lastForming);
+    if (caught) {
+      _keepPrice(bars);
+      invalidate();
+    }
     return caught;
   }
 
-  /// Adds older bars.
+  /// The newest bar again or the next one, for a feed that sends bars; false when bars are missing
+  /// before it, so the caller loads instead.
+  bool update(ChartBar bar, {bool lastForming = true}) {
+    final packed = packBars([bar]);
+    if (catchUp(packed, lastForming: lastForming)) {
+      return true;
+    }
+    // Its first trade opens the bar, which then is there to be replaced
+    tick(bar.time, bar.open);
+    return catchUp(packed, lastForming: lastForming);
+  }
+
+  /// Adds older bars in front, as after [ChartNeedsHistory]; returns how many were new.
   int prepend(Float64List bars) {
-    final added = engine.prepend(bars);
+    final from = math.max(0, bars.length - maxBarsPerCall * barFields);
+    final added = engine.prepend(Float64List.sublistView(bars, from));
     invalidate();
     return added;
   }
 
-  /// Adds or replaces a compare series, colour `0xrrggbbaa`; false when refused.
-  bool setCompare(String id, String label, int color, Float64List bars) {
-    final stored = engine.setCompare(id, label, color, bars);
-    invalidate();
-    return stored;
-  }
-
-  /// Removes a compare series.
-  void removeCompare(String id) {
-    if (engine.removeCompare(id)) {
-      invalidate();
-    }
-  }
-
-  /// A trade on a compare series from the market stream.
-  void compareTick(String id, DateTime at, double price) {
-    if (engine.compareTick(id, at.millisecondsSinceEpoch, price)) {
-      invalidate();
-    }
-  }
-
-  /// A trade from the market stream; alerts it crosses, and a selected pattern a closed bar
-  /// moved, reach [onEvents]. True when it opened a bar, so the one before it closed.
-  bool tick(DateTime at, double price, double volume) {
+  /// A trade from the market stream; what it fires reaches [events]. True when it opened a bar, so
+  /// the one before it closed.
+  bool tick(DateTime at, double price, [double volume = 0]) {
     final flags = engine.tick(at.millisecondsSinceEpoch, price, volume);
-    if (flags.redraw) {
-      invalidate();
-    }
-    if (flags.event) {
-      _deliverEvents();
-    }
+    _price = price;
+    _apply(flags);
     return flags.barOpened;
   }
 
-  @override
-  void _deliverEvents() {
-    final events = engine.takeEvents();
-    if (events.isNotEmpty) {
-      onEvents?.call(events);
-    }
+  /// How many trades the newest bar holds, on a chart whose bars count them.
+  void setTrades(int trades) => engine.setTrades(trades);
+
+  /// What the price pane shows and where; null before bars load.
+  ChartViewport? get viewport {
+    final v = engine.view();
+    return v == null || v.take(4).any((n) => n.isNaN)
+        ? null
+        : ChartViewport(
+            from: v[0],
+            to: v[1],
+            top: v[2],
+            bottom: v[3],
+            pane: ui.Rect.fromLTWH(v[4], v[5], v[6], v[7]),
+          );
   }
 
-  /// Adds or replaces an alert line at `price`, a decimal string; false when refused.
-  bool setAlert(String id, String label, String price, {bool triggered = false}) =>
-      _changed(engine.setAlert(id, label, price, triggered: triggered));
-
-  /// Removes an alert line; false when there is none.
-  bool removeAlert(String id) => _changed(engine.removeAlert(id));
-
-  /// Null when indicators can compile now, else a future of when they can; see
-  /// [ChartEngine.prepareIndicators].
-  Future<void>? prepareIndicators() => engine.prepareIndicators();
-
-  /// Adds or replaces an indicator from its script; the error when it does not compile.
-  ChartIndicatorError? setIndicator(
-    String id,
-    String source, {
-    Map<String, Object?> inputs = const {},
-  }) {
-    final error = engine.setIndicator(id, source, inputs: inputs);
-    invalidate();
-    return error;
+  /// What a screen reader is told.
+  ChartSummary get summary {
+    final prices = screenPrices;
+    return ChartSummary(
+      timeframe: _timeframe,
+      price: _price,
+      low: prices?.$1,
+      high: prices?.$2,
+      viewport: viewport,
+    );
   }
-
-  /// Removes an indicator; false when there is none.
-  bool removeIndicator(String id) => _changed(engine.removeIndicator(id));
-
-  /// Shows or hides an indicator; false when there is none.
-  bool indicatorVisible(String id, bool visible) => _changed(engine.indicatorVisible(id, visible));
-
-  /// Sets the user's plot colors of an indicator, null keeping a plot's own; false when none.
-  bool indicatorColors(String id, List<String?> colors) =>
-      _changed(engine.indicatorColors(id, colors));
-
-  /// Sets the trading sessions and the running session's open time.
-  void sessions(List<(int, int)> sessions, {int? openMs}) {
-    engine
-      ..setSessions(sessions)
-      ..sessionOpen(openMs);
-    invalidate();
-  }
-
-  /// Sets the session bands; false when one is unreadable.
-  bool setBands(List<ChartBand> bands) => _changed(engine.setBands(bands));
-
-  /// Sets the tick size and price limits as decimal strings; false when unreadable.
-  bool setTerms(String tickSize, {String? upperLimit, String? lowerLimit}) =>
-      _changed(engine.setTerms(tickSize, upperLimit: upperLimit, lowerLimit: lowerLimit));
-
-  /// Sets the trade lines from the client JSON array; false when unreadable.
-  bool setLines(String linesJson) => _changed(engine.setLines(linesJson));
-
-  /// Whether the stop loss and target of a group follow their entry.
-  void followExits(bool on) => engine.followExits(on);
-
-  /// Arms click trading on a side, null for off.
-  void clickTrade(ChartSide? side) => engine.clickTrade(side);
-
-  /// Shows or hides the volume bars.
-  void showVolume(bool on) {
-    engine.showVolume(on);
-    invalidate();
-  }
-
-  /// Shows or hides the session bands.
-  void showBands(bool on) {
-    engine.showBands(on);
-    invalidate();
-  }
-
-  /// Sets the drawings from their stored JSON array; returns how many were kept.
-  int setDrawings(String drawingsJson) {
-    final kept = engine.setDrawings(drawingsJson);
-    invalidate();
-    return kept;
-  }
-
-  /// Sets the trade marks: an arrow under the bar for a buy and over it for a sell.
-  int setTradeMarks(String marksJson) {
-    final kept = engine.setTradeMarks(marksJson);
-    invalidate();
-    return kept;
-  }
-
-  /// The drawings as their stored JSON array, to save after a drawings change.
-  String drawings() => engine.drawings();
 
   /// A pointer event with its time stamp, which gives a flick its speed.
-  void pointer(ChartPointerKind kind, int id, ChartDevice device, Offset at, {Duration? time}) {
+  void pointer(ChartPointerKind kind, int id, ChartDevice device, ui.Offset at, {Duration? time}) {
     _apply(engine.pointer(kind, id, device, at.dx, at.dy, atMs: _millis(time)));
-    if (device == ChartDevice.mouse) {
+    if (device == ChartDevice.mouse && !_disposed) {
       cursor.value = engine.cursor();
     }
   }
 
   /// A wheel or trackpad scroll with its time stamp; scrolls close in time keep one direction.
-  void wheel(Offset delta, Offset at, {Duration? time}) =>
+  void wheel(ui.Offset delta, ui.Offset at, {Duration? time}) =>
       _apply(engine.wheel(delta.dx, delta.dy, at.dx, at.dy, atMs: _millis(time)));
 
   /// A trackpad pinch that scales by `factor` about a point.
-  void pinch(double factor, Offset at) => _apply(engine.pinch(factor, at.dx, at.dy));
+  void pinch(double factor, ui.Offset at) => _apply(engine.pinch(factor, at.dx, at.dy));
 
   /// Whether the press in progress holds something to move or place rather than the view.
   bool get holding => engine.holding();
@@ -390,47 +396,39 @@ final class ChartController extends ChangeNotifier
     return flags.bits != 0;
   }
 
-  /// Fits the latest bars again.
+  /// Shows the newest bars again.
   void resetView() {
     engine.resetView();
     invalidate();
   }
 
-  /// Sets the magnet for drawing points and the crosshair.
-  void magnet(ChartMagnet magnet) {
-    engine.magnet(magnet);
-    invalidate();
+  /// Takes back the last change; false when there is none.
+  bool undo() => _history(engine.undo());
+
+  /// Makes the last undone change again; false when there is none.
+  bool redo() => _history(engine.redo());
+
+  bool _history(bool changed) {
+    if (changed) {
+      invalidate();
+      _deliverEvents();
+      _emit(const ChartStateChanged());
+    }
+    return changed;
   }
 
-  /// Takes back the last drawing change; true when the drawings changed and need saving.
-  bool undo() => _changed(engine.undo());
+  /// What the reader changed, to store as JSON: drawings, indicators, alerts, pane heights, the
+  /// volume profile, session shading and pattern settings. Settings, orders, shapes and compared
+  /// symbols are the app's own to keep.
+  Map<String, Object?> saveState() => jsonDecode(engine.saveState()) as Map<String, Object?>;
 
-  /// Makes the last undone drawing change again; true when the drawings changed.
-  bool redo() => _changed(engine.redo());
-
-  /// Keeps a copy of the selected drawing; false when none is selected.
-  bool copyDrawing() => _changed(engine.copyDrawing());
-
-  /// Pastes the copied drawing 5 bars later and selects it; true when the drawings changed.
-  bool pasteDrawing() => _changed(engine.pasteDrawing());
-
-  /// Shows the next replay bar, for a step button or the host's play timer.
-  bool replayStep() => _changed(engine.replayStep());
-
-  /// Hides the newest replay bar.
-  bool replayBack() => _changed(engine.replayBack());
-
-  /// Ends replay.
-  bool stopReplay() => _changed(engine.stopReplay());
-
-  /// Turns replay pick mode on or off.
-  void replayPick(bool on) {
-    engine.replayPick(on);
-    invalidate();
+  /// Puts back a saved state, once the bars are loaded; false when it does not read.
+  Future<bool> restoreState(Map<String, Object?> state) async {
+    if (has(ChartPlugin.indicators)) {
+      await engine.prepareIndicators();
+    }
+    return !_disposed && _changed(engine.restoreState(jsonEncode(state)));
   }
-
-  /// Bars shown while replaying, 0 when not replaying.
-  int get replayShown => engine.replayShown();
 
   @override
   bool _changed(bool changed) {
@@ -440,41 +438,74 @@ final class ChartController extends ChangeNotifier
     return changed;
   }
 
-  /// Shows the visible range volume profile in `rows` rows (clamped to 4 to 200); 0 hides it.
-  void volumeProfile(int rows) {
-    engine.volumeProfile(rows);
-    invalidate();
-  }
-
-  /// Picks the drawing tool by its stored name, or null to stop drawing; false when the name
-  /// is unknown and drawing stopped.
-  bool setTool(String? name) {
-    final picked = engine.setTool(name);
-    invalidate();
-    return picked;
-  }
-
   /// The stored height share of the pane of indicator `id`, or null for the default.
   double? paneShare(String id) => engine.paneShare(id);
 
-  /// Restores a saved height share of the pane of indicator `id`, or null for the default.
+  /// Sets the height share of the pane of indicator `id`, or null for the default.
   void setPaneShare(String id, double? share) {
     engine.setPaneShare(id, share);
     invalidate();
   }
 
-  /// Passes the clock to the bar-close countdown, or null to hide it; renders only when the
-  /// shown text changed, so a caller may pass every frame.
-  void setNow(DateTime? now) {
-    if (engine.setNow(now?.toUtc().millisecondsSinceEpoch)) {
-      invalidate();
+  /// Whether the time left in the newest bar shows, counted by the clock of the device.
+  bool get countdown => _countdown;
+  set countdown(bool on) {
+    _countdown = on;
+    _tellTime();
+    if (!on) {
+      setNow(null);
     }
+  }
+
+  // Once a second, on the second, and only while it can be seen
+  void _tellTime() {
+    _clock?.cancel();
+    _clock = null;
+    if (!_countdown || !_shown || _disposed) {
+      return;
+    }
+    final now = DateTime.now();
+    setNow(now);
+    _clock = Timer(Duration(milliseconds: 1000 - now.millisecond), _tellTime);
+  }
+
+  /// Passes a clock of the app's own to the bar-close countdown, or null to hide it; renders only
+  /// when the shown text changed, so a caller may pass every frame.
+  void setNow(DateTime? now) => _changed(engine.setNow(now?.millisecondsSinceEpoch));
+
+  /// The chart as a picture of its size on screen, in device pixels.
+  Future<ui.Image> image() {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder)..scale(devicePixelRatio);
+    final atlas = atlasImage;
+    if (atlas != null && _scenes.ready) {
+      drawScenes(canvas, _scenes, atlasPaint(atlas), devicePixelRatio);
+    } else if (layered) {
+      final text = ChartTextCache(fontFamily);
+      final l = _layers;
+      replayFrame(canvas, l.base, text, to: l.baseSplit);
+      replayFrame(canvas, l.live, text, to: l.liveSplit);
+      replayFrame(canvas, l.base, text, from: l.baseSplit);
+      replayFrame(canvas, l.live, text, from: l.liveSplit);
+    } else {
+      replayFrame(canvas, _frame, ChartTextCache(fontFamily));
+    }
+    final picture = recorder.endRecording();
+    final size = _size * devicePixelRatio;
+    return picture
+        .toImage(math.max(1, size.width.ceil()), math.max(1, size.height.ceil()))
+        .whenComplete(picture.dispose);
   }
 
   @override
   void dispose() {
+    if (_disposed) {
+      return;
+    }
     _disposed = true;
+    _clock?.cancel();
     _disposeScenes();
+    unawaited(_events.close());
     cursor.dispose();
     engine.dispose();
     super.dispose();
@@ -482,53 +513,3 @@ final class ChartController extends ChangeNotifier
 }
 
 double _millis(Duration? time) => time == null ? double.nan : time.inMicroseconds / 1000;
-
-/// The DOM `KeyboardEvent.code` of the keys the chart reads, so Option+R reads as R on a Mac.
-String? physicalCode(PhysicalKeyboardKey key) {
-  final letter = _letters[key];
-  if (letter != null) {
-    return letter;
-  }
-  if (key == PhysicalKeyboardKey.escape) {
-    return 'Escape';
-  }
-  if (key == PhysicalKeyboardKey.delete) {
-    return 'Delete';
-  }
-  if (key == PhysicalKeyboardKey.backspace) {
-    return 'Backspace';
-  }
-  if (key == PhysicalKeyboardKey.enter || key == PhysicalKeyboardKey.numpadEnter) {
-    return 'Enter';
-  }
-  if (key == PhysicalKeyboardKey.arrowLeft) {
-    return 'ArrowLeft';
-  }
-  if (key == PhysicalKeyboardKey.arrowRight) {
-    return 'ArrowRight';
-  }
-  if (key == PhysicalKeyboardKey.equal) {
-    return 'Equal';
-  }
-  if (key == PhysicalKeyboardKey.minus) {
-    return 'Minus';
-  }
-  if (key == PhysicalKeyboardKey.numpadAdd) {
-    return 'NumpadAdd';
-  }
-  if (key == PhysicalKeyboardKey.numpadSubtract) {
-    return 'NumpadSubtract';
-  }
-  return null;
-}
-
-// Letters the engine binds: R resets, A asks for an alert, Z and Y undo and redo, C and V copy
-// and paste a drawing
-final Map<PhysicalKeyboardKey, String> _letters = {
-  PhysicalKeyboardKey.keyR: 'KeyR',
-  PhysicalKeyboardKey.keyA: 'KeyA',
-  PhysicalKeyboardKey.keyZ: 'KeyZ',
-  PhysicalKeyboardKey.keyY: 'KeyY',
-  PhysicalKeyboardKey.keyC: 'KeyC',
-  PhysicalKeyboardKey.keyV: 'KeyV',
-};
