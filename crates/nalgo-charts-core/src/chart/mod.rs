@@ -1,7 +1,6 @@
 //! The chart: bars, view, scales, indicators, trade lines and drawings together, with
 //! the input that moves them and the frame that draws them.
 
-mod alerts;
 mod axes;
 mod brush;
 mod catch_up;
@@ -45,16 +44,15 @@ use std::sync::Arc;
 
 use rust_decimal::Decimal;
 
-pub use alerts::{AlertDrag, AlertLine, MAX_ALERTS};
 pub use cursor::Cursor;
 pub use events::{
-    ChartEvent, DrawingGrab, Gesture, Key, Modifiers, Pan, Pointer, PointerKind, PointerType,
-    Response, RowGrab,
+    ChartEvent, DrawingGrab, Event, Gesture, Hold, Key, Modifiers, Pan, PluginEvent, Pointer,
+    PointerKind, PointerType, Response, RowGrab,
 };
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
-pub use grab::Grab;
+pub use grab::{Follow, Grab, line_reach};
 pub use history::MAX_UNDO;
-pub use levels::{Quote, ink_on};
+pub use levels::{Quote, Taken, ink_on};
 pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
 pub use motion::{Advance, MAX_SMOOTH_MS, SETTLE_PX, SMOOTH_MS};
@@ -78,6 +76,9 @@ use crate::scale::Scale;
 use crate::theme::Theme;
 use crate::trading::{InstrumentTerms, TradeLines};
 use crate::view::View;
+
+/// Most events kept for a host that does not take them.
+const MAX_EVENTS: usize = 256;
 
 /// A drawing being placed point by point.
 #[derive(Clone, Debug, PartialEq)]
@@ -115,8 +116,8 @@ pub struct Chart {
     // Indicator pane heights as shares of the height above the time axis
     pane_shares: ById<f64>,
     lines: TradeLines,
-    alerts: Vec<alerts::AlertLine>,
-    fired_alerts: Vec<String>,
+    // Events that came with no input, until the host takes them
+    events: Vec<ChartEvent>,
     trade_marks: Vec<TradeMark>,
     terms: InstrumentTerms,
     patterns: patterns::Overlay,
@@ -198,8 +199,7 @@ impl Chart {
             history: history::History::default(),
             pane_shares: ById::new(),
             lines: TradeLines::default(),
-            alerts: Vec::new(),
-            fired_alerts: Vec::new(),
+            events: Vec::new(),
             trade_marks: Vec::new(),
             terms: InstrumentTerms::default(),
             patterns: patterns::Overlay::default(),
@@ -367,14 +367,14 @@ impl Chart {
         // alerts still follow the market
         if let Some(replay) = &mut self.replay {
             if let Some(before) = replay.tick(at_ms, price, volume) {
-                self.check_alerts(before, price);
+                self.trade_passed(before, price);
             }
             return TickEffect::Ignored;
         }
         let before = self.bars.last().map(|b| b.close);
         let effect = self.bars.tick(at_ms, price, volume);
         if let (Some(before), true) = (before, effect != TickEffect::Ignored) {
-            self.check_alerts(before, price);
+            self.trade_passed(before, price);
         }
         if effect != TickEffect::Ignored {
             crate::heikin_ashi::sync(&mut self.heikin_ashi, self.bars.as_slice());
@@ -395,6 +395,29 @@ impl Chart {
             }
         }
         effect
+    }
+
+    /// Raises an event that came with no input, such as one a trade led to.
+    pub fn raise(&mut self, event: impl Event) {
+        if self.events.len() < MAX_EVENTS {
+            self.events.push(ChartEvent::plugin(event));
+        }
+    }
+
+    /// The events raised since the last call without an input, in order. A host takes them after
+    /// each trade.
+    pub fn take_events(&mut self) -> Vec<ChartEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Notes that something over the drawings changed, which only the top layer shows.
+    pub fn touch_top(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    /// Where the crosshair is.
+    pub fn crosshair(&self) -> Option<Point> {
+        self.crosshair
     }
 
     /// Sets how many trades the forming bar holds, on a chart whose bars count them (`100t`); a
@@ -428,8 +451,6 @@ impl Chart {
     }
 }
 
-#[cfg(test)]
-mod below_zero_tests;
 #[cfg(test)]
 mod catch_up_tests;
 #[cfg(test)]

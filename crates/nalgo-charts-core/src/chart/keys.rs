@@ -12,6 +12,9 @@ impl Chart {
     /// Handles a key press.
     pub fn key(&mut self, key: &Key) -> Response {
         self.touch_view();
+        if let Some(taken) = self.key_plugins(key) {
+            return taken;
+        }
         let m = key.modifiers;
         let plain = !m.alt && !m.ctrl && !m.meta && !m.shift;
         let plot = self.layout().plot;
@@ -20,9 +23,6 @@ impl Chart {
             "KeyR" if m.alt && !m.ctrl && !m.meta && !m.shift && !key.repeat => {
                 self.reset_view();
                 Response::redraw()
-            }
-            "KeyA" if m.alt && !m.ctrl && !m.meta && !m.shift && !key.repeat => {
-                self.request_alert().unwrap_or_default()
             }
             "ArrowRight" if self.replay.is_some() && m.shift && !m.alt && !m.ctrl && !m.meta => {
                 self.replay_step();
@@ -70,6 +70,7 @@ impl Chart {
                 self.tool = None;
                 self.draft = None;
                 self.lines.cancel();
+                self.plugins_let_go();
                 self.gesture = Gesture::Idle;
                 Response {
                     redraw: true,

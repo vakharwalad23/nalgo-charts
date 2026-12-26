@@ -288,7 +288,7 @@ impl Look {
     }
 
     /// Height of a tag on an axis.
-    pub(crate) fn tag_height(&self) -> f64 {
+    pub fn tag_height(&self) -> f64 {
         self.text + 7.0
     }
 

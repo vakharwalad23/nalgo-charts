@@ -235,10 +235,7 @@ impl Chart {
             flow.home = self.view.glide_home(k, count, width);
         }
         self.flow = flow;
-        let wants = self
-            .history_check(width)
-            .events
-            .contains(&ChartEvent::NeedHistory);
+        let wants = !self.history_check(width).events.is_empty();
         (true, !flow.idle(), wants)
     }
 

@@ -131,7 +131,7 @@ impl Chart {
         self.draw_level_lines(p, frame);
         self.draw_last_price(p, frame);
         self.draw_high_low(p, frame);
-        self.draw_alerts(p, frame);
+        self.paint_plugins(frame, Place::Lines, p);
         self.draw_trade_lines(p, frame);
     }
 

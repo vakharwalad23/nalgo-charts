@@ -63,7 +63,7 @@ fn a_focused_pattern_queues_its_fields_and_then_its_breakout() {
     host.set_patterns(0b010, 5);
     assert!(host.focus_pattern(id));
     let (kind, fields) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::PatternSelected);
+    assert_eq!(kind, 9);
     assert_eq!(fields["id"].as_f64(), Some(id));
     assert_eq!(fields["kind"], "double_top");
     assert_eq!(fields["label"], "Double top");

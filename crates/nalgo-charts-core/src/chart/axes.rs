@@ -30,7 +30,8 @@ pub(crate) struct TimeLabel {
 }
 
 impl Chart {
-    pub(super) fn decimals(&self) -> usize {
+    /// Decimals a price of the instrument shows, as its tick has them.
+    pub fn decimals(&self) -> usize {
         self.terms.decimals() as usize
     }
 

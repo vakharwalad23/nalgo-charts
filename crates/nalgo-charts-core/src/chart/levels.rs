@@ -31,10 +31,11 @@ pub struct Quote {
 
 /// Rows already taken on the axis, top and bottom each.
 #[derive(Debug, Default)]
-pub(crate) struct Taken(Vec<(f64, f64)>);
+pub struct Taken(Vec<(f64, f64)>);
 
 impl Taken {
-    pub(crate) fn add(&mut self, top: f64, bottom: f64) {
+    /// Takes the rows from `top` to `bottom`.
+    pub fn add(&mut self, top: f64, bottom: f64) {
         self.0.push((top, bottom));
     }
 

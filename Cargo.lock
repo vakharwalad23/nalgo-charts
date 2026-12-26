@@ -213,6 +213,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "nalgo-charts"
 version = "0.1.0"
 dependencies = [
+ "nalgo-charts-alerts",
  "nalgo-charts-compare",
  "nalgo-charts-core",
  "nalgo-charts-import",
@@ -222,6 +223,14 @@ dependencies = [
  "nalgo-charts-sessions",
  "nalgo-charts-time",
  "nalgo-charts-volume-profile",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-alerts"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
  "rust_decimal",
 ]
 

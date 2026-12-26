@@ -131,10 +131,11 @@ pub extern "C" fn nalgo_chart_out_len(handle: *mut ChartHost) -> u32 {
 }
 
 /// Takes the oldest queued event: 0 none, 1 alert moved, 2 alert requested, 3 alert fired,
-/// 4 line dropped, 5 line button, 6 line locked, 7 trade at, 8 drawing selected.
+/// 4 line dropped, 5 line button, 6 line locked, 7 trade at, 8 drawing selected, 9 pattern
+/// selected, 10 an event of any other plugin.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_next_event(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| h.next_event().map_or(0, |k| k as u32))
+    with(handle, 0, |h| h.next_event().unwrap_or(0))
 }
 
 /// The JSON text of the event last taken, valid until the next take.

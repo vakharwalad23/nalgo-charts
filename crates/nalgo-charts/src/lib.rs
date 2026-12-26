@@ -8,6 +8,8 @@
 //! A chart is built with the plugins it needs, each a feature of its own; `plugins` turns on all of
 //! them and `with_plugins` adds every one this build has. `full` turns everything on.
 
+#[cfg(feature = "alerts")]
+pub use nalgo_charts_alerts as alerts;
 #[cfg(feature = "compare")]
 pub use nalgo_charts_compare as compare;
 pub use nalgo_charts_core::*;
@@ -31,6 +33,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(sessions::Sessions::default());
     #[cfg(feature = "compare")]
     let chart = chart.with(compare::Compares::default());
+    #[cfg(feature = "alerts")]
+    let chart = chart.with(alerts::Alerts::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

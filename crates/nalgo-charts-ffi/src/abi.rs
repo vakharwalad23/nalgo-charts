@@ -137,19 +137,6 @@ pub extern "C" fn nalgo_chart_replay_shown(handle: *mut ChartHost) -> u32 {
     with(handle, 0, |h| h.replay_shown())
 }
 
-/// Adds or replaces an alert from `id\tlabel\tprice\ttriggered` in the text input; 1 when
-/// stored.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_alert(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_alert(len(text_len))))
-}
-
-/// Removes the alert whose id is in the text input; 1 when one was removed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_remove_alert(handle: *mut ChartHost, id_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.remove_alert(len(id_len))))
-}
-
 /// Takes back the last drawing change; 1 when the drawings changed and need saving.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_undo(handle: *mut ChartHost) -> u32 {
@@ -466,8 +453,6 @@ mod tests {
         assert!(nalgo_chart_vertex_colors(h, 1).is_null());
         assert!(nalgo_chart_vertex_indices(h, 2).is_null());
         assert_eq!(nalgo_chart_index_count(h, 0), 0);
-        assert_eq!(nalgo_chart_set_alert(h, 4), 0);
-        assert_eq!(nalgo_chart_remove_alert(h, 4), 0);
         nalgo_chart_free(h);
     }
 }

@@ -128,31 +128,6 @@ fn a_sideways_drag_on_a_line_pans_unless_it_holds_the_label() {
 }
 
 #[test]
-fn an_alert_shakes_free_the_same_way() {
-    let mut c = chart();
-    c.set_lines(Vec::new());
-    assert!(c.set_alert("a", "Above", dec!(24505), false));
-    let y = c.frame().price.y_of(24_505.0);
-    send(
-        &mut c,
-        PointerKind::Down,
-        PointerType::Mouse,
-        300.0,
-        y + 3.0,
-    );
-    send(
-        &mut c,
-        PointerKind::Move,
-        PointerType::Mouse,
-        300.0,
-        y + 5.0,
-    );
-    let up = send(&mut c, PointerKind::Up, PointerType::Mouse, 300.0, y + 5.0);
-    assert!(up.events.is_empty());
-    assert_eq!(c.alerts()[0].price, dec!(24505));
-}
-
-#[test]
 fn the_cursor_tells_what_a_press_would_take() {
     let mut c = chart();
     let y = row(&c);

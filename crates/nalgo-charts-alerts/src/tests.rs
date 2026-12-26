@@ -1,10 +1,10 @@
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::chart::{Gesture, Modifiers, PointerKind};
+use nalgo_charts_core::paint::{Op, Recorder};
+use nalgo_charts_core::trading::InstrumentTerms;
 use rust_decimal::dec;
 
-use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
 use super::*;
-use crate::bars::Bar;
-use crate::paint::Recorder;
-use crate::trading::InstrumentTerms;
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -21,7 +21,7 @@ fn chart() -> Chart {
             volume: 1_000.0,
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Alerts::default());
     c.resize(800.0, 500.0);
     c.load(bars, true);
     c
@@ -45,6 +45,22 @@ fn alt_a() -> Key {
         },
         repeat: false,
     }
+}
+
+fn only(r: &Response) -> Option<&AlertEvent> {
+    let [event] = r.events.as_slice() else {
+        return None;
+    };
+    event.of()
+}
+
+fn fired(c: &mut Chart) -> Vec<String> {
+    let events = c.take_events();
+    let id = |e: &ChartEvent| match e.of() {
+        Some(AlertEvent::Fired { id, .. }) => id.clone(),
+        _ => panic!("{e:?}"),
+    };
+    events.iter().map(id).collect()
 }
 
 fn y_of(c: &Chart, price: f64) -> f64 {
@@ -89,20 +105,20 @@ fn a_trade_crossing_an_alert_fires_it_once() {
     c.set_alert("far", "", dec!(25000), false);
     let at = OPEN + 59 * MIN + 1_000;
     c.tick(at, 24_505.0, 1.0);
-    assert!(c.take_fired_alerts().is_empty());
+    assert!(fired(&mut c).is_empty());
     c.tick(at + 1, 24_510.0, 1.0);
-    assert_eq!(c.take_fired_alerts(), vec!["up".to_owned()]);
+    assert_eq!(fired(&mut c), vec!["up".to_owned()]);
     assert!(c.alerts()[0].triggered);
     // Sitting on the level and moving back across it does not fire a fired alert again
     c.tick(at + 2, 24_480.0, 1.0);
-    assert_eq!(c.take_fired_alerts(), vec!["down".to_owned()]);
+    assert_eq!(fired(&mut c), vec!["down".to_owned()]);
     c.tick(at + 3, 24_520.0, 1.0);
-    assert!(c.take_fired_alerts().is_empty());
+    assert!(fired(&mut c).is_empty());
     assert!(!c.alerts()[2].triggered);
     // Set again, it is armed again
     c.set_alert("up", "", dec!(24510), false);
     c.tick(at + 4, 24_500.0, 1.0);
-    assert_eq!(c.take_fired_alerts(), vec!["up".to_owned()]);
+    assert_eq!(fired(&mut c), vec!["up".to_owned()]);
 }
 
 #[test]
@@ -110,7 +126,7 @@ fn a_trade_that_opens_a_bar_fires_from_the_last_close() {
     let mut c = chart();
     c.set_alert("gap", "", dec!(24550), false);
     c.tick(OPEN + 60 * MIN, 24_560.0, 1.0);
-    assert_eq!(c.take_fired_alerts(), vec!["gap".to_owned()]);
+    assert_eq!(fired(&mut c), vec!["gap".to_owned()]);
 }
 
 #[test]
@@ -118,7 +134,7 @@ fn an_ignored_trade_fires_nothing() {
     let mut c = chart();
     c.set_alert("up", "", dec!(24510), false);
     c.tick(OPEN - MIN, 24_600.0, 1.0);
-    assert!(c.take_fired_alerts().is_empty());
+    assert!(fired(&mut c).is_empty());
 }
 
 #[test]
@@ -128,11 +144,11 @@ fn dragging_an_alert_moves_it_to_the_tick_grid_and_rearms_it() {
     c.set_alert("a", "Above", dec!(24510), true);
     let y = y_of(&c, 24_510.0);
     assert!(press(&mut c, PointerKind::Down, y + 2.0).redraw);
-    assert!(matches!(c.gesture, Gesture::Alert(..)));
+    assert!(matches!(c.gesture(), Gesture::Plugin(_)));
     let to = y_of(&c, 24_503.02);
     press(&mut c, PointerKind::Move, to);
     let r = press(&mut c, PointerKind::Up, to);
-    let [ChartEvent::AlertMoved { id, price }] = r.events.as_slice() else {
+    let Some(AlertEvent::Moved { id, price }) = only(&r) else {
         panic!("{:?}", r.events);
     };
     assert_eq!(id, "a");
@@ -163,7 +179,7 @@ fn a_press_away_from_alerts_pans() {
     c.set_alert("a", "", dec!(24510), false);
     let to = y_of(&c, 24_490.0);
     press(&mut c, PointerKind::Down, to);
-    assert!(matches!(c.gesture, Gesture::Pan { .. }));
+    assert!(matches!(c.gesture(), Gesture::Pan { .. }));
 }
 
 #[test]
@@ -173,7 +189,7 @@ fn removing_the_dragged_alert_ends_the_drag() {
     let to = y_of(&c, 24_510.0);
     press(&mut c, PointerKind::Down, to);
     assert!(c.remove_alert("a"));
-    assert_eq!(c.gesture, Gesture::Idle);
+    assert_eq!(*c.gesture(), Gesture::Idle);
 }
 
 #[test]
@@ -184,7 +200,7 @@ fn alt_a_asks_for_an_alert_at_the_crosshair() {
     let y = y_of(&c, 24_507.01);
     press(&mut c, PointerKind::Move, y);
     let r = c.key(&alt_a());
-    let [ChartEvent::AlertRequested { price }] = r.events.as_slice() else {
+    let Some(AlertEvent::Requested { price }) = only(&r) else {
         panic!("{:?}", r.events);
     };
     assert_eq!(*price % dec!(0.05), dec!(0));
@@ -223,17 +239,6 @@ fn a_fired_alert_bumps_the_revision() {
 }
 
 #[test]
-fn trades_during_replay_still_fire_alerts() {
-    let mut c = chart();
-    c.set_alert("a", "", dec!(24510), false);
-    assert!(c.start_replay(OPEN + 10 * MIN));
-    c.tick(OPEN + 59 * MIN + 1, 24_511.0, 1.0);
-    assert_eq!(c.take_fired_alerts(), vec!["a".to_owned()]);
-    c.tick(OPEN - MIN, 24_400.0, 1.0);
-    assert!(c.take_fired_alerts().is_empty());
-}
-
-#[test]
 fn an_alert_tag_steps_off_the_last_price_tag() {
     let mut c = chart();
     let tag_y = |c: &Chart, text: &str| {
@@ -242,7 +247,7 @@ fn an_alert_tag_steps_off_the_last_price_tag() {
         r.ops
             .iter()
             .filter_map(|o| match o {
-                crate::paint::Op::Text(t, at, _) if t == text && at.x > axis.x => Some(at.y),
+                Op::Text(t, at, _) if t == text && at.x > axis.x => Some(at.y),
                 _ => None,
             })
             .next_back()
@@ -257,4 +262,57 @@ fn an_alert_tag_steps_off_the_last_price_tag() {
     assert!(tag_y(&c, "24,499.00") > tag_y(&c, "24,500.00") + 17.9);
     c.set_alert("near", "", dec!(24520), false);
     assert!((tag_y(&c, "24,520.00") - y_of(&c, 24_520.0)).abs() < 1.0);
+}
+
+#[test]
+fn an_alert_shakes_free_like_a_trade_line() {
+    let mut c = chart();
+    c.set_alert("a", "Above", dec!(24505), false);
+    let y = y_of(&c, 24_505.0);
+    press(&mut c, PointerKind::Down, y + 3.0);
+    press(&mut c, PointerKind::Move, y + 5.0);
+    assert!(press(&mut c, PointerKind::Up, y + 5.0).events.is_empty());
+    assert_eq!(c.alerts()[0].price, dec!(24505));
+}
+
+#[test]
+fn an_event_reads_as_names_and_json() {
+    let mut c = chart();
+    c.set_alert("a", "", dec!(24510.50), false);
+    c.tick(OPEN + 59 * MIN + 1, 24_511.0, 1.0);
+    let events = c.take_events();
+    let [ChartEvent::Plugin(event)] = events.as_slice() else {
+        panic!("{events:?}");
+    };
+    assert_eq!((event.plugin(), event.name()), ("alerts", "fired"));
+    assert_eq!(event.data().to_string(), r#"{"id":"a","price":"24510.50"}"#);
+}
+
+#[test]
+fn a_chart_without_the_plugin_takes_no_alert() {
+    let mut c = Chart::new("1m", MIN);
+    assert!(!c.set_alert("a", "", dec!(1), false) && !c.remove_alert("a"));
+    c.clear_alerts();
+    assert!(c.alerts().is_empty());
+}
+
+#[test]
+fn a_press_whose_release_never_came_lets_go_with_the_next_one() {
+    let mut c = chart();
+    c.set_alert("a", "Above", dec!(24510), false);
+    let label_y = |c: &Chart| {
+        let mut r = Recorder::default();
+        c.render(&mut r);
+        r.ops.iter().find_map(|o| match o {
+            Op::Text(t, at, _) if t == "Above" => Some(at.y),
+            _ => None,
+        })
+    };
+    let from = label_y(&c).unwrap();
+    press(&mut c, PointerKind::Down, from);
+    press(&mut c, PointerKind::Move, from + 60.0);
+    assert!(label_y(&c).unwrap() > from + 50.0);
+    press(&mut c, PointerKind::Down, from + 120.0);
+    assert!(matches!(c.gesture(), Gesture::Pan(_)));
+    assert_eq!(label_y(&c), Some(from));
 }

@@ -156,7 +156,7 @@ impl Plugin for Compares {
     }
 
     fn hooks(&self) -> Hooks {
-        Hooks::PAINT | Hooks::RANGE | Hooks::LEGEND
+        Hooks::paint(Place::OverBars) | Hooks::RANGE | Hooks::LEGEND
     }
 
     fn rank(&self) -> u8 {
@@ -228,8 +228,8 @@ impl Plugin for Compares {
         y
     }
 
-    fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
-        if place != Place::OverBars || !frame.layer.base() {
+    fn paint(&self, chart: &Chart, frame: &Frame, _: Place, p: &mut dyn Painter) {
+        if !frame.layer.base() {
             return;
         }
         let Some(visible) = frame.visible else {

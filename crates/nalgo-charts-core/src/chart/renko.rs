@@ -271,7 +271,7 @@ impl Chart {
         };
         let live = renko.live().unwrap_or_default();
         if let Some(before) = before {
-            self.check_alerts(before, price);
+            self.trade_passed(before, price);
         }
         // Replay shows past bricks; the new ones wait behind it
         if self.replay.is_some() {

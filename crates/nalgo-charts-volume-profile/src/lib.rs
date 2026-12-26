@@ -67,15 +67,15 @@ impl Plugin for VolumeProfile {
     }
 
     fn hooks(&self) -> Hooks {
-        Hooks::PAINT
+        Hooks::paint(Place::UnderBars)
     }
 
     fn rank(&self) -> u8 {
         rank::VOLUME_PROFILE
     }
 
-    fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
-        if self.rows > 0 && place == Place::UnderBars && frame.layer.base() {
+    fn paint(&self, chart: &Chart, frame: &Frame, _: Place, p: &mut dyn Painter) {
+        if self.rows > 0 && frame.layer.base() {
             draw(chart, frame, usize::from(self.rows), p);
         }
     }

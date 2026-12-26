@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use nalgo_charts::alerts::AlertsChart;
 use nalgo_charts::bars::Bar;
 use nalgo_charts::chart::*;
 use nalgo_charts::compare::CompareChart;

@@ -12,7 +12,7 @@ macro_rules! painter {
             }
 
             fn hooks(&self) -> Hooks {
-                Hooks::PAINT
+                Hooks::paint(Place::UnderBars)
             }
 
             fn rank(&self) -> u8 {

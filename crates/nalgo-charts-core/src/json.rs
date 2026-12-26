@@ -88,8 +88,17 @@ impl Json {
     }
 
     /// An object from its fields.
-    pub fn object<const N: usize>(fields: [(&str, Self); N]) -> Self {
-        Self::Object(fields.map(|(n, v)| (n.to_owned(), v)).into())
+    pub fn object<const N: usize>(mut fields: [(&str, Self); N]) -> Self {
+        Self::taken(&mut fields)
+    }
+
+    // Compiled once instead of once per number of fields
+    #[inline(never)]
+    fn taken(fields: &mut [(&str, Self)]) -> Self {
+        let take = |(name, value): &mut (&str, Self)| {
+            ((*name).to_owned(), std::mem::replace(value, Self::Null))
+        };
+        Self::Object(fields.iter_mut().map(take).collect())
     }
 }
 

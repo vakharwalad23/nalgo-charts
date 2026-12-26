@@ -208,10 +208,7 @@ fn selecting_a_drawing_queues_its_id() {
     let down = host.pointer(0, 1, 0, Spot::untimed(300.0, y));
     host.pointer(2, 1, 0, Spot::untimed(300.0, y));
     assert_ne!(down.0 & Flags::EVENT, 0);
-    assert_eq!(
-        host.next_event(),
-        Some(super::super::events::EventKind::DrawingSelected)
-    );
+    assert_eq!(host.next_event(), Some(8));
     let fields: Value = serde_json::from_slice(host.event_text()).unwrap();
     assert_eq!(fields["id"], "d1");
 }

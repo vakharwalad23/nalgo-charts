@@ -95,7 +95,7 @@ impl Plugin for Sessions {
     }
 
     fn hooks(&self) -> Hooks {
-        Hooks::PAINT | Hooks::BARS
+        Hooks::paint(Place::UnderVolume) | Hooks::BARS
     }
 
     fn rank(&self) -> u8 {
@@ -108,8 +108,8 @@ impl Plugin for Sessions {
         }
     }
 
-    fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
-        if self.shown && place == Place::UnderVolume && frame.layer.base() {
+    fn paint(&self, chart: &Chart, frame: &Frame, _: Place, p: &mut dyn Painter) {
+        if self.shown && frame.layer.base() {
             draw(&self.placed, chart, frame, p);
         }
     }

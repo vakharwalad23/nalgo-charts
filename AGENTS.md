@@ -21,6 +21,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-patterns` | chart pattern detection on closed bars |
 | `crates/nalgo-charts-sessions` | plugin: shaded and labelled time ranges, such as an auction |
 | `crates/nalgo-charts-compare` | plugin: other symbols as lines on the price pane |
+| `crates/nalgo-charts-alerts` | plugin: price alert lines: dragged, asked for at the crosshair, fired by trades |
 | `crates/nalgo-charts-volume-profile` | plugin: volume by price of the bars on screen |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `bench/` | benchmarks and their saved results |

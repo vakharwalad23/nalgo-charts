@@ -1,9 +1,14 @@
-use super::*;
-use crate::bars::{Bar, TickEffect};
-use crate::json::Json;
-use crate::paint::{Op, Recorder};
-use crate::scale::ScaleMode;
-use crate::trading::Side;
+//! A chart whose prices go to zero and below, with every plugin.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use nalgo_charts::alerts::AlertsChart;
+use nalgo_charts::bars::{Bar, TickEffect};
+use nalgo_charts::chart::*;
+use nalgo_charts::json::Json;
+use nalgo_charts::paint::{Op, Recorder};
+use nalgo_charts::scale::ScaleMode;
+use nalgo_charts::trading::Side;
 use rust_decimal::dec;
 
 const MIN: i64 = 60_000;
@@ -22,7 +27,7 @@ fn bar(i: i64, close: f64) -> Bar {
 
 // Closes of 10, 9, ... down through zero to -9
 fn falling() -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(900.0, 500.0);
     c.load((0..20).map(|i| bar(i, 10.0 - i as f64)).collect(), true);
     c
@@ -58,7 +63,7 @@ fn trades_take_a_price_through_zero() {
 
 #[test]
 fn a_rise_reads_as_a_rise_from_a_price_below_zero() {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(900.0, 500.0);
     c.set_look(with_change());
     c.load(vec![bar(0, -10.0), bar(1, -5.0)], true);
@@ -76,7 +81,7 @@ fn a_rise_reads_as_a_rise_from_a_price_below_zero() {
 
 #[test]
 fn a_change_from_zero_has_no_percent() {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(900.0, 500.0);
     c.set_look(with_change());
     c.load(vec![bar(0, 0.0), bar(1, 2.0)], true);

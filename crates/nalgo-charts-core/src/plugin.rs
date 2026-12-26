@@ -5,16 +5,22 @@ use std::any::{Any, TypeId};
 use std::fmt;
 use std::ops::BitOr;
 
-use crate::chart::{Chart, Frame};
+use crate::chart::{Chart, Cursor, Frame, Key, Pointer, Response, Taken};
 use crate::paint::Painter;
 
 /// The places a plugin is called at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Hooks(u32);
 
+// The bits under it name methods, the ones from it on places to paint at
+const FIRST_PLACE: u32 = 16;
+
 impl Hooks {
-    /// `Plugin::paint`.
-    pub const PAINT: Self = Self(1);
+    /// `Plugin::paint` at one place.
+    pub const fn paint(place: Place) -> Self {
+        Self(1 << (FIRST_PLACE + place as u32))
+    }
+
     /// `Plugin::bars`.
     pub const BARS: Self = Self(1 << 1);
 
@@ -22,6 +28,15 @@ impl Hooks {
     pub const RANGE: Self = Self(1 << 2);
     /// `Plugin::legend` and `Plugin::legend_rows`.
     pub const LEGEND: Self = Self(1 << 3);
+
+    /// `Plugin::trade`.
+    pub const TRADE: Self = Self(1 << 4);
+    /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release` and `let_go`.
+    pub const POINTER: Self = Self(1 << 5);
+    /// `Plugin::key`, and `let_go` for Escape.
+    pub const KEYS: Self = Self(1 << 6);
+    /// `Plugin::tag_rows`.
+    pub const TAGS: Self = Self(1 << 7);
 
     /// Whether every hook of `other` is among these.
     pub const fn has(self, other: Self) -> bool {
@@ -47,6 +62,11 @@ pub enum Place {
     UnderBars,
     /// Over the bars.
     OverBars,
+    /// Over the drawings and the last price line.
+    Lines,
+    /// On the price axis, over the last price tag. Here the plugin that paints on top elsewhere
+    /// comes first.
+    Tags,
 }
 
 /// What became of the bars a chart shows.
@@ -62,8 +82,9 @@ pub enum Change {
     Opened,
 }
 
-/// The order plugins stand in, whatever order they were added in; the same place keeps the order
-/// they were added in. A later one paints over an earlier one.
+/// The order plugins stand in, whatever order they were added in; the same rank keeps the order
+/// they were added in. A later one paints over an earlier one, and is the first to be offered a
+/// press, a hover or a key.
 pub mod rank {
     /// Shaded time ranges.
     pub const SESSIONS: u8 = 10;
@@ -71,6 +92,8 @@ pub mod rank {
     pub const VOLUME_PROFILE: u8 = 20;
     /// Lines of other symbols.
     pub const COMPARE: u8 = 30;
+    /// Price alerts.
+    pub const ALERTS: u8 = 80;
     /// A plugin that names no place of its own.
     pub const LAST: u8 = 255;
 }
@@ -130,7 +153,68 @@ pub trait Plugin: Any + Send + Sync {
         top
     }
 
-    /// Paints what belongs at `place`. `frame.layer` tells which part of the picture is wanted.
+    /// Follows the market: the price of a trade and the one before it. Replay and bricks may
+    /// stand between the market and the bars on the chart, which this never sees.
+    fn trade(&mut self, chart: &mut Chart, before: f64, price: f64) {
+        let _ = (chart, before, price);
+    }
+
+    /// Whether it has anything on the price pane a pointer can find. While nothing has, a hover
+    /// skips the work of finding it.
+    fn marks(&self, chart: &Chart) -> bool {
+        let _ = chart;
+        false
+    }
+
+    /// A mouse over the price pane with nothing pressed: the cursor when it is over something of
+    /// the plugin, which then hides it from the plugins under it.
+    fn hover(&mut self, chart: &mut Chart, frame: &Frame, p: &Pointer) -> Option<Cursor> {
+        let _ = (chart, frame, p);
+        None
+    }
+
+    /// The mouse went elsewhere, or over something of a plugin above.
+    fn leave(&mut self, chart: &mut Chart) {
+        let _ = chart;
+    }
+
+    /// A press on the price pane: `Some` when the plugin takes it. It gets the moves and the
+    /// release that follow only after `Chart::hold`.
+    fn press(&mut self, chart: &mut Chart, frame: &Frame, p: &Pointer) -> Option<Response> {
+        let _ = (chart, frame, p);
+        None
+    }
+
+    /// A move of the press it holds.
+    fn drag(&mut self, chart: &mut Chart, frame: &Frame, p: &Pointer) -> Response {
+        let _ = (chart, frame, p);
+        Response::default()
+    }
+
+    /// The end of the press it holds; `cancelled` when the system took the pointer away.
+    fn release(&mut self, chart: &mut Chart, p: &Pointer, cancelled: bool) -> Response {
+        let _ = (chart, p, cancelled);
+        Response::default()
+    }
+
+    /// Lets go of what it holds and takes back a move half done: a second finger turned the
+    /// press into a pinch, or Escape was pressed.
+    fn let_go(&mut self, chart: &mut Chart) {
+        let _ = chart;
+    }
+
+    /// A key; `None` leaves it to the plugins under this one and then to the chart.
+    fn key(&mut self, chart: &mut Chart, key: &Key) -> Option<Response> {
+        let _ = (chart, key);
+        None
+    }
+
+    /// Adds the rows of the price axis its tags take, so level tags step around them.
+    fn tag_rows(&self, chart: &Chart, frame: &Frame, taken: &mut Taken) {
+        let _ = (chart, frame, taken);
+    }
+
+    /// Paints what belongs at `place`, one of those among its hooks. `frame.layer` tells which part of the picture is wanted.
     fn paint(&self, chart: &Chart, frame: &Frame, place: Place, p: &mut dyn Painter) {
         let _ = (chart, frame, place, p);
     }
@@ -249,10 +333,31 @@ impl Chart {
         hook: Hooks,
         tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self),
     ) {
-        if !self.plugins.hooks.has(hook) {
-            return;
+        if self.plugins.hooks.has(hook) {
+            self.tell_all(hook, false, tell);
         }
-        for at in 0..self.plugins.slots.len() {
+    }
+
+    /// `tell_plugins` from the one on top down.
+    pub(crate) fn tell_from_top(
+        &mut self,
+        hook: Hooks,
+        tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self),
+    ) {
+        if self.plugins.hooks.has(hook) {
+            self.tell_all(hook, true, tell);
+        }
+    }
+
+    fn tell_all(
+        &mut self,
+        hook: Hooks,
+        from_top: bool,
+        tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self),
+    ) {
+        let count = self.plugins.slots.len();
+        for i in 0..count {
+            let at = if from_top { count - 1 - i } else { i };
             let wants = self
                 .plugins
                 .slots
@@ -292,9 +397,91 @@ impl Chart {
     }
 
     pub(crate) fn paint_plugins(&self, frame: &Frame, place: Place, p: &mut dyn Painter) {
-        for plugin in self.plugins.with(Hooks::PAINT) {
+        for plugin in self.plugins.with(Hooks::paint(place)) {
             plugin.paint(self, frame, place, p);
         }
+    }
+
+    pub(crate) fn paint_plugin_tags(&self, frame: &Frame, p: &mut dyn Painter) {
+        for plugin in self.plugins.with(Hooks::paint(Place::Tags)).rev() {
+            plugin.paint(self, frame, Place::Tags, p);
+        }
+    }
+
+    pub(crate) fn plugins_tag_rows(&self, frame: &Frame, taken: &mut Taken) {
+        for plugin in self.plugins.with(Hooks::TAGS).rev() {
+            plugin.tag_rows(self, frame, taken);
+        }
+    }
+
+    pub(crate) fn trade_passed(&mut self, before: f64, price: f64) {
+        self.tell_plugins(Hooks::TRADE, &mut |plugin, chart| {
+            plugin.trade(chart, before, price);
+        });
+    }
+
+    pub(crate) fn plugins_have_marks(&self) -> bool {
+        self.plugins.with(Hooks::POINTER).any(|p| p.marks(self))
+    }
+
+    /// The cursor of the topmost plugin with something under the pointer; the ones under it hear
+    /// that the pointer left.
+    pub(crate) fn hover_plugins(&mut self, frame: &Frame, p: &Pointer) -> Option<Cursor> {
+        let mut found = None;
+        self.tell_from_top(Hooks::POINTER, &mut |plugin, chart| {
+            if found.is_some() {
+                plugin.leave(chart);
+            } else {
+                found = plugin.hover(chart, frame, p);
+            }
+        });
+        found
+    }
+
+    pub(crate) fn leave_plugins(&mut self) {
+        self.tell_plugins(Hooks::POINTER, &mut |plugin, chart| plugin.leave(chart));
+    }
+
+    pub(crate) fn press_plugins(&mut self, frame: &Frame, p: &Pointer) -> Option<Response> {
+        let mut taken = None;
+        self.tell_from_top(Hooks::POINTER, &mut |plugin, chart| {
+            if taken.is_none() {
+                taken = plugin.press(chart, frame, p);
+            }
+        });
+        taken
+    }
+
+    pub(crate) fn key_plugins(&mut self, key: &Key) -> Option<Response> {
+        let mut taken = None;
+        self.tell_from_top(Hooks::KEYS, &mut |plugin, chart| {
+            if taken.is_none() {
+                taken = plugin.key(chart, key);
+            }
+        });
+        taken
+    }
+
+    pub(crate) fn plugins_let_go(&mut self) {
+        self.tell_from_top(Hooks::POINTER, &mut |plugin, chart| plugin.let_go(chart));
+    }
+
+    /// Runs `tell` on the plugin that holds the press.
+    pub(crate) fn tell_holder(
+        &mut self,
+        id: &str,
+        tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self) -> Response,
+    ) -> Response {
+        let named = |s: &Slot| s.plugin.as_deref().is_some_and(|p| p.id() == id);
+        let Some(at) = self.plugins.slots.iter().position(named) else {
+            return Response::default();
+        };
+        let Some(mut held) = self.lift(at) else {
+            return Response::default();
+        };
+        let response = tell(&mut *held, self);
+        self.put_back(at, held);
+        response
     }
 }
 

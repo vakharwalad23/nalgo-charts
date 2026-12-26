@@ -39,11 +39,11 @@ impl Chart {
             Gesture::Idle | Gesture::Pan(_) | Gesture::Pinch { .. } => false,
             Gesture::Axis { .. }
             | Gesture::Line(_)
-            | Gesture::Alert(..)
             | Gesture::Brush(_)
             | Gesture::Divider(_)
             | Gesture::Place(_) => true,
             Gesture::Drawing(held) => !held.fresh,
+            Gesture::Plugin(held) => held.takes,
         }
     }
 
@@ -55,10 +55,9 @@ impl Chart {
             Gesture::Pan(_) | Gesture::Pinch { .. } | Gesture::Brush(_) | Gesture::Place(_) => {
                 Some(Cursor::Cross)
             }
-            Gesture::Axis { .. } | Gesture::Line(_) | Gesture::Alert(..) | Gesture::Divider(_) => {
-                Some(Cursor::Rows)
-            }
+            Gesture::Axis { .. } | Gesture::Line(_) | Gesture::Divider(_) => Some(Cursor::Rows),
             Gesture::Drawing(_) => Some(Cursor::Move),
+            Gesture::Plugin(held) => Some(held.cursor),
         }
     }
 
@@ -87,7 +86,7 @@ impl Chart {
         let line = self
             .lines
             .hit(at, reach, right, &frame.price, &self.locale.words);
-        if line.is_some_and(|(l, _)| l.draggable) || self.alert_at(frame, at, reach).is_some() {
+        if line.is_some_and(|(l, _)| l.draggable) {
             return Cursor::Rows;
         }
         Cursor::Cross

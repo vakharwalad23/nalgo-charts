@@ -49,8 +49,7 @@ impl Flags {
                 | ChartEvent::LineButton { .. }
                 | ChartEvent::LineLocked { .. }
                 | ChartEvent::TradeAt { .. }
-                | ChartEvent::AlertMoved { .. }
-                | ChartEvent::AlertRequested { .. }
+                | ChartEvent::Plugin(_)
                 | ChartEvent::DrawingSelected(_)
                 | ChartEvent::PatternSelected(_) => 0,
             };
@@ -310,8 +309,8 @@ impl ChartHost {
         if self.chart.live_bar_time() != before {
             flags.0 |= Flags::BAR_OPENED;
         }
-        let fired = self.queue_fired();
-        if self.queue_pattern_change() || fired {
+        flags.0 |= self.respond(&Response::default()).0;
+        if self.queue_pattern_change() {
             flags.0 |= Flags::EVENT;
         }
         flags
@@ -475,6 +474,7 @@ impl ChartHost {
     }
 }
 
+#[cfg(feature = "alerts")]
 #[path = "host_alerts.rs"]
 mod alerts;
 #[cfg(feature = "compare")]

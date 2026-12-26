@@ -44,6 +44,7 @@ impl Chart {
                 self.crosshair = None;
                 self.cursor = Cursor::Cross;
                 self.hover_drawing(None);
+                self.leave_plugins();
                 Response::redraw()
             }
         };
@@ -66,6 +67,10 @@ impl Chart {
             self.drop_gesture();
             self.gesture = Gesture::Pinch { distance, middle };
             return Response::redraw();
+        }
+        // A press whose end never came
+        if matches!(self.gesture, Gesture::Plugin(_)) {
+            self.drop_gesture();
         }
         let frame = self.frame();
         let plot = frame.layout.plot;
@@ -106,7 +111,7 @@ impl Chart {
         if let Some(r) = self.press_line(frame, p) {
             return Some(r);
         }
-        if let Some(r) = self.press_alert(frame, p) {
+        if let Some(r) = self.press_plugins(frame, p) {
             return Some(r);
         }
         if self.replay_pick {
@@ -133,12 +138,17 @@ impl Chart {
                 self.end_divider(drag, true);
             }
             Gesture::Place(_) => self.unplace(),
+            Gesture::Plugin(held) => {
+                self.tell_holder(held.by, &mut |plugin, chart| {
+                    plugin.let_go(chart);
+                    Response::default()
+                });
+            }
             Gesture::Idle
             | Gesture::Pan(_)
             | Gesture::Pinch { .. }
             | Gesture::Axis { .. }
             | Gesture::Line(_)
-            | Gesture::Alert(..)
             | Gesture::Brush(_) => {}
         }
     }
@@ -152,7 +162,7 @@ impl Chart {
                 self.gesture,
                 Gesture::Pan(_)
                     | Gesture::Line(_)
-                    | Gesture::Alert(..)
+                    | Gesture::Plugin(_)
                     | Gesture::Drawing(_)
                     | Gesture::Brush(_)
             )
@@ -168,7 +178,10 @@ impl Chart {
             Gesture::Brush(stroke) => super::brush::extend(stroke, p.at),
             Gesture::Place(_) => self.move_place(&p),
             Gesture::Line(_) => self.move_line(&self.frame(), &p),
-            Gesture::Alert(..) => self.move_alert(&self.frame(), &p),
+            Gesture::Plugin(held) => {
+                let (by, frame) = (held.by, self.frame());
+                self.tell_holder(by, &mut |plugin, chart| plugin.drag(chart, &frame, &p))
+            }
             Gesture::Drawing(_) => self.move_drawing(&self.frame(), &p),
         }
     }
@@ -188,14 +201,15 @@ impl Chart {
         if self.divider_at(&layout, p.at, p.device).is_some() {
             self.cursor = Cursor::Rows;
             self.hover_drawing(None);
+            self.leave_plugins();
             return Response::redraw();
         }
         // Fitting the scales reads every visible row, which only something to hover is worth
         let marks = self.manual.is_some()
             || !(self.lines.lines().is_empty()
-                && self.alerts.is_empty()
                 && self.drawings.is_empty()
-                && self.patterns.is_empty());
+                && self.patterns.is_empty()
+                && !self.plugins_have_marks());
         if !marks {
             let on_axis = layout.axis.contains(p.at) && p.at.y <= layout.plot.bottom();
             self.cursor = if on_axis { Cursor::Rows } else { Cursor::Cross };
@@ -203,10 +217,14 @@ impl Chart {
         }
         let frame = self.frame();
         let mut cursor = self.cursor_at(&frame, p.at);
-        let free = cursor == Cursor::Cross
-            && self.tool.is_none()
-            && !self.replay_pick
-            && layout.plot.contains(p.at);
+        let mut free = cursor == Cursor::Cross && layout.plot.contains(p.at);
+        let over = free.then(|| self.hover_plugins(&frame, &p));
+        match over {
+            Some(Some(taken)) => (cursor, free) = (taken, false),
+            Some(None) => {}
+            None => self.leave_plugins(),
+        }
+        free &= self.tool.is_none() && !self.replay_pick;
         let under = free
             .then(|| self.drawing_at(&frame, p.at, p.device))
             .flatten()
@@ -263,8 +281,9 @@ impl Chart {
                 Some(drop) => Response::with(ChartEvent::LineDropped(drop)),
                 None => Response::redraw(),
             },
-            Gesture::Alert(_, row) if cancelled || !row.grab.moved => Response::redraw(),
-            Gesture::Alert(drag, _) => self.drop_alert(drag),
+            Gesture::Plugin(held) => self.tell_holder(held.by, &mut |plugin, chart| {
+                plugin.release(chart, &p, cancelled)
+            }),
             Gesture::Brush(_) if cancelled => Response::redraw(),
             Gesture::Brush(stroke) => self.finish_brush(&stroke),
             Gesture::Drawing(held) => self.end_drawing(held, cancelled),

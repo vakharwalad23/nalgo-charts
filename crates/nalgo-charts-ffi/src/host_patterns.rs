@@ -6,7 +6,7 @@ use nalgo_charts::patterns::{Direction, Expected, Scale};
 use rust_decimal::Decimal;
 
 use super::ChartHost;
-use super::events::EventKind;
+use super::events::PATTERN_SELECTED;
 
 /// The fields of a pattern event: a pattern's id and state, or a null id when none is selected.
 pub(super) fn pattern_fields(pick: Option<&PatternPick>) -> Json {
@@ -63,7 +63,7 @@ impl ChartHost {
         let found = self.chart.focus_pattern(id as u64);
         if found {
             let fields = pattern_fields(self.chart.selected_pattern().as_ref());
-            self.queue(EventKind::PatternSelected, &fields);
+            self.queue(PATTERN_SELECTED, &fields);
         }
         found
     }
@@ -83,7 +83,7 @@ impl ChartHost {
         let Some(change) = self.chart.take_pattern_change() else {
             return false;
         };
-        self.queue(EventKind::PatternSelected, &pattern_fields(change.as_ref()));
+        self.queue(PATTERN_SELECTED, &pattern_fields(change.as_ref()));
         true
     }
 }
