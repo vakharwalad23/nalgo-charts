@@ -1,0 +1,7 @@
+# Changelog
+
+All packages of nalgo-charts share one version.
+
+## 0.1.0
+
+The first release: the chart on iOS, Android, macOS, Windows, Linux and the web, with every plugin.
