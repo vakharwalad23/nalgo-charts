@@ -7,10 +7,11 @@ use super::events::{ChartEvent, Response};
 use super::tags::TAG_RADIUS;
 use super::{Chart, ChartType, Frame};
 use crate::bars::DAY_MS;
-use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing, distance_to_segment};
 use crate::locale::{Word, words};
 use crate::number::within;
-use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle, text_width};
+use crate::paint::{
+    Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle, distance_to_segment, text_width,
+};
 use crate::patterns::{
     Direction, Expected, Line, Pattern, PatternKind, PatternScan, Scale, Stage, end_index,
 };
@@ -211,45 +212,23 @@ impl Chart {
         self.patterns.selected.take().is_some()
     }
 
-    /// Adds the selected pattern's lines as trend lines the user owns; false when none is
-    /// selected or it has no line.
-    pub fn copy_pattern(&mut self) -> bool {
+    /// The lines of the selected pattern, each from one time and price to another, for a host to
+    /// draw as its own.
+    pub fn pattern_lines(&self) -> Vec<[(i64, f64); 2]> {
         let Some(p) = self.patterns.selected.and_then(|id| self.pattern(id)) else {
-            return false;
+            return Vec::new();
         };
         let taken = self.patterns.scan.as_ref().map_or(0, PatternScan::taken);
         let (from, to) = (p.first_index(), end_index(p, taken));
         let point = |line: &Line, index: u64| {
             let at = i64::try_from(index).ok()?;
-            Some(DrawingPoint {
-                timestamp: self.bars.time_of_index(at)?,
-                value: line.at(index as f64),
-            })
+            Some((self.bars.time_of_index(at)?, line.at(index as f64)))
         };
-        let lines: Vec<Vec<DrawingPoint>> = [p.upper, p.lower]
+        [p.upper, p.lower]
             .into_iter()
             .flatten()
-            .filter_map(|l| Some(vec![point(&l, from)?, point(&l, to)?]))
-            .collect();
-        if lines.is_empty() {
-            return false;
-        }
-        self.touch();
-        let before = self.drawings.clone();
-        for points in lines {
-            self.drawing_seq += 1;
-            let first = points.first().map_or(0, |p| p.timestamp.unsigned_abs());
-            self.drawings.push(SavedDrawing {
-                id: format!("d{first:x}{:x}", self.drawing_seq),
-                tool: DrawingTool::Segment,
-                points,
-                text: None,
-                style: DrawingStyle::default(),
-                locked: false,
-            });
-        }
-        self.remember(before);
-        true
+            .filter_map(|l| Some([point(&l, from)?, point(&l, to)?]))
+            .collect()
     }
 
     pub(super) fn drop_pattern(&mut self) -> Option<ChartEvent> {
@@ -286,10 +265,8 @@ impl Chart {
 
     pub(super) fn click_pattern(&mut self, frame: &Frame, at: Point) -> Option<Response> {
         let id = self.pattern_at(frame, at)?;
-        let mut events = Vec::new();
-        if self.selected.take().is_some() {
-            events.push(ChartEvent::DrawingSelected(None));
-        }
+        self.patterns.selected = None;
+        let mut events = self.deselect();
         self.patterns.selected = Some(id);
         events.push(ChartEvent::PatternSelected(self.selected_pattern()));
         Some(Response {

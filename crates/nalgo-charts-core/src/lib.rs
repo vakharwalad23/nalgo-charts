@@ -1,12 +1,11 @@
 //! Candle chart engine for any app. It holds the bars, the view, the
-//! price scale, indicators, drawings and plugins, takes pointer and key input
+//! price scale, indicators and plugins, takes pointer and key input
 //! as plain values and draws through a `Painter`, so any surface can host it.
 
 pub mod bars;
 mod by_id;
 mod calendar;
 pub mod chart;
-pub mod drawings;
 pub mod heikin_ashi;
 pub mod indicators;
 pub mod json;

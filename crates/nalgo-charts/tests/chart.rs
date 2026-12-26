@@ -4,7 +4,7 @@
 
 use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
-use nalgo_charts::drawings::DrawingTool;
+use nalgo_charts::drawings::{DrawingTool, DrawingsChart};
 use nalgo_charts::sessions::SessionsChart;
 use rust_decimal::dec;
 
@@ -357,14 +357,14 @@ fn drawings_are_placed_moved_and_deleted() {
     c.pointer(mouse(PointerKind::Up, 200.0, 200.0));
     let done = c.pointer(mouse(PointerKind::Down, 400.0, 150.0));
     c.pointer(mouse(PointerKind::Up, 400.0, 150.0));
-    assert!(done.events.contains(&ChartEvent::DrawingsChanged));
+    assert!(done.events.contains(&ChartEvent::Changed("drawings")));
     assert_eq!(c.drawings().len(), 1);
     assert_eq!(c.tool(), None);
     let id = c.drawings()[0].id.clone();
     assert_eq!(c.selected_drawing(), Some(id.as_str()));
     let before = c.drawings()[0].points.clone();
     let moved = drag(&mut c, (300.0, 175.0), (330.0, 195.0));
-    assert!(moved.contains(&ChartEvent::DrawingsChanged));
+    assert!(moved.contains(&ChartEvent::Changed("drawings")));
     let after = &c.drawings()[0].points;
     assert_eq!(
         after[0].timestamp - before[0].timestamp,
@@ -377,7 +377,7 @@ fn drawings_are_placed_moved_and_deleted() {
         repeat: false,
     };
     let r = c.key(&delete);
-    assert!(r.events.contains(&ChartEvent::DrawingsChanged));
+    assert!(r.events.contains(&ChartEvent::Changed("drawings")));
     assert!(c.drawings().is_empty());
     let saved = nalgo_charts::drawings::drawings_json(c.drawings());
     assert_eq!(saved.to_string(), "[]");

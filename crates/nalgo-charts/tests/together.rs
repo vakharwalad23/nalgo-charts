@@ -5,6 +5,9 @@
 use nalgo_charts::alerts::{AlertEvent, AlertsChart};
 use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
+use nalgo_charts::drawings::{DrawingEvent, DrawingTool, DrawingsChart};
+use nalgo_charts::paint::Point;
+use nalgo_charts::patterns::{PatternScan, Scale};
 use nalgo_charts::price::InstrumentTerms;
 use nalgo_charts::replay::ReplayChart;
 use rust_decimal::dec;
@@ -134,4 +137,91 @@ fn older_bars_and_replay_work_on_bricks() {
     assert_eq!(c.bars().len(), 4);
     c.stop_replay();
     assert_eq!(c.bars().last().unwrap().close, 109.0);
+}
+
+// Two tops at 110 with a low at 104 between them, still forming on the last bar, and its id
+fn double_top() -> (Chart, u64) {
+    let legs = [
+        (0, 100.0),
+        (20, 110.0),
+        (35, 104.0),
+        (50, 110.0),
+        (58, 105.2),
+    ];
+    let mut bars = Vec::new();
+    for leg in legs.windows(2) {
+        let ((i0, p0), (i1, p1)) = (leg[0], leg[1]);
+        for i in i0..i1 {
+            let close = p0 + (p1 - p0) * (i - i0) as f64 / (i1 - i0) as f64;
+            bars.push(Bar {
+                time: OPEN + i * MIN,
+                open: close,
+                high: close + 0.2,
+                low: close - 0.2,
+                close,
+                volume: 100.0,
+            });
+        }
+    }
+    let mut scan = PatternScan::new(&[Scale::Medium], false);
+    scan.run(&bars);
+    let id = scan.shown((0, 100), 1, 5)[0].id;
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
+    c.resize(900.0, 500.0);
+    c.load(bars, false);
+    c.set_patterns(&[Scale::Medium], 1);
+    (c, id)
+}
+
+#[test]
+fn a_copied_pattern_becomes_drawings_that_undo_together() {
+    let (mut c, id) = double_top();
+    let lines = c.pattern_lines();
+    assert!(!c.add_lines(&lines), "nothing selected");
+    assert!(c.focus_pattern(id));
+    let lines = c.pattern_lines();
+    assert!(c.add_lines(&lines));
+    assert!(!c.drawings().is_empty());
+    assert!(
+        c.drawings()
+            .iter()
+            .all(|d| d.tool == DrawingTool::Segment && d.points.len() == 2)
+    );
+    let ids: std::collections::BTreeSet<&str> =
+        c.drawings().iter().map(|d| d.id.as_str()).collect();
+    assert_eq!(ids.len(), c.drawings().len());
+    assert!(c.undo());
+    assert!(c.drawings().is_empty());
+}
+
+#[test]
+fn a_pressed_drawing_and_a_pattern_let_go_of_each_other() {
+    let (mut c, id) = double_top();
+    let level = [(OPEN + 5 * MIN, 101.0), (OPEN + 55 * MIN, 101.0)];
+    assert!(c.add_lines(&[level]));
+    assert!(c.focus_pattern(id));
+    let frame = c.frame();
+    let on_line = Point::new(
+        c.x_of_time(&frame, OPEN + 10 * MIN),
+        frame.price.y_of(101.0),
+    );
+    let press = |c: &mut Chart, at| {
+        let mouse = |kind| Pointer {
+            kind,
+            id: 1,
+            device: PointerType::Mouse,
+            at,
+        };
+        let mut events = c.pointer(mouse(PointerKind::Down)).events;
+        events.extend(c.pointer(mouse(PointerKind::Up)).events);
+        events
+    };
+    let drawing = c.drawings()[0].id.clone();
+    let selected = |id| ChartEvent::plugin(DrawingEvent::Selected(id));
+    assert_eq!(
+        press(&mut c, on_line),
+        [selected(Some(drawing)), ChartEvent::PatternSelected(None)]
+    );
+    // Nothing there: the drawing is let go
+    assert_eq!(press(&mut c, Point::new(10.0, 480.0)), [selected(None)]);
 }

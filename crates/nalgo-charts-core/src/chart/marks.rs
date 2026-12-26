@@ -1,7 +1,6 @@
-//! What sits on the bars: the instrument's terms, drawings and the tool in use.
+//! The charted instrument's terms.
 
 use super::{Chart, ChartType};
-use crate::drawings::{DrawingTool, SavedDrawing};
 use crate::price::InstrumentTerms;
 
 impl Chart {
@@ -20,39 +19,5 @@ impl Chart {
     /// The charted instrument's terms.
     pub fn terms(&self) -> &InstrumentTerms {
         &self.terms
-    }
-
-    /// Replaces the drawings, as loaded from the saved drawings.
-    pub fn set_drawings(&mut self, drawings: Vec<SavedDrawing>) {
-        self.touch();
-        self.history.clear();
-        self.drawings = drawings;
-        if let Some(id) = &self.selected
-            && !self.drawings.iter().any(|d| &d.id == id)
-        {
-            self.selected = None;
-        }
-    }
-
-    /// The drawings, in the stored shape.
-    pub fn drawings(&self) -> &[SavedDrawing] {
-        &self.drawings
-    }
-
-    /// The selected drawing.
-    pub fn selected_drawing(&self) -> Option<&str> {
-        self.selected.as_deref()
-    }
-
-    /// Picks the drawing tool the next presses place, or none to stop drawing.
-    pub fn set_tool(&mut self, tool: Option<DrawingTool>) {
-        self.touch();
-        self.tool = tool;
-        self.draft = None;
-    }
-
-    /// The drawing tool in use.
-    pub fn tool(&self) -> Option<DrawingTool> {
-        self.tool
     }
 }

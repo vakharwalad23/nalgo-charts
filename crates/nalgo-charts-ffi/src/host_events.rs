@@ -30,7 +30,6 @@ pub type EventKind = u32;
 /// The number of an event whose plugin has none of its own.
 pub const NAMED: EventKind = 10;
 
-const DRAWING_SELECTED: EventKind = 8;
 pub(super) const PATTERN_SELECTED: EventKind = 9;
 
 /// One queued event: its kind and its fields as a JSON object.
@@ -64,19 +63,14 @@ fn encode(event: &ChartEvent) -> Option<(EventKind, Json)> {
             0 => named(event.plugin(), event.name(), event.data()),
             code => (code, event.data()),
         },
-        ChartEvent::Changed(plugin) if *plugin != "replay" => named(plugin, "changed", Json::Null),
-        ChartEvent::DrawingSelected(id) => (
-            DRAWING_SELECTED,
-            Json::object([("id", id.as_deref().into())]),
-        ),
+        ChartEvent::Changed(plugin) if !["drawings", "replay"].contains(plugin) => {
+            named(plugin, "changed", Json::Null)
+        }
         ChartEvent::PatternSelected(pick) => (
             PATTERN_SELECTED,
             super::patterns::pattern_fields(pick.as_ref()),
         ),
-        ChartEvent::DrawingsChanged
-        | ChartEvent::PanesResized
-        | ChartEvent::Changed(_)
-        | ChartEvent::NeedHistory => return None,
+        ChartEvent::PanesResized | ChartEvent::Changed(_) | ChartEvent::NeedHistory => return None,
     })
 }
 

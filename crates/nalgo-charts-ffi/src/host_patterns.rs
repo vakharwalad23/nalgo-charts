@@ -74,8 +74,12 @@ impl ChartHost {
     }
 
     /// Adds the selected pattern's lines as drawings; true when the drawings changed.
+    #[cfg(feature = "drawings")]
     pub fn copy_pattern(&mut self) -> bool {
-        self.chart.copy_pattern()
+        use nalgo_charts::drawings::DrawingsChart;
+
+        let lines = self.chart.pattern_lines();
+        self.chart.add_lines(&lines)
     }
 
     /// Queues the selected pattern when a closed bar moved it; true when it did.

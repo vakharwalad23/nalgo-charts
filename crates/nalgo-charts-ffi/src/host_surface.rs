@@ -1,10 +1,9 @@
 //! The rest of the chart through the host: indicators, sessions, bands, instrument terms, toggles
-//! and drawings, read from the text and number inputs, with an
+//! read from the text and number inputs, with an
 //! output buffer for what the chart hands back.
 
 use std::str::FromStr;
 
-use nalgo_charts::drawings::{drawings_json, parse_drawings};
 use nalgo_charts::indicators::IndicatorError;
 use nalgo_charts::json::Json;
 use nalgo_charts::paint::Rgba;
@@ -190,25 +189,6 @@ impl ChartHost {
     /// Shows or hides the volume bars.
     pub fn set_volume(&mut self, on: bool) {
         self.chart.settings.volume = on;
-    }
-
-    /// Sets the drawings from a JSON array in the text input, dropping unusable ones as the
-    /// stored loader does; returns how many were kept.
-    pub fn set_drawings(&mut self, text_len: usize) -> usize {
-        let Some(raw) = self.text_value(text_len).and_then(Json::parse) else {
-            return 0;
-        };
-        let drawings = parse_drawings(&raw);
-        let kept = drawings.len();
-        self.chart.set_drawings(drawings);
-        kept
-    }
-
-    /// Writes the drawings as a JSON array to the output and returns its length.
-    pub fn drawings(&mut self) -> usize {
-        let text = drawings_json(self.chart.drawings()).to_string();
-        self.write_out(&text);
-        self.out.len()
     }
 }
 

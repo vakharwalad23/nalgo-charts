@@ -1,8 +1,6 @@
 use super::*;
 use crate::bars::Bar;
-use crate::chart::{ChartType, Pointer, PointerKind, PointerType};
-use crate::drawings::DrawingTool;
-use crate::paint::{Op, Recorder};
+use crate::chart::ChartType;
 
 const MIN: i64 = 60_000;
 const OPEN: i64 = 1_792_122_300_000;
@@ -25,15 +23,6 @@ fn chart() -> Chart {
     c.resize(800.0, 500.0);
     c.load(bars, true);
     c
-}
-
-fn mouse(kind: PointerKind, x: f64, y: f64) -> Pointer {
-    Pointer {
-        kind,
-        id: 1,
-        device: PointerType::Mouse,
-        at: Point::new(x, y),
-    }
 }
 
 // Bar index and pixel x of the bar under x = 400, and its high's row
@@ -79,31 +68,6 @@ fn line_types_snap_to_the_close_and_heikin_ashi_to_its_own_bar() {
     let ha_bar = ha[usize::try_from(i).unwrap()];
     let y = frame.price.y_of(ha_bar.low);
     assert_eq!(c.snapped_value(&frame, i, y), ha_bar.low);
-}
-
-#[test]
-fn a_placed_segment_lands_on_the_wicks_and_the_crosshair_follows() {
-    let mut c = chart();
-    c.settings.magnet = Magnet::Strong;
-    let frame = c.frame();
-    let (_, x, bar) = bar_under(&c);
-    let y = frame.price.y_of(bar.high) - 3.0;
-    c.set_tool(Some(DrawingTool::Segment));
-    for (px, py) in [(x, y), (x + 100.0, 120.0)] {
-        c.pointer(mouse(PointerKind::Down, px, py));
-        c.pointer(mouse(PointerKind::Up, px, py));
-    }
-    let points = &c.drawings()[0].points;
-    assert_eq!(points[0].value, bar.high);
-    c.pointer(mouse(PointerKind::Move, x, y));
-    let mut r = Recorder::default();
-    let frame = c.render(&mut r);
-    let snapped = frame.price.y_of(bar.high);
-    let row = |op: &Op| {
-        matches!(op, Op::Stroke(pts, s) if pts.len() == 2
-        && pts[0].x == 0.0 && pts[0].y == snapped && pts[1].y == snapped && s.dash == crate::paint::Dash::Dashed)
-    };
-    assert!(r.ops.iter().any(row), "the crosshair line sits on the high");
 }
 
 #[test]

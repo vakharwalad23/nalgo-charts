@@ -401,49 +401,6 @@ fn inputs_are_capped_and_short_rows_dropped() {
 }
 
 #[test]
-fn a_tool_picked_by_name_places_a_drawing_and_unknown_names_stop_drawing() {
-    let mut host = host_with_bars(300);
-    let name = b"longPosition";
-    host.text_input(name.len()).copy_from_slice(name);
-    assert!(host.set_tool(name.len()));
-    for (x, y) in [(300.0, 200.0), (450.0, 150.0)] {
-        host.pointer(0, 1, 0, Spot::untimed(x, y));
-        host.pointer(2, 1, 0, Spot::untimed(x, y));
-    }
-    assert_eq!(host.chart.drawings().len(), 1);
-    assert_eq!(host.chart.drawings()[0].points.len(), 3);
-    let name = b"segment";
-    host.text_input(name.len()).copy_from_slice(name);
-    assert!(host.set_tool(name.len()));
-    let name = b"spline";
-    host.text_input(name.len()).copy_from_slice(name);
-    assert!(!host.set_tool(name.len()));
-    assert_eq!(host.chart.tool(), None);
-    assert!(!host.set_tool(0));
-}
-
-#[test]
-fn the_brush_picked_by_name_draws_a_stroke() {
-    let mut host = host_with_bars(300);
-    let name = b"brush";
-    host.text_input(name.len()).copy_from_slice(name);
-    assert!(host.set_tool(name.len()));
-    host.pointer(0, 1, 0, Spot::untimed(200.0, 200.0));
-    for i in 1..40 {
-        host.pointer(
-            1,
-            1,
-            0,
-            Spot::untimed(200.0 + f64::from(i) * 5.0, 200.0 + f64::from(i % 7) * 4.0),
-        );
-    }
-    host.pointer(2, 1, 0, Spot::untimed(395.0, 224.0));
-    let drawings = host.chart.drawings();
-    assert_eq!(drawings.len(), 1);
-    assert!(drawings[0].points.len() > 2);
-}
-
-#[test]
 fn compares_cross_with_their_id_label_and_bars() {
     let mut host = host_with_bars(100);
     let input = host.numbers(50 * BAR_FIELDS);
@@ -501,25 +458,4 @@ fn replay_runs_through_the_host_and_pick_raises_its_flag() {
     let flags = host.pointer(0, 1, 0, Spot::untimed(400.0, 200.0));
     assert_ne!(flags.0 & Flags::REPLAY_CHANGED, 0);
     assert!(host.replay_shown() > 0);
-}
-
-#[test]
-fn drawing_history_runs_through_the_host() {
-    let mut host = host_with_bars(300);
-    assert!(!host.undo());
-    assert!(!host.copy_drawing());
-    let name = b"segment";
-    host.text_input(name.len()).copy_from_slice(name);
-    host.set_tool(name.len());
-    for (x, y) in [(200.0, 200.0), (400.0, 150.0)] {
-        host.pointer(0, 1, 0, Spot::untimed(x, y));
-        host.pointer(2, 1, 0, Spot::untimed(x, y));
-    }
-    assert!(host.copy_drawing());
-    assert!(host.paste_drawing());
-    assert_eq!(host.chart.drawings().len(), 2);
-    assert!(host.undo());
-    assert_eq!(host.chart.drawings().len(), 1);
-    assert!(host.redo());
-    assert!(!host.redo());
 }

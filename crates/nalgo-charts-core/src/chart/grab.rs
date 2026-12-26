@@ -27,7 +27,8 @@ pub struct Grab {
 }
 
 impl Grab {
-    pub(super) fn new(p: &Pointer) -> Self {
+    /// A press that has not moved.
+    pub fn new(p: &Pointer) -> Self {
         let slop = match p.device {
             PointerType::Mouse => MOUSE_SLOP,
             PointerType::Touch | PointerType::Pen => TOUCH_SLOP,
@@ -40,7 +41,7 @@ impl Grab {
     }
 
     /// The travel from where the press left its slop to `at`; `None` while inside it.
-    pub(super) fn travel(&mut self, at: Point) -> Option<Point> {
+    pub fn travel(&mut self, at: Point) -> Option<Point> {
         let (dx, dy) = (at.x - self.from.x, at.y - self.from.y);
         if self.moved {
             return Some(Point::new(dx, dy));

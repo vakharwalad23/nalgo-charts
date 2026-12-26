@@ -24,6 +24,7 @@ pub extern "C" fn nalgo_chart_clear_pattern(handle: *mut ChartHost) -> u32 {
 }
 
 /// Adds the selected pattern's lines as trend lines; 1 when the drawings changed.
+#[cfg(feature = "drawings")]
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_copy_pattern(handle: *mut ChartHost) -> u32 {
     with(handle, 0, |h| u32::from(h.copy_pattern()))

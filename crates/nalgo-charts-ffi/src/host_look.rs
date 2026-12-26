@@ -5,7 +5,7 @@ use nalgo_charts::json::Json;
 use nalgo_charts::locale::Locale;
 use nalgo_charts::scale::ScaleMode;
 
-use super::{ChartHost, Flags};
+use super::ChartHost;
 
 impl ChartHost {
     /// Sets the price axis mode: 0 linear, 1 log, 2 percent, 3 indexed to 100; any other number
@@ -74,14 +74,6 @@ impl ChartHost {
             ask: Some(ask),
             previous_close: Some(previous_close),
         })
-    }
-
-    /// Makes the change to drawings the object in the text input asks for; no flags, with nothing
-    /// changed, when it does not read.
-    pub fn edit_drawings(&mut self, len: usize) -> Flags {
-        let ask = self.text_value(len).and_then(Json::parse);
-        let done = ask.and_then(|ask| self.chart.edit_drawings(&ask));
-        done.map_or_else(Flags::default, |response| self.respond(&response))
     }
 
     /// The highest or lowest price on screen, NaN before bars load.

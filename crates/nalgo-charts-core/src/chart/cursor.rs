@@ -36,10 +36,7 @@ impl Chart {
     pub fn holding(&self) -> bool {
         match &self.gesture {
             Gesture::Idle | Gesture::Pan(_) | Gesture::Pinch { .. } => false,
-            Gesture::Axis { .. } | Gesture::Brush(_) | Gesture::Divider(_) | Gesture::Place(_) => {
-                true
-            }
-            Gesture::Drawing(held) => !held.fresh,
+            Gesture::Axis { .. } | Gesture::Divider(_) => true,
             Gesture::Plugin(held) => held.takes,
         }
     }
@@ -49,16 +46,13 @@ impl Chart {
         match &self.gesture {
             Gesture::Idle => None,
             Gesture::Pan(pan) if pan.grab.moved => Some(Cursor::Grabbing),
-            Gesture::Pan(_) | Gesture::Pinch { .. } | Gesture::Brush(_) | Gesture::Place(_) => {
-                Some(Cursor::Cross)
-            }
+            Gesture::Pan(_) | Gesture::Pinch { .. } => Some(Cursor::Cross),
             Gesture::Axis { .. } | Gesture::Divider(_) => Some(Cursor::Rows),
-            Gesture::Drawing(_) => Some(Cursor::Move),
             Gesture::Plugin(held) => Some(held.cursor),
         }
     }
 
-    // What a press at `at` would take of the chart itself; plugins and drawings are asked after
+    // What a press at `at` would take of the chart itself; plugins are asked after
     pub(super) fn cursor_at(&self, layout: &Layout, at: Point) -> Cursor {
         if self.auto_button(layout).is_some_and(|r| r.contains(at)) {
             return Cursor::Press;

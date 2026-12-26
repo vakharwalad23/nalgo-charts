@@ -71,7 +71,7 @@ impl Chart {
     }
 
     /// Fractional bar index under x, the inverse of `x_at`.
-    pub(crate) fn index_at(&self, frame: &Frame, x: f64) -> f64 {
+    pub fn index_at(&self, frame: &Frame, x: f64) -> f64 {
         let newest = self.bars.len() as f64 - 1.0;
         newest - (self.origin(frame) - x) / self.view.bar_space()
     }

@@ -13,6 +13,8 @@ pub use nalgo_charts_alerts as alerts;
 #[cfg(feature = "compare")]
 pub use nalgo_charts_compare as compare;
 pub use nalgo_charts_core::*;
+#[cfg(feature = "drawings")]
+pub use nalgo_charts_drawings as drawings;
 #[cfg(feature = "import")]
 pub use nalgo_charts_import as import;
 #[cfg(feature = "indicators")]
@@ -47,6 +49,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(replay::Replay::default());
     #[cfg(feature = "trading")]
     let chart = chart.with(trading::Trading::default());
+    #[cfg(feature = "drawings")]
+    let chart = chart.with(drawings::Drawings::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

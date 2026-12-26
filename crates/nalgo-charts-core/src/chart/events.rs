@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use super::cursor::Cursor;
 use super::grab::Grab;
-use crate::drawings::{DrawingPoint, Handle};
 use crate::json::Json;
 use crate::paint::Point;
 
@@ -78,16 +77,12 @@ pub struct Key {
 /// Something the client acts on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ChartEvent {
-    /// Drawings were added, moved or removed; save `Chart::drawings`.
-    DrawingsChanged,
-    /// The selected drawing changed.
-    DrawingSelected(Option<String>),
     /// The selected chart pattern changed, or moved to a new stage on a closed bar.
     PatternSelected(Option<super::patterns::PatternPick>),
     /// A divider drag changed pane heights; read them with `Chart::pane_share` to save them.
     PanesResized,
-    /// The state of the plugin with this id changed by itself, as when a press started a replay:
-    /// read it, or save it.
+    /// The state of the plugin with this id changed by itself, as when a press started a replay or
+    /// moved a drawing: read it, or save it.
     Changed(&'static str),
     /// Something a plugin reports.
     Plugin(PluginEvent),
@@ -222,21 +217,6 @@ pub struct RowGrab {
     pub label: bool,
 }
 
-/// Moving a drawing or one of its handles.
-#[derive(Clone, Debug, PartialEq)]
-pub struct DrawingGrab {
-    /// Drawing id.
-    pub id: String,
-    /// The handle being moved, or `None` for the whole drawing.
-    pub handle: Option<Handle>,
-    /// The press.
-    pub grab: Grab,
-    /// Its points when the press began.
-    pub original: Vec<DrawingPoint>,
-    /// Whether this press selected it.
-    pub fresh: bool,
-}
-
 /// The gesture in progress.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Gesture {
@@ -260,14 +240,8 @@ pub enum Gesture {
     },
     /// Whatever a plugin holds.
     Plugin(Hold),
-    /// A brush stroke being drawn, in pixels.
-    Brush(Vec<Point>),
     /// A divider between two panes being dragged.
     Divider(super::panes::DividerDrag),
-    /// A drawing point placed by this press; a drag places the next one where it ends.
-    Place(Grab),
-    /// Moving a drawing or one of its handles.
-    Drawing(DrawingGrab),
 }
 
 /// What an input did.

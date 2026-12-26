@@ -216,6 +216,7 @@ dependencies = [
  "nalgo-charts-alerts",
  "nalgo-charts-compare",
  "nalgo-charts-core",
+ "nalgo-charts-drawings",
  "nalgo-charts-import",
  "nalgo-charts-indicators",
  "nalgo-charts-lang",
@@ -255,6 +256,15 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "nalgo-charts-drawings"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+ "serde_json",
 ]
 
 [[package]]

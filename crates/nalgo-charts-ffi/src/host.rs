@@ -4,7 +4,6 @@
 use nalgo_charts::Chart;
 use nalgo_charts::bars::Bar;
 use nalgo_charts::chart::{ChartEvent, Frame, Key, Layer, Magnet, Modifiers, Response, Settings};
-use nalgo_charts::drawings::DrawingTool;
 use nalgo_charts::paint::Rgba;
 use nalgo_charts::theme::Theme;
 
@@ -42,13 +41,12 @@ impl Flags {
         for e in &response.events {
             bits |= match e {
                 ChartEvent::NeedHistory => Self::NEED_HISTORY,
-                ChartEvent::DrawingsChanged => Self::DRAWINGS_CHANGED,
                 ChartEvent::PanesResized => Self::PANES_CHANGED,
+                ChartEvent::Changed("drawings") => Self::DRAWINGS_CHANGED,
                 ChartEvent::Changed("replay") => Self::REPLAY_CHANGED,
-                ChartEvent::Changed(_)
-                | ChartEvent::Plugin(_)
-                | ChartEvent::DrawingSelected(_)
-                | ChartEvent::PatternSelected(_) => 0,
+                ChartEvent::Changed(_) | ChartEvent::Plugin(_) | ChartEvent::PatternSelected(_) => {
+                    0
+                }
             };
         }
         Self(bits)
@@ -223,14 +221,6 @@ impl ChartHost {
         };
         self.chart.set_pane_share(&id, Some(share));
         true
-    }
-
-    /// Picks the drawing tool stored under the name in the text input; an empty, unreadable or
-    /// unknown name stops drawing. True when a tool is now in use.
-    pub fn set_tool(&mut self, name_len: usize) -> bool {
-        let tool = self.text_value(name_len).and_then(DrawingTool::from_name);
-        self.chart.set_tool(tool);
-        tool.is_some()
     }
 
     /// Sets the colors, each `0xrrggbbaa`.
@@ -477,10 +467,11 @@ mod alerts;
 #[cfg(feature = "compare")]
 #[path = "host_compare.rs"]
 mod compare;
+#[cfg(feature = "drawings")]
+#[path = "host_drawings.rs"]
+mod drawings;
 #[path = "host_events.rs"]
 pub mod events;
-#[path = "host_history.rs"]
-mod history;
 #[path = "host_input.rs"]
 pub mod input;
 #[path = "host_look.rs"]

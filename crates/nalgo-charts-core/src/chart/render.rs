@@ -34,7 +34,6 @@ impl Chart {
         } else if layer == Layer::Overlay {
             p.clip(frame.layout.plot);
             self.draw_patterns(p, &frame);
-            self.draw_drawings(p, &frame);
             self.paint_plugins(&frame, Place::Overlay, p);
             p.unclip();
         } else if layer == Layer::Top {
@@ -88,7 +87,6 @@ impl Chart {
         let single = frame.layer.overlay() && frame.layer.top();
         if single {
             self.draw_patterns(p, frame);
-            self.draw_drawings(p, frame);
             self.paint_plugins(frame, Place::Overlay, p);
             self.draw_top_lines(p, frame);
         }
@@ -125,7 +123,7 @@ impl Chart {
     }
 
     fn draw_top_lines(&self, p: &mut dyn Painter, frame: &Frame) {
-        self.draw_vwap_tails(p, frame);
+        self.paint_plugins(frame, Place::BelowLines, p);
         self.draw_level_lines(p, frame);
         self.draw_last_price(p, frame);
         self.draw_high_low(p, frame);

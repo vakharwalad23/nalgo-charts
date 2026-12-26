@@ -1,4 +1,4 @@
-//! Keyboard input: keys move, zoom, reset, undo and delete.
+//! Keyboard input: keys move, zoom and reset the view, after the plugins had their say.
 
 use super::Chart;
 use super::events::{Gesture, Key, Response};
@@ -11,10 +11,7 @@ const KEY_ZOOM: f64 = 1.25;
 impl Chart {
     /// Whether the reader has a tool or something selected, which Escape lets go of first.
     pub fn busy(&self) -> bool {
-        self.tool.is_some()
-            || self.selected.is_some()
-            || self.selected_pattern().is_some()
-            || self.plugins_busy()
+        self.selected_pattern().is_some() || self.plugins_busy()
     }
 
     /// Handles a key press.
@@ -32,43 +29,13 @@ impl Chart {
                 self.reset_view();
                 Response::redraw()
             }
-            "KeyZ" if (m.ctrl || m.meta) && !m.alt && !m.shift => {
-                let undone = self.undo();
-                self.history_response(undone)
-            }
-            "KeyZ" | "KeyY" if (m.ctrl || m.meta) && !m.alt && (m.shift || key.code == "KeyY") => {
-                let redone = self.redo();
-                self.history_response(redone)
-            }
-            "KeyC" if (m.ctrl || m.meta) && !m.alt && !m.shift => {
-                self.copy_drawing();
-                Response::default()
-            }
-            "KeyV" if (m.ctrl || m.meta) && !m.alt && !m.shift => {
-                let pasted = self.paste_drawing();
-                self.history_response(pasted)
-            }
-            "Enter" | "NumpadEnter" if plain && self.placing_path() => self.finish_path(),
-            "Backspace" if plain && self.placing_path() => {
-                self.unplace();
-                Response::redraw()
-            }
             "Escape" => {
-                self.tool = None;
-                self.draft = None;
                 self.plugins_let_go();
                 self.gesture = Gesture::Idle;
                 Response {
                     redraw: true,
                     ..self.drop_selection()
                 }
-            }
-            "Delete" | "Backspace" if plain => {
-                let deleted = self
-                    .selected
-                    .clone()
-                    .is_some_and(|id| self.delete_drawings(Some(&id)));
-                self.history_response(deleted)
             }
             "ArrowLeft" if plain => self.ease_pan(width * KEY_PAN),
             "ArrowRight" if plain => self.ease_pan(-width * KEY_PAN),

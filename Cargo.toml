@@ -16,6 +16,7 @@ nalgo-charts = { version = "0.1.0", path = "crates/nalgo-charts" }
 nalgo-charts-alerts = { version = "0.1.0", path = "crates/nalgo-charts-alerts" }
 nalgo-charts-compare = { version = "0.1.0", path = "crates/nalgo-charts-compare" }
 nalgo-charts-core = { version = "0.1.0", path = "crates/nalgo-charts-core", default-features = false }
+nalgo-charts-drawings = { version = "0.1.0", path = "crates/nalgo-charts-drawings" }
 nalgo-charts-import = { version = "0.1.0", path = "crates/nalgo-charts-import" }
 nalgo-charts-indicators = { version = "0.1.0", path = "crates/nalgo-charts-indicators" }
 nalgo-charts-lang = { version = "0.1.0", path = "crates/nalgo-charts-lang", default-features = false }

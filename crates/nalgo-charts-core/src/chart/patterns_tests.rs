@@ -237,27 +237,6 @@ fn a_focused_pattern_comes_on_screen_whatever_its_quality() {
 }
 
 #[test]
-fn a_copied_pattern_becomes_drawings_that_undo_together() {
-    let mut c = chart(forming(), false);
-    c.set_patterns(&MEDIUM, 1);
-    assert!(!c.copy_pattern(), "nothing selected");
-    let at = label_center(&c);
-    tap(&mut c, at);
-    assert!(c.copy_pattern());
-    assert!(!c.drawings().is_empty());
-    assert!(
-        c.drawings()
-            .iter()
-            .all(|d| d.tool == DrawingTool::Segment && d.points.len() == 2)
-    );
-    let ids: std::collections::BTreeSet<&str> =
-        c.drawings().iter().map(|d| d.id.as_str()).collect();
-    assert_eq!(ids.len(), c.drawings().len());
-    assert!(c.undo());
-    assert!(c.drawings().is_empty());
-}
-
-#[test]
 fn labels_never_cover_each_other_or_leave_the_plot() {
     let c = chart(forming(), false);
     let foot = c.legend_foot();

@@ -81,18 +81,6 @@ pub extern "C" fn nalgo_chart_set_volume(handle: *mut ChartHost, on: u32) {
     with(handle, (), |h| h.set_volume(on != 0));
 }
 
-/// Sets the drawings from a JSON array in the text input; returns how many were kept.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_drawings(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| word(h.set_drawings(len(text_len))))
-}
-
-/// Writes the drawings as a JSON array to the output; returns its length.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_drawings(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| word(h.drawings()))
-}
-
 /// The output text, valid until the next call that writes it.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_out_text(handle: *mut ChartHost) -> *const u8 {
@@ -140,8 +128,6 @@ mod tests {
         nalgo_chart_set_session_open(h, 1.0);
         assert_eq!(nalgo_chart_set_terms(h, 3), 0);
         nalgo_chart_set_volume(h, 0);
-        assert_eq!(nalgo_chart_set_drawings(h, 2), 0);
-        assert_eq!(nalgo_chart_drawings(h), 0);
         assert!(nalgo_chart_out_text(h).is_null());
         assert_eq!(nalgo_chart_out_len(h), 0);
         assert_eq!(nalgo_chart_next_event(h), 0);

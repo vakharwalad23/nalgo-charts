@@ -2,8 +2,7 @@
 //! bars on screen.
 
 use super::Chart;
-use crate::drawings::DrawingPoint;
-use crate::paint::{Point, Rect};
+use crate::paint::Rect;
 use crate::plugin::joined;
 use crate::scale::{Reads, Scale, ScaleMode};
 
@@ -298,16 +297,6 @@ impl Chart {
     /// Pixel x of a time.
     pub fn x_of_time(&self, frame: &Frame, time: i64) -> f64 {
         self.x_at(frame, self.bars.index_of_time(time))
-    }
-
-    /// The drawing point under a pixel: the nearest bar's open time and the price there, snapped
-    /// by the magnet.
-    pub(crate) fn point_at(&self, frame: &Frame, p: Point) -> Option<DrawingPoint> {
-        let index = self.bar_at(frame, p.x);
-        Some(DrawingPoint {
-            timestamp: self.bars.time_of_index(index)?,
-            value: self.snapped_value(frame, index, p.y),
-        })
     }
 }
 

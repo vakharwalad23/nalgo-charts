@@ -4,6 +4,7 @@ use super::axes::LABEL_X;
 use super::levels::{Taken, ink_on};
 use super::{Chart, Frame};
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
+use crate::plugin::Place;
 use crate::scale::{Reading, Scale};
 
 /// Decimals of a tag on a rebased scale.
@@ -41,7 +42,7 @@ impl Chart {
     }
 
     /// A time in its box on the time axis, centered on `x`.
-    pub(crate) fn time_tag(
+    pub fn time_tag(
         &self,
         p: &mut dyn Painter,
         frame: &Frame,
@@ -124,7 +125,7 @@ impl Chart {
     }
 
     pub(crate) fn draw_axis_tags(&self, p: &mut dyn Painter, frame: &Frame) {
-        self.draw_drawing_tags(p, frame);
+        self.paint_plugins(frame, Place::LowTags, p);
         let tall = self.look.tag_height();
         let last_tag = self.last_tag_span(frame);
         let mut taken = Taken::default();
@@ -156,8 +157,8 @@ impl Chart {
         self.paint_plugin_tags(frame, p);
     }
 
-    // Price tags keep the instrument's decimals or their unit's; rebased ones show two
-    pub(crate) fn tag_decimals(&self, scale: &Scale) -> usize {
+    /// Decimals a price tag on `scale` shows: the instrument's or its unit's, and two when rebased.
+    pub fn tag_decimals(&self, scale: &Scale) -> usize {
         match (scale.reads.kind, &self.look.unit) {
             (Reading::Percent | Reading::Index, _) => REBASED_DECIMALS,
             (Reading::Unit, Some(unit)) => unit.decimals(self.decimals()),

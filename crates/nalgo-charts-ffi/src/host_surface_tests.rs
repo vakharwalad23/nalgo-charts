@@ -1,10 +1,9 @@
 use serde_json::Value;
 
-use super::super::{BAR_FIELDS, Flags};
+use super::super::BAR_FIELDS;
 use nalgo_charts::sessions::SessionsChart;
 
 use super::*;
-use crate::Spot;
 
 const OPEN: f64 = 1_792_122_300_000.0;
 const MIN: f64 = 60_000.0;
@@ -129,45 +128,6 @@ fn terms_read_decimals_and_refuse_a_bad_tick() {
         let n = text(&mut host, bad);
         assert!(!host.set_terms(n), "{bad}");
     }
-}
-
-#[test]
-fn drawings_round_trip_and_drop_unusable_ones() {
-    let mut host = host();
-    let t = OPEN as i64 + 10 * 60_000;
-    let raw = format!(
-        r#"[{{"id":"d1","tool":"segment","points":[{{"timestamp":{t},"value":24600}},
-        {{"timestamp":{},"value":24620}}]}},{{"id":"","tool":"segment","points":[]}}]"#,
-        t + 600_000
-    );
-    let n = text(&mut host, &raw);
-    assert_eq!(host.set_drawings(n), 1);
-    let len = host.drawings();
-    assert_eq!(len, host.out().len());
-    let back = out(&host);
-    assert_eq!(back[0]["id"], "d1");
-    assert_eq!(back[0]["tool"], "segment");
-    let n = text(&mut host, "not json");
-    assert_eq!(host.set_drawings(n), 0);
-    assert_eq!(host.chart.drawings().len(), 1);
-}
-
-#[test]
-fn selecting_a_drawing_queues_its_id() {
-    let mut host = host();
-    let t = OPEN as i64 + 40 * 60_000;
-    let raw = format!(
-        r#"[{{"id":"d1","tool":"horizontalStraightLine","points":[{{"timestamp":{t},"value":24600}}]}}]"#
-    );
-    let n = text(&mut host, &raw);
-    assert_eq!(host.set_drawings(n), 1);
-    let y = host.chart.frame().price.y_of(24_600.0);
-    let down = host.pointer(0, 1, 0, Spot::untimed(300.0, y));
-    host.pointer(2, 1, 0, Spot::untimed(300.0, y));
-    assert_ne!(down.0 & Flags::EVENT, 0);
-    assert_eq!(host.next_event(), Some(8));
-    let fields: Value = serde_json::from_slice(host.event_text()).unwrap();
-    assert_eq!(fields["id"], "d1");
 }
 
 #[test]

@@ -40,7 +40,7 @@ impl Chart {
     }
 
     /// Where the legend of the price pane ends at most; a narrow pane may wrap the bar's values.
-    pub(super) fn legend_end(&self, plot: Rect) -> f64 {
+    pub fn legend_end(&self, plot: Rect) -> f64 {
         let show = self.look.legend;
         let values = match (show.prices, show.change || show.volume) {
             (false, false) => 0,

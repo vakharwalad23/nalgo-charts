@@ -197,12 +197,17 @@ impl Chart {
         self.finish_indicators();
         self.land_studies();
         self.stop_flow();
-        self.drift = None;
+        self.land_plugins();
     }
 
     /// The glide time constant in milliseconds, zero when smoothing is off.
     pub fn smoothing(&self) -> f64 {
         self.motion.tau
+    }
+
+    /// Whether glides are on.
+    pub fn smooths(&self) -> bool {
+        self.motion.on()
     }
 
     /// Steps every glide to the host's frame time `now_ms` (a monotonic clock in milliseconds,
@@ -219,7 +224,7 @@ impl Chart {
         self.motion.last = Some(now_ms);
         let k = 1.0 - (-dt / self.motion.tau).exp();
         let (flowed, flowing, need_history) = self.step_flow(dt);
-        let (settled, settling) = self.step_drift(k);
+        let (settled, settling) = self.step_plugins(k);
         let (studied, studying) = self.step_indicators();
         let target = self.target_frame();
         let mut out = Advance {

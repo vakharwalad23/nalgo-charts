@@ -397,7 +397,7 @@ impl Chart {
     }
 
     /// The text of a price on `scale`, in the unit when the scale reads in one.
-    pub(crate) fn price_text(&self, scale: &Scale, value: f64, decimals: usize) -> String {
+    pub fn price_text(&self, scale: &Scale, value: f64, decimals: usize) -> String {
         let mut out = String::new();
         self.push_label(scale, value, decimals, &mut out);
         out

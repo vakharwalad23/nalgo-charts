@@ -101,30 +101,6 @@ pub extern "C" fn nalgo_chart_load(handle: *mut ChartHost, count: u32, last_form
     with(handle, (), |h| h.load(len(count), last_forming != 0));
 }
 
-/// Takes back the last drawing change; 1 when the drawings changed and need saving.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_undo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.undo()))
-}
-
-/// Makes the last undone drawing change again; 1 when the drawings changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_redo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.redo()))
-}
-
-/// Keeps a copy of the selected drawing; 1 when one was selected.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_copy_drawing(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.copy_drawing()))
-}
-
-/// Pastes the copied drawing 5 bars later; 1 when the drawings changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_paste_drawing(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.paste_drawing()))
-}
-
 /// Replaces the newest stretch of bars with `count` fresh ones from the number input, keeping
 /// the view; 0 when they do not reach back to the bars held, so the host loads instead.
 #[unsafe(no_mangle)]
@@ -270,13 +246,6 @@ pub extern "C" fn nalgo_chart_set_pane_share(
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_now(handle: *mut ChartHost, now_ms: f64) -> u32 {
     with(handle, 0, |h| u32::from(h.set_now(now_ms)))
-}
-
-/// Picks the drawing tool stored under the name in the text input (`segment`,
-/// `longPosition`); an empty or unknown name stops drawing. 1 when a tool is in use.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_tool(handle: *mut ChartHost, name_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_tool(len(name_len))))
 }
 
 /// Sets the magnet that snaps drawing points and the crosshair: 0 off, 1 weak, 2 strong.

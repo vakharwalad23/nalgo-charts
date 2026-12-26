@@ -43,13 +43,6 @@ pub extern "C" fn nalgo_chart_locale(handle: *mut ChartHost, text_len: u32) -> u
     with(handle, 0, |h| u32::from(h.set_locale(len(text_len))))
 }
 
-/// Makes the change to drawings the object (JSON) in the text input asks for: a look, text, lock,
-/// order, copy or removal; returns flags.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_edit_drawings(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| h.edit_drawings(len(text_len)).0)
-}
-
 /// The highest price on screen, or the lowest when `top` is 0; NaN before bars load.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_screen_price(handle: *mut ChartHost, top: u32) -> f64 {
@@ -113,34 +106,8 @@ mod tests {
     }
 
     #[test]
-    fn a_change_to_drawings_tells_the_host_to_save() {
-        let h = nalgo_chart_new();
-        let host = unsafe { &mut *h };
-        let saved = r#"[{"id":"a","tool":"arrowUp","points":[{"timestamp":1,"value":2}]}]"#;
-        let write = |doc: &str| {
-            let host = unsafe { &mut *h };
-            host.text_input(doc.len()).copy_from_slice(doc.as_bytes());
-            u32::try_from(doc.len()).unwrap()
-        };
-        write(saved);
-        assert_eq!(host.set_drawings(saved.len()), 1);
-        let n = write(r#"{"id":"a","locked":true}"#);
-        let flags = nalgo_chart_edit_drawings(h, n);
-        assert_ne!(flags & crate::Flags::DRAWINGS_CHANGED, 0);
-        let n = write(r#"{"id":"a","locked":true}"#);
-        assert_eq!(
-            nalgo_chart_edit_drawings(h, n) & crate::Flags::DRAWINGS_CHANGED,
-            0
-        );
-        let n = write("[]x");
-        assert_eq!(nalgo_chart_edit_drawings(h, n), 0);
-        nalgo_chart_free(h);
-    }
-
-    #[test]
     fn a_null_handle_answers_zero() {
         let h = ptr::null_mut();
-        assert_eq!(nalgo_chart_edit_drawings(h, 4), 0);
         assert_eq!(nalgo_chart_look(h, 4), 0);
         assert_eq!(nalgo_chart_quote(h, 1.0, 2.0, 3.0), 0);
         assert!(nalgo_chart_screen_price(h, 1).is_nan());

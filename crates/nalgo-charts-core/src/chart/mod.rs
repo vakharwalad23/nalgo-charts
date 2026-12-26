@@ -2,21 +2,16 @@
 //! the input that moves them and the frame that draws them.
 
 mod axes;
-mod brush;
 mod catch_up;
 mod chain;
 mod countdown;
 mod cursor;
-mod drawing_edit;
-mod drawing_paint;
-mod editing;
 mod events;
 mod flow;
 pub(crate) mod format;
 mod frame;
 mod grab;
 mod grid;
-mod history;
 mod input;
 mod keys;
 mod legend;
@@ -35,7 +30,6 @@ mod settings;
 mod studies;
 mod study_motion;
 mod tags;
-mod vwap;
 mod wheel;
 
 use std::sync::Arc;
@@ -44,12 +38,11 @@ use rust_decimal::Decimal;
 
 pub use cursor::Cursor;
 pub use events::{
-    ChartEvent, DrawingGrab, Event, Gesture, Hold, Key, Modifiers, Pan, PluginEvent, Pointer,
-    PointerKind, PointerType, Response, RowGrab,
+    ChartEvent, Event, Gesture, Hold, Key, Modifiers, Pan, PluginEvent, Pointer, PointerKind,
+    PointerType, Response, RowGrab,
 };
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::{Follow, Grab, line_reach};
-pub use history::MAX_UNDO;
 pub use levels::{Quote, Taken, ink_on};
 pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
@@ -65,7 +58,6 @@ use nalgo_charts_time::Zone;
 use crate::bars::{Bar, Bars};
 use crate::by_id::ById;
 use crate::calendar::Calendar;
-use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::locale::Locale;
 use crate::paint::Point;
@@ -77,15 +69,6 @@ use crate::view::View;
 
 /// Most events kept for a host that does not take them.
 const MAX_EVENTS: usize = 256;
-
-/// A drawing being placed point by point.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Draft {
-    /// Tool.
-    pub tool: DrawingTool,
-    /// Points placed so far.
-    pub points: Vec<DrawingPoint>,
-}
 
 /// One candle chart.
 #[derive(Debug)]
@@ -108,17 +91,12 @@ pub struct Chart {
     indicators: ById<Indicator>,
     // Whether nothing glides, as while past bars replay
     still: bool,
-    history: history::History,
     // Indicator pane heights as shares of the height above the time axis
     pane_shares: ById<f64>,
     // Events that came with no input, until the host takes them
     events: Vec<ChartEvent>,
     terms: InstrumentTerms,
     patterns: patterns::Overlay,
-    drawings: Vec<SavedDrawing>,
-    selected: Option<String>,
-    tool: Option<DrawingTool>,
-    draft: Option<Draft>,
     // Price pane scale stretched or moved by hand; `None` fits what is on screen
     manual: Option<Scale>,
     crosshair: Option<Point>,
@@ -132,10 +110,6 @@ pub struct Chart {
     history_asked: bool,
     // Bars older loads put in front since the last full load, which time labels keep their place by
     prepended: usize,
-    drawing_seq: u64,
-    drawings_hidden: bool,
-    // The look new drawings take
-    next_style: DrawingStyle,
     // Bumped by every change except a crosshair move, so a host can keep the frame body
     revision: u64,
     // Bumped by every change the base layer may show: all but crosshair moves and ticks that
@@ -155,8 +129,6 @@ pub struct Chart {
     cursor: Cursor,
     // Whether the last pointer was a finger or stylus, which need larger handles
     coarse: bool,
-    hovered: Option<String>,
-    drift: Option<editing::Drift>,
     /// Toggles.
     pub settings: Settings,
     pub(crate) plugins: Plugins,
@@ -188,15 +160,10 @@ impl Chart {
             engine,
             indicators: ById::new(),
             still: false,
-            history: history::History::default(),
             pane_shares: ById::new(),
             events: Vec::new(),
             terms: InstrumentTerms::default(),
             patterns: patterns::Overlay::default(),
-            drawings: Vec::new(),
-            selected: None,
-            tool: None,
-            draft: None,
             manual: None,
             crosshair: None,
             now: None,
@@ -206,9 +173,6 @@ impl Chart {
             pointers: Vec::new(),
             history_asked: false,
             prepended: 0,
-            drawing_seq: 0,
-            drawings_hidden: false,
-            next_style: DrawingStyle::default(),
             revision: 0,
             base_revision: 0,
             motion: motion::Motion::default(),
@@ -220,8 +184,6 @@ impl Chart {
             pixel: 1.0,
             cursor: Cursor::default(),
             coarse: false,
-            hovered: None,
-            drift: None,
             settings: Settings::default(),
             plugins: Plugins::default(),
         }
@@ -321,6 +283,17 @@ impl Chart {
         self.crosshair
     }
 
+    /// Moves the crosshair, as a press does that shows where its next point goes.
+    pub fn set_crosshair(&mut self, at: Option<Point>) {
+        self.crosshair = at;
+    }
+
+    /// Whether the last pointer was a finger or stylus, which need larger handles and reach
+    /// further.
+    pub fn coarse(&self) -> bool {
+        self.coarse
+    }
+
     /// The price at the last trade.
     pub fn ltp(&self) -> Option<Decimal> {
         let close = self.bars.last()?.close;
@@ -331,5 +304,3 @@ impl Chart {
 
 #[cfg(test)]
 mod catch_up_tests;
-#[cfg(test)]
-mod drawing_tests;

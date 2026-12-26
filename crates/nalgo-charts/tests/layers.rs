@@ -6,7 +6,9 @@ use nalgo_charts::alerts::AlertsChart;
 use nalgo_charts::bars::Bar;
 use nalgo_charts::chart::*;
 use nalgo_charts::compare::CompareChart;
-use nalgo_charts::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
+use nalgo_charts::drawings::{
+    DrawingPoint, DrawingStyle, DrawingTool, DrawingsChart, SavedDrawing,
+};
 use nalgo_charts::paint::{Op, Point, Recorder};
 use nalgo_charts::replay::ReplayChart;
 use nalgo_charts::sessions::SessionsChart;

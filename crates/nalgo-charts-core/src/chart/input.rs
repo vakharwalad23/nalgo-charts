@@ -5,8 +5,8 @@ use super::cursor::Cursor;
 use super::events::{ChartEvent, Gesture, Pan, Pointer, PointerKind, PointerType, Response};
 use super::grab::Grab;
 use super::{Chart, Frame};
-use crate::drawings::DrawingTool;
 use crate::paint::Point;
+use crate::plugin::Aim;
 
 impl Chart {
     /// Handles a pointer event of a host that has no event times: `pointer_at` without a time.
@@ -19,11 +19,11 @@ impl Chart {
     pub fn pointer_at(&mut self, p: Pointer, time_ms: f64) -> Response {
         self.clock = time_ms;
         self.coarse = p.device != PointerType::Mouse;
-        // A hover with no gesture and no drawing being placed moves only the crosshair, which
-        // the frame overlay draws; a draft previews its next point at the crosshair in the body
+        // A hover with no gesture moves only the crosshair, which the frame overlay draws, unless
+        // a plugin previews in the body what the next press would add there
         let hover = matches!(p.kind, PointerKind::Move | PointerKind::Leave)
             && matches!(self.gesture, Gesture::Idle)
-            && self.draft.is_none();
+            && self.aim() != Aim::Preview;
         if !hover {
             self.touch_view();
         }
@@ -42,7 +42,6 @@ impl Chart {
             PointerKind::Leave => {
                 self.crosshair = None;
                 self.cursor = Cursor::Cross;
-                self.hover_drawing(None);
                 self.leave_plugins();
                 Response::redraw()
             }
@@ -68,8 +67,10 @@ impl Chart {
             return Response::redraw();
         }
         // A press whose end never came
-        if matches!(self.gesture, Gesture::Plugin(_)) {
-            self.drop_gesture();
+        if let Gesture::Plugin(held) = self.gesture {
+            self.tell_holder(held.by, &mut |plugin, chart| {
+                plugin.release(chart, &p, true)
+            });
         }
         let frame = self.frame();
         let plot = frame.layout.plot;
@@ -108,40 +109,22 @@ impl Chart {
     // What a press on the price pane takes before it pans
     fn press_price(&mut self, frame: &Frame, p: &Pointer) -> Option<Response> {
         self.gesture = Gesture::Idle;
-        if let Some(r) = self.press_plugins(frame, p) {
-            return Some(r);
-        }
-        if self.tool == Some(DrawingTool::Brush) {
-            self.gesture = Gesture::Brush(vec![p.at]);
-            return Some(Response::redraw());
-        }
-        if let Some(tool) = self.tool {
-            return Some(self.place_point(frame, tool, p));
-        }
-        self.press_drawing(frame, p)
+        self.press_plugins(frame, p)
     }
 
     // Ends what the first finger held when a second one lands, leaving nothing half moved
     fn drop_gesture(&mut self) {
         match std::mem::replace(&mut self.gesture, Gesture::Idle) {
-            Gesture::Drawing(held) => {
-                self.end_drawing(held, true);
-            }
             Gesture::Divider(drag) => {
                 self.end_divider(drag, true);
             }
-            Gesture::Place(_) => self.unplace(),
             Gesture::Plugin(held) => {
                 self.tell_holder(held.by, &mut |plugin, chart| {
                     plugin.let_go(chart);
                     Response::default()
                 });
             }
-            Gesture::Idle
-            | Gesture::Pan(_)
-            | Gesture::Pinch { .. }
-            | Gesture::Axis { .. }
-            | Gesture::Brush(_) => {}
+            Gesture::Idle | Gesture::Pan(_) | Gesture::Pinch { .. } | Gesture::Axis { .. } => {}
         }
     }
 
@@ -150,10 +133,7 @@ impl Chart {
             slot.1 = p.at;
         }
         if p.device == PointerType::Mouse
-            && matches!(
-                self.gesture,
-                Gesture::Pan(_) | Gesture::Plugin(_) | Gesture::Drawing(_) | Gesture::Brush(_)
-            )
+            && matches!(self.gesture, Gesture::Pan(_) | Gesture::Plugin(_))
         {
             self.crosshair = self.inside(p.at).then_some(p.at);
         }
@@ -163,13 +143,10 @@ impl Chart {
             Gesture::Pan(_) => self.move_pan(&p),
             Gesture::Axis { .. } => self.move_axis(p.at),
             Gesture::Divider(_) => self.move_divider(p.at),
-            Gesture::Brush(stroke) => super::brush::extend(stroke, p.at),
-            Gesture::Place(_) => self.move_place(&p),
             Gesture::Plugin(held) => {
                 let (by, frame) = (held.by, self.frame());
                 self.tell_holder(by, &mut |plugin, chart| plugin.drag(chart, &frame, &p))
             }
-            Gesture::Drawing(_) => self.move_drawing(&self.frame(), &p),
         }
     }
 
@@ -180,22 +157,18 @@ impl Chart {
 
     fn hover(&mut self, p: Pointer) -> Response {
         let mouse = p.device == PointerType::Mouse;
-        self.crosshair = (self.inside(p.at) && (mouse || self.tool.is_some())).then_some(p.at);
+        self.crosshair = (self.inside(p.at) && (mouse || self.aim() != Aim::No)).then_some(p.at);
         if !mouse {
             return Response::redraw();
         }
         let layout = self.layout();
         if self.divider_at(&layout, p.at, p.device).is_some() {
             self.cursor = Cursor::Rows;
-            self.hover_drawing(None);
             self.leave_plugins();
             return Response::redraw();
         }
         // Fitting the scales reads every visible row, which only something to hover is worth
-        let marks = self.manual.is_some()
-            || !(self.drawings.is_empty()
-                && self.patterns.is_empty()
-                && !self.plugins_have_marks());
+        let marks = self.manual.is_some() || !self.patterns.is_empty() || self.plugins_have_marks();
         if !marks {
             let on_axis = layout.axis.contains(p.at) && p.at.y <= layout.plot.bottom();
             self.cursor = if on_axis { Cursor::Rows } else { Cursor::Cross };
@@ -210,18 +183,10 @@ impl Chart {
             Some(None) => {}
             None => self.leave_plugins(),
         }
-        free &= self.tool.is_none();
-        let under = free
-            .then(|| self.drawing_at(&frame, p.at, p.device))
-            .flatten()
-            .map(|(d, _)| d.id.clone());
-        if under.is_some() {
-            cursor = Cursor::Move;
-        } else if free && self.pattern_at(&frame, p.at).is_some() {
+        if free && self.pattern_at(&frame, p.at).is_some() {
             cursor = Cursor::Press;
         }
         self.cursor = cursor;
-        self.hover_drawing(under);
         Response::redraw()
     }
 
@@ -262,11 +227,7 @@ impl Chart {
             Gesture::Plugin(held) => self.tell_holder(held.by, &mut |plugin, chart| {
                 plugin.release(chart, &p, cancelled)
             }),
-            Gesture::Brush(_) if cancelled => Response::redraw(),
-            Gesture::Brush(stroke) => self.finish_brush(&stroke),
-            Gesture::Drawing(held) => self.end_drawing(held, cancelled),
             Gesture::Divider(drag) => self.end_divider(drag, cancelled),
-            Gesture::Place(grab) => self.end_place(&grab, &p, cancelled),
             Gesture::Axis { grab, .. } if !grab.moved && !cancelled => self.click_axis(),
             Gesture::Pan(pan) if !pan.grab.moved && !cancelled && !pan.caught => self.click(p.at),
             Gesture::Pan(pan) => {
@@ -301,13 +262,16 @@ impl Chart {
         self.drop_selection()
     }
 
-    // Lets go of the selected drawing and pattern
-    pub(super) fn drop_selection(&mut self) -> Response {
-        let mut events = Vec::new();
-        if self.selected.take().is_some() {
-            events.push(ChartEvent::DrawingSelected(None));
-        }
+    /// Lets go of whatever is selected on the chart, but for what the calling plugin itself has
+    /// selected; the events that tell of it.
+    pub fn deselect(&mut self) -> Vec<ChartEvent> {
+        let mut events = self.deselect_plugins();
         events.extend(self.drop_pattern());
+        events
+    }
+
+    pub(super) fn drop_selection(&mut self) -> Response {
+        let events = self.deselect();
         Response {
             redraw: !events.is_empty(),
             events,

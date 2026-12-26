@@ -6,7 +6,7 @@ use std::fmt;
 use std::ops::BitOr;
 
 use crate::bars::{Bar, Bars, TickEffect};
-use crate::chart::{Chart, Cursor, Frame, Key, Pointer, Response, Taken};
+use crate::chart::{Chart, ChartEvent, Cursor, Frame, Key, Pointer, Response, Taken};
 use crate::paint::{Painter, Point};
 use crate::scale::ScaleMode;
 
@@ -26,6 +26,11 @@ impl Hooks {
     /// `Plugin::click` and `takes_clicks`.
     pub const CLICK: Self = Self(1 << 10);
 
+    /// `Plugin::deselect`.
+    pub const SELECT: Self = Self(1 << 11);
+    /// `Plugin::step` and `land`.
+    pub const MOTION: Self = Self(1 << 12);
+
     /// `Plugin::paint` at one place.
     pub const fn paint(place: Place) -> Self {
         Self(1 << (FIRST_PLACE + place as u32))
@@ -41,7 +46,7 @@ impl Hooks {
 
     /// `Plugin::trade`.
     pub const TRADE: Self = Self(1 << 4);
-    /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release`, `let_go` and `busy`.
+    /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release`, `let_go`, `aim` and `busy`.
     pub const POINTER: Self = Self(1 << 5);
     /// `Plugin::key`, and `let_go` for Escape.
     pub const KEYS: Self = Self(1 << 6);
@@ -76,13 +81,29 @@ pub enum Place {
     OverBars,
     /// Over the indicators, among the drawings.
     Overlay,
+    /// Over the drawings and under the last price line and the other levels.
+    BelowLines,
     /// Over the drawings and the last price line.
     Lines,
+    /// On the axes, under every other tag.
+    LowTags,
     /// On the price axis, over the last price tag. Here the plugin that paints on top elsewhere
     /// comes first.
     Tags,
     /// Over everything, with the crosshair and the legend.
     Pointer,
+}
+
+/// What a plugin does with the crosshair.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Aim {
+    /// Nothing.
+    #[default]
+    No,
+    /// It places something there, so a finger shows it as a mouse does.
+    Place,
+    /// It places something there and paints a preview of it, so the picture changes with it.
+    Preview,
 }
 
 /// What became of the bars a chart shows.
@@ -110,6 +131,8 @@ pub mod rank {
     pub const VOLUME_PROFILE: u8 = 20;
     /// Lines of other symbols.
     pub const COMPARE: u8 = 30;
+    /// Drawings.
+    pub const DRAWINGS: u8 = 60;
     /// Bar replay.
     pub const REPLAY: u8 = 70;
     /// Price alerts.
@@ -290,6 +313,30 @@ pub trait Plugin: Any + Send + Sync {
     /// Lets go of what it holds and takes back a move half done: a second finger turned the
     /// press into a pinch, or Escape was pressed.
     fn let_go(&mut self, chart: &mut Chart) {
+        let _ = chart;
+    }
+
+    /// What it does with the crosshair now.
+    fn aim(&self) -> Aim {
+        Aim::No
+    }
+
+    /// Lets go of what is selected, since something else was or a click hit nothing; the event
+    /// that tells of it, `None` when nothing was.
+    fn deselect(&mut self, chart: &mut Chart) -> Option<ChartEvent> {
+        let _ = chart;
+        None
+    }
+
+    /// Moves its glides one frame on, each a share `k` of the way left: whether something moved,
+    /// and whether something still moves. Only a chart with smoothing on steps.
+    fn step(&mut self, chart: &mut Chart, k: f64) -> (bool, bool) {
+        let _ = (chart, k);
+        (false, false)
+    }
+
+    /// Ends its glides at once, where they head.
+    fn land(&mut self, chart: &mut Chart) {
         let _ = chart;
     }
 
@@ -581,6 +628,32 @@ impl Chart {
 
     pub(crate) fn plugins_let_go(&mut self) {
         self.tell_from_top(Hooks::POINTER, &mut |plugin, chart| plugin.let_go(chart));
+    }
+
+    pub(crate) fn aim(&self) -> Aim {
+        let aims = self.plugins.with(Hooks::POINTER).map(Plugin::aim);
+        aims.fold(Aim::No, Aim::max)
+    }
+
+    pub(crate) fn deselect_plugins(&mut self) -> Vec<ChartEvent> {
+        let mut events = Vec::new();
+        self.tell_from_top(Hooks::SELECT, &mut |plugin, chart| {
+            events.extend(plugin.deselect(chart));
+        });
+        events
+    }
+
+    pub(crate) fn step_plugins(&mut self, k: f64) -> (bool, bool) {
+        let mut out = (false, false);
+        self.tell_plugins(Hooks::MOTION, &mut |plugin, chart| {
+            let (moved, moving) = plugin.step(chart, k);
+            out = (out.0 | moved, out.1 | moving);
+        });
+        out
+    }
+
+    pub(crate) fn land_plugins(&mut self) {
+        self.tell_plugins(Hooks::MOTION, &mut |plugin, chart| plugin.land(chart));
     }
 
     pub(crate) fn plugins_busy(&self) -> bool {
