@@ -1,5 +1,5 @@
-//! Chart pattern detection on closed bars, shared by the chart, the strategy language and the
-//! alert watcher so what a user sees is what fires.
+//! Chart pattern detection on closed bars, shared by everything that looks for patterns, so
+//! what a user sees is what fires.
 
 mod bars;
 mod detector;
