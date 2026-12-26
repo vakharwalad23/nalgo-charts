@@ -75,13 +75,14 @@ impl Reads {
         }
     }
 
-    // The first visible close reads as `at` and every price as its share of it
+    // The first visible close reads as `at` and every price by its change over the
+    // size of it, so a rise reads as one from a price below zero too
     fn rebased(kind: Reading, base: f64, at: f64) -> Self {
-        if base > 0.0 && base.is_finite() {
+        if base != 0.0 && base.is_finite() {
             Self {
                 kind,
-                k: 100.0 / base,
-                c: at - 100.0,
+                k: 100.0 / base.abs(),
+                c: at - 100.0 * base.signum(),
             }
         } else {
             Self::default()

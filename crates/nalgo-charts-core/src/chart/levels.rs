@@ -83,10 +83,10 @@ struct LevelTag<'a> {
 }
 
 impl Chart {
-    /// Sets the best bid, the best ask and the previous close; a price that is not finite or not
-    /// above zero counts as none. False when nothing changed.
+    /// Sets the best bid, the best ask and the previous close; a price that is not finite counts
+    /// as none. False when nothing changed.
     pub fn set_quote(&mut self, quote: Quote) -> bool {
-        let usable = |p: Option<f64>| p.filter(|v| v.is_finite() && *v > 0.0);
+        let usable = |p: Option<f64>| p.filter(|v| v.is_finite());
         let quote = Quote {
             bid: usable(quote.bid),
             ask: usable(quote.ask),

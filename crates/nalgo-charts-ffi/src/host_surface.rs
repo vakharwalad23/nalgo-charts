@@ -191,7 +191,7 @@ impl ChartHost {
     }
 
     /// Sets the instrument terms from `tick\tupper\tlower` decimals in the text input, empty
-    /// circuits for none; false when unreadable or the tick is not positive.
+    /// limits for none; false when unreadable or the tick is not positive.
     pub fn set_terms(&mut self, text_len: usize) -> bool {
         let Some(text) = self.text_value(text_len) else {
             return false;
@@ -202,7 +202,7 @@ impl ChartHost {
         else {
             return false;
         };
-        let (Some(Some(tick_size)), Some(upper_circuit), Some(lower_circuit)) =
+        let (Some(Some(tick_size)), Some(upper_limit), Some(lower_limit)) =
             (decimal(tick), decimal(upper), decimal(lower))
         else {
             return false;
@@ -212,8 +212,8 @@ impl ChartHost {
         }
         self.chart.set_terms(InstrumentTerms {
             tick_size,
-            upper_circuit,
-            lower_circuit,
+            upper_limit,
+            lower_limit,
         });
         true
     }

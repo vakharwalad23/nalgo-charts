@@ -5,7 +5,9 @@
 use rust_decimal::Decimal;
 
 use super::line::{LineButton, LineStatus, TradeLine};
-use super::prices::{InstrumentTerms, circuit_problem, from_chart, shift_price, snap_to_tick};
+use super::prices::{
+    InstrumentTerms, PriceProblem, from_chart, limit_problem, shift_price, snap_to_tick,
+};
 use crate::number;
 use crate::paint::{GLYPH_ADVANCE, Point, Rect};
 use crate::scale::Scale;
@@ -35,7 +37,7 @@ pub struct LineDrop {
     /// Lines that moved with it and their new prices.
     pub followers: Vec<(String, Decimal)>,
     /// Why the new price is refused, when it is; the line has sprung back.
-    pub problem: Option<String>,
+    pub problem: Option<PriceProblem>,
 }
 
 /// Height of a line label in pixels.
@@ -165,18 +167,21 @@ impl TradeLines {
     }
 
     /// Ends a drag: `None` when nothing moved. An accepted drop keeps the lines at their new
-    /// prices, marked sending, until the client sets the broker's answer.
+    /// prices, marked sending, until the client sets the answer.
     pub fn drop_line(&mut self, terms: &InstrumentTerms) -> Option<LineDrop> {
         let d = self.drag.take()?;
+        let refused = |to: Decimal, followers, problem| {
+            Some(LineDrop {
+                id: d.id.clone(),
+                from: d.from,
+                to,
+                followers,
+                problem: Some(problem),
+            })
+        };
         let to = from_chart(d.at).and_then(|p| snap_to_tick(p, terms.tick_size));
         let Some(to) = to else {
-            return Some(LineDrop {
-                id: d.id,
-                from: d.from,
-                to: d.from,
-                followers: Vec::new(),
-                problem: Some("The price must be above zero".into()),
-            });
+            return refused(d.from, Vec::new(), PriceProblem::Unreadable);
         };
         if to == d.from {
             return None;
@@ -188,28 +193,13 @@ impl TradeLines {
             };
             match shift_price(line.price, d.from, to, terms.tick_size) {
                 Some(p) => followers.push((id.clone(), p)),
-                None => {
-                    return Some(refused(
-                        d,
-                        to,
-                        "A stop loss or target would fall below zero",
-                    ));
-                }
+                None => return refused(to, Vec::new(), PriceProblem::Unreadable),
             }
         }
-        let problem = circuit_problem(to, terms).or_else(|| {
-            followers
-                .iter()
-                .find_map(|(_, p)| circuit_problem(*p, terms))
-        });
+        let problem = limit_problem(to, terms)
+            .or_else(|| followers.iter().find_map(|(_, p)| limit_problem(*p, terms)));
         if let Some(problem) = problem {
-            return Some(LineDrop {
-                id: d.id,
-                from: d.from,
-                to,
-                followers,
-                problem: Some(problem),
-            });
+            return refused(to, followers, problem);
         }
         for line in &mut self.lines {
             let moved = if line.id == d.id {
@@ -234,16 +224,6 @@ impl TradeLines {
             followers,
             problem: None,
         })
-    }
-}
-
-fn refused(d: Drag, to: Decimal, why: &str) -> LineDrop {
-    LineDrop {
-        id: d.id,
-        from: d.from,
-        to,
-        followers: Vec::new(),
-        problem: Some(why.into()),
     }
 }
 
@@ -300,8 +280,8 @@ mod tests {
     fn terms() -> InstrumentTerms {
         InstrumentTerms {
             tick_size: dec!(0.05),
-            upper_circuit: Some(dec!(150)),
-            lower_circuit: Some(dec!(1)),
+            upper_limit: Some(dec!(150)),
+            lower_limit: Some(dec!(1)),
         }
     }
 
@@ -348,12 +328,12 @@ mod tests {
     }
 
     #[test]
-    fn a_drop_past_the_circuit_springs_back() {
+    fn a_drop_past_a_price_limit_springs_back() {
         let mut lines = bracket();
         assert!(lines.begin("other"));
         lines.drag_to(200.0 - 160.0, &scale());
         let drop = lines.drop_line(&terms()).unwrap();
-        assert!(drop.problem.unwrap().contains("upper circuit"));
+        assert_eq!(drop.problem, Some(PriceProblem::AboveUpperLimit));
         assert_eq!(lines.lines()[3].price, dec!(120));
         assert_eq!(lines.lines()[3].status, LineStatus::Confirmed);
     }

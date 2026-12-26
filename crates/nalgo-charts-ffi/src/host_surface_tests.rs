@@ -117,12 +117,12 @@ fn terms_read_decimals_and_refuse_a_bad_tick() {
     assert!(host.set_terms(n));
     assert_eq!(host.chart.terms().tick_size.to_string(), "0.10");
     assert_eq!(
-        host.chart.terms().upper_circuit.map(|d| d.to_string()),
+        host.chart.terms().upper_limit.map(|d| d.to_string()),
         Some("25000".into())
     );
     let n = text(&mut host, "0.05\t\t");
     assert!(host.set_terms(n));
-    assert_eq!(host.chart.terms().lower_circuit, None);
+    assert_eq!(host.chart.terms().lower_limit, None);
     for bad in ["0\t\t", "x\t\t", "0.05\t\t\t", "0.05"] {
         let n = text(&mut host, bad);
         assert!(!host.set_terms(n), "{bad}");

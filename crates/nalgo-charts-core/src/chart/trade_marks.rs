@@ -58,13 +58,13 @@ fn parse_mark(raw: &Json) -> Option<TradeMark> {
 }
 
 impl Chart {
-    /// Replaces the trade marks and returns how many were kept: a price that is not positive and
+    /// Replaces the trade marks and returns how many were kept: a price that is not finite and
     /// marks past `MAX_TRADE_MARKS` are dropped, and labels are cut to a short line.
     pub fn set_trade_marks(&mut self, marks: Vec<TradeMark>) -> usize {
         self.touch();
         self.trade_marks = marks
             .into_iter()
-            .filter(|m| m.price.is_finite() && m.price > 0.0)
+            .filter(|m| m.price.is_finite())
             .take(MAX_TRADE_MARKS)
             .map(|m| TradeMark {
                 label: m.label.chars().take(MAX_LABEL).collect(),

@@ -246,6 +246,10 @@ fn order(id: &str, price: rust_decimal::Decimal, kind: LineKind, group: Option<&
 #[test]
 fn dragging_an_order_line_drops_it_on_the_tick_with_its_exits() {
     let mut c = chart();
+    c.set_terms(InstrumentTerms {
+        tick_size: dec!(0.05),
+        ..InstrumentTerms::default()
+    });
     c.set_follow_exits(true);
     c.set_lines(vec![
         order("e", dec!(24500), LineKind::BracketEntry, Some("b")),

@@ -4,6 +4,7 @@
 use super::format::price;
 use super::{Chart, Frame};
 use crate::bars::Bar;
+use crate::number::percent_change;
 use crate::order::sort_by_key;
 use crate::paint::{Align, Baseline, Painter, Point, Rgba, Stroke, TextStyle};
 use crate::step::Place;
@@ -37,10 +38,6 @@ impl Compare {
     }
 }
 
-fn usable(close: f64) -> bool {
-    close.is_finite() && close > 0.0
-}
-
 impl Chart {
     /// Adds or replaces the compare series `id`; false for an empty or long id, a full chart or
     /// bars without a usable close.
@@ -50,7 +47,7 @@ impl Chart {
         }
         let mut points: Vec<(i64, f64)> = bars
             .iter()
-            .filter(|b| usable(b.close))
+            .filter(|b| b.close.is_finite())
             .map(|b| (b.time, b.close))
             .collect();
         sort_by_key(&mut points, |p| p.0);
@@ -96,7 +93,7 @@ impl Chart {
         let Some(series) = self.compares.iter_mut().find(|c| c.id == id) else {
             return false;
         };
-        if !usable(close) {
+        if !close.is_finite() {
             return false;
         }
         match series.points.last_mut() {
@@ -158,11 +155,20 @@ impl Chart {
         let Some(anchor) = self.bars.get(from + k).map(|b| b.close) else {
             return Vec::new();
         };
+        if base == 0.0 {
+            return Vec::new();
+        }
+        // The same percent change from the first bar; it turns over when just one is below zero
+        let flip = (base < 0.0) != (anchor < 0.0);
+        let rebased = |v: f64| {
+            let line = anchor * v / base;
+            if flip { 2.0 * anchor - line } else { line }
+        };
         aligned
             .iter()
             .enumerate()
             .skip(k)
-            .filter_map(|(j, v)| v.map(|v| (from + j, anchor * v / base)))
+            .filter_map(|(j, v)| v.map(|v| (from + j, rebased(v))))
             .collect()
     }
 
@@ -224,13 +230,12 @@ impl Chart {
             let aligned = self.compare_aligned(series, from.min(index), index.max(from));
             let first = aligned.iter().flatten().next().copied();
             let value = aligned.last().copied().flatten();
-            let change = match (first, value) {
-                (Some(a), Some(b)) => {
-                    let percent = (b / a - 1.0) * 100.0;
+            let change = match first.zip(value).and_then(|(a, b)| percent_change(a, b)) {
+                Some(percent) => {
                     let sign = if percent.is_sign_negative() { "" } else { "+" };
                     format!(" {sign}{}%", price(percent, 2))
                 }
-                _ => String::new(),
+                None => String::new(),
             };
             let text = format!(
                 "{} {}{change}",

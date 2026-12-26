@@ -275,7 +275,7 @@ impl Pattern {
             *bar
         };
         let classic = self.options.classic(self.func);
-        // A bar with no range (locked at a circuit limit, a single print) has no shape to read
+        // A bar with no range (a single print) has no shape to read
         if !classic && candle.high - candle.low <= 0.0 {
             return Some(false);
         }

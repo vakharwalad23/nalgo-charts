@@ -135,9 +135,10 @@ impl Unit {
     pub fn reads(&self, base: f64) -> Option<Reads> {
         let (k, c) = match self.kind {
             UnitKind::Price => (self.rate, 0.0),
-            _ if base <= 0.0 || !base.is_finite() => return None,
+            _ if !base.is_finite() => return None,
             UnitKind::Change => (self.rate, -self.rate * base),
-            UnitKind::Relative => (self.rate / base, -self.rate),
+            UnitKind::Relative if base == 0.0 => return None,
+            UnitKind::Relative => (self.rate / base.abs(), -self.rate * base.signum()),
         };
         Some(Reads {
             kind: Reading::Unit,
@@ -187,11 +188,29 @@ impl Unit {
             Some((by, decimals, name)) => price(v / by, *decimals) + name,
             None => {
                 let mut out = String::new();
-                push_grouped(&mut out, &price(v, 0), self.grouping);
+                push_grouped(&mut out, &whole_or_part(v), self.grouping);
                 out
             }
         }
     }
+}
+
+// A volume below the first short form: whole, or with three digits that matter for a part of one
+fn whole_or_part(v: f64) -> String {
+    let mut decimals = 0;
+    let mut scaled = v.abs();
+    if scaled.fract() > 0.0 {
+        decimals = if scaled >= 100.0 { 1 } else { 2 };
+        while scaled < 1.0 && decimals < MAX_DECIMALS as usize {
+            scaled *= 10.0;
+            decimals += 1;
+        }
+    }
+    let text = price(v, decimals);
+    if decimals == 0 {
+        return text;
+    }
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 fn push_grouped(out: &mut String, text: &str, grouping: Grouping) {
@@ -304,7 +323,25 @@ mod tests {
         let reads = change.reads(100.0).unwrap();
         assert_eq!(reads.of(101.5), 30.0);
         assert_eq!(reads.price(30.0), 101.5);
-        assert_eq!(change.reads(0.0), None);
-        assert!(Unit::default().reads(0.0).is_some());
+        assert!(change.reads(0.0).is_some_and(|r| r.of(1.5) == 30.0));
+        let relative = Unit {
+            kind: UnitKind::Relative,
+            rate: 100.0,
+            ..Unit::default()
+        };
+        assert_eq!(relative.reads(0.0), None);
+        let below = relative.reads(-10.0).unwrap();
+        assert_eq!((below.of(-10.0), below.of(-5.0)), (0.0, 50.0));
+    }
+
+    #[test]
+    fn part_volumes_keep_the_digits_that_matter() {
+        let volume = |v| Unit::default().volume(v);
+        assert_eq!(volume(0.25), "0.25");
+        assert_eq!(volume(0.000_012_34), "0.0000123");
+        assert_eq!(volume(12.345), "12.35");
+        assert_eq!(volume(999.94), "999.9");
+        assert_eq!(volume(7.0), "7");
+        assert_eq!(volume(0.0), "0");
     }
 }

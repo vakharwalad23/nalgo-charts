@@ -4,7 +4,7 @@
 use super::{Chart, Frame};
 use crate::bars::Bar;
 use crate::indicators::Indicator;
-use crate::number::price;
+use crate::number::{percent_change, price};
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
 
 /// Left end and top of the legend in its pane.
@@ -106,17 +106,14 @@ impl Chart {
             }
         }
         let before = i.checked_sub(1).and_then(|j| self.bars.get(j));
-        if let Some(before) = before.filter(|b| show.change && b.close > 0.0) {
+        if let Some(before) = before.filter(|_| show.change) {
             let change = bar.close - before.close;
             let sign = if change < 0.0 { "-" } else { "+" };
-            parts.push(Part {
-                name: "",
-                value: format!(
-                    "{sign}{} ({sign}{}%)",
-                    price(change.abs(), self.decimals()),
-                    price(change.abs() / before.close * 100.0, 2)
-                ),
-            });
+            let mut value = format!("{sign}{}", price(change.abs(), self.decimals()));
+            if let Some(percent) = percent_change(before.close, bar.close) {
+                value += &format!(" ({sign}{}%)", price(percent.abs(), 2));
+            }
+            parts.push(Part { name: "", value });
         }
         if show.volume {
             parts.push(Part {

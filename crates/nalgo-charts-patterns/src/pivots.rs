@@ -86,7 +86,7 @@ impl Zigzag {
 
     /// Takes a closed bar and the ATR after it; returns a pivot it confirmed.
     pub(crate) fn update(&mut self, index: u64, bar: &Bar, atr: Option<f64>) -> Option<Pivot> {
-        // A bar with no range (a circuit lock) neither sets nor confirms an extreme
+        // A bar with no range (a single print) neither sets nor confirms an extreme
         if bar.high <= bar.low {
             return None;
         }

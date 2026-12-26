@@ -151,10 +151,10 @@ impl LineButton {
     }
 }
 
-/// Whether a line shows the broker's state, a change on its way, or a draft.
+/// Whether a line shows a confirmed state, a change on its way, or a draft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineStatus {
-    /// As the broker has it.
+    /// As the market has it.
     Confirmed,
     /// A change is on its way.
     Sending,
@@ -191,7 +191,7 @@ pub struct TradeLine {
     pub draggable: bool,
     /// Why it cannot be moved, when it cannot.
     pub lock_reason: Option<String>,
-    /// Broker state, sending or draft.
+    /// Confirmed, sending or draft.
     pub status: LineStatus,
     /// Controls on its label.
     pub buttons: Vec<LineButton>,

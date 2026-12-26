@@ -4,6 +4,7 @@ use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
 use super::*;
 use crate::bars::Bar;
 use crate::paint::Recorder;
+use crate::trading::InstrumentTerms;
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -50,6 +51,13 @@ fn y_of(c: &Chart, price: f64) -> f64 {
     c.frame().price.y_of(price)
 }
 
+fn twentieths() -> InstrumentTerms {
+    InstrumentTerms {
+        tick_size: dec!(0.05),
+        ..InstrumentTerms::default()
+    }
+}
+
 #[test]
 fn alerts_are_set_replaced_removed_and_bounded() {
     let mut c = chart();
@@ -58,7 +66,6 @@ fn alerts_are_set_replaced_removed_and_bounded() {
     assert_eq!(c.alerts().len(), 1);
     assert_eq!(c.alerts()[0].price, dec!(24515));
     assert!(!c.set_alert("", "x", dec!(1), false));
-    assert!(!c.set_alert("b", "x", dec!(0), false));
     assert!(!c.set_alert(&"x".repeat(65), "x", dec!(1), false));
     assert!(c.set_alert("long", &"L".repeat(80), dec!(24500), false));
     assert_eq!(c.alerts()[1].label.chars().count(), 32);
@@ -117,6 +124,7 @@ fn an_ignored_trade_fires_nothing() {
 #[test]
 fn dragging_an_alert_moves_it_to_the_tick_grid_and_rearms_it() {
     let mut c = chart();
+    c.set_terms(twentieths());
     c.set_alert("a", "Above", dec!(24510), true);
     let y = y_of(&c, 24_510.0);
     assert!(press(&mut c, PointerKind::Down, y + 2.0).redraw);
@@ -171,6 +179,7 @@ fn removing_the_dragged_alert_ends_the_drag() {
 #[test]
 fn alt_a_asks_for_an_alert_at_the_crosshair() {
     let mut c = chart();
+    c.set_terms(twentieths());
     assert!(c.key(&alt_a()).events.is_empty());
     let y = y_of(&c, 24_507.01);
     press(&mut c, PointerKind::Move, y);

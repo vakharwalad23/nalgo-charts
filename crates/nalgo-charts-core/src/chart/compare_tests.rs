@@ -109,7 +109,7 @@ fn limits_refuse_a_fifth_series_and_series_without_closes() {
     assert_eq!(c.compares()[0].label, "Renamed");
     assert!(c.remove_compare("c1"));
     assert!(!c.remove_compare("c1"));
-    assert!(!c.set_compare("bad", "B", BLUE, &[bar(0, f64::NAN), bar(1, -3.0)]));
+    assert!(!c.set_compare("bad", "B", BLUE, &[bar(0, f64::NAN)]));
     assert!(!c.set_compare("", "B", BLUE, &other));
     assert!(!c.set_compare(&"x".repeat(65), "B", BLUE, &other));
     assert!(c.set_compare("long", &"L".repeat(50), BLUE, &other));

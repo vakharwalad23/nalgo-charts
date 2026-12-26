@@ -2,7 +2,7 @@
 //! tell whether a press lands on it.
 
 use super::DrawingTool;
-use crate::number::{price, shortest};
+use crate::number::{percent_change, price, shortest};
 use crate::paint::{Align, Point, Rect};
 
 /// Fibonacci retracement levels, as the web charts draw them.
@@ -93,11 +93,7 @@ pub fn measure_label(from: f64, to: f64, bars: i64, decimals: usize) -> String {
     } else {
         ""
     };
-    let percent = if from == 0.0 {
-        0.0
-    } else {
-        change.abs() / from.abs() * 100.0
-    };
+    let percent = percent_change(from, to).unwrap_or(0.0).abs();
     let count = bars.unsigned_abs();
     let unit = if count == 1 { "bar" } else { "bars" };
     format!(

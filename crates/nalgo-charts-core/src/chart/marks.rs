@@ -5,7 +5,7 @@ use crate::drawings::{DrawingTool, SavedDrawing};
 use crate::trading::{InstrumentTerms, TradeLine, TradeLines};
 
 impl Chart {
-    /// Sets the charted instrument's tick and circuit limits.
+    /// Sets the charted instrument's tick and price limits.
     pub fn set_terms(&mut self, terms: InstrumentTerms) {
         self.touch();
         let retick = terms.tick_size != self.terms.tick_size;

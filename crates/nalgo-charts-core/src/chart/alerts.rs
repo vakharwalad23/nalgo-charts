@@ -44,10 +44,10 @@ pub struct AlertDrag {
 }
 
 impl Chart {
-    /// Adds or replaces the alert `id`; false for an empty or long id, a price that is not
-    /// positive, or a chart that holds `MAX_ALERTS` already.
+    /// Adds or replaces the alert `id`; false for an empty or long id, or a chart that
+    /// holds `MAX_ALERTS` already.
     pub fn set_alert(&mut self, id: &str, label: &str, price: Decimal, triggered: bool) -> bool {
-        if id.is_empty() || id.len() > MAX_ALERT_ID || price <= Decimal::ZERO {
+        if id.is_empty() || id.len() > MAX_ALERT_ID {
             return false;
         }
         let line = AlertLine {
@@ -170,7 +170,7 @@ impl Chart {
         let Some(alert) = self.alerts.iter_mut().find(|a| a.id == drag.id) else {
             return Response::redraw();
         };
-        if to <= Decimal::ZERO || to == alert.price {
+        if to == alert.price {
             return Response::redraw();
         }
         alert.price = to;
@@ -190,8 +190,7 @@ impl Chart {
             return None;
         }
         let price = from_chart(frame.price.value_at(at.y))
-            .and_then(|p| snap_to_tick(p, self.terms.tick_size))
-            .filter(|p| *p > Decimal::ZERO)?;
+            .and_then(|p| snap_to_tick(p, self.terms.tick_size))?;
         Some(Response::with(ChartEvent::AlertRequested { price }))
     }
 

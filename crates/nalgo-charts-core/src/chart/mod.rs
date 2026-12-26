@@ -454,6 +454,8 @@ impl Chart {
 }
 
 #[cfg(test)]
+mod below_zero_tests;
+#[cfg(test)]
 mod catch_up_tests;
 #[cfg(test)]
 mod drawing_tests;

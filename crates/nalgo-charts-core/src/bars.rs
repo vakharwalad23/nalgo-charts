@@ -266,7 +266,7 @@ impl Bars {
 
     /// Applies a trade: `volume` is what traded since the previous tick.
     pub fn tick(&mut self, at_ms: i64, price: f64, volume: f64) -> TickEffect {
-        if !price.is_finite() || price <= 0.0 {
+        if !price.is_finite() {
             return TickEffect::Ignored;
         }
         let volume = if volume.is_finite() && volume > 0.0 {

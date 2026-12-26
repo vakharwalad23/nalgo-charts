@@ -9,5 +9,7 @@ mod rules;
 pub use line::{LineButton, LineKind, LineStatus, LineTone, TradeLine};
 pub(crate) use lines::to_f64;
 pub use lines::{Drag, LABEL_HEIGHT, LABEL_TEXT, LineDrop, TradeLines, button_rects};
-pub use prices::{InstrumentTerms, circuit_problem, from_chart, shift_price, snap_to_tick};
+pub use prices::{
+    InstrumentTerms, PriceProblem, from_chart, limit_problem, shift_price, snap_to_tick,
+};
 pub use rules::{OrderType, Side, entry_type_at};

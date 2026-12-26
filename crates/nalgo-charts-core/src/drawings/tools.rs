@@ -1,7 +1,7 @@
 //! Geometry of the position tools, the arrow, the Fibonacci extension and the pitchfork.
 
 use super::geometry::{Ink, OWN_LEVEL, Prim, Sketch, extend, level_label, levels, line};
-use crate::number::price;
+use crate::number::{percent_change, price};
 use crate::paint::{Point, Rect};
 
 /// Fibonacci extension levels, as ratios of the first leg added to the third point.
@@ -14,11 +14,7 @@ const ARROW_HEAD_TURN: (f64, f64) = (0.900_447_102_352_676_9, 0.434_965_534_111_
 const LABEL_OFF_PX: f64 = 14.0;
 
 fn signed_percent(from: f64, to: f64) -> String {
-    let pct = if from == 0.0 {
-        0.0
-    } else {
-        (to / from - 1.0) * 100.0
-    };
+    let pct = percent_change(from, to).unwrap_or(0.0);
     if pct > 0.0 {
         format!("+{}%", price(pct, 2))
     } else {
