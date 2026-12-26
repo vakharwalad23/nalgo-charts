@@ -64,7 +64,7 @@ pub struct Pointer {
 }
 
 /// A key press, by physical key so Option+R on a Mac reads as R.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Key {
     /// Physical key code, such as `KeyR` or `Escape`.
     pub code: String,

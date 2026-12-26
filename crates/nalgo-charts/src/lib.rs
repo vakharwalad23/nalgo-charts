@@ -65,3 +65,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart
 }
+
+/// The examples of the guides, so they keep compiling.
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/plugins.md")]
+pub struct Guides;

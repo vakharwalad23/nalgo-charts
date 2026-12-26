@@ -33,6 +33,8 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `bench/` | benchmarks and their saved results |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
+| `docs/plugins.md` | the plugins, their order, writing one, and shapes of an app's own |
+| `docs/builds.md` | builds with a chosen set of plugins and their sizes |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
@@ -45,7 +47,7 @@ A change that adds a top-level folder or a crate adds its row here.
 make setup    # once per clone: toolchain, tools, Git hooks
 make check    # format, lints, licenses, ASCII
 make test     # every test
-make wasm     # the web modules, in dist/wasm
+make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks the plugins
 make bench    # frame times and module sizes
 make help     # everything else
 ```
