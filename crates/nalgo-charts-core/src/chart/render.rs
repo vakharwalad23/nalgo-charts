@@ -1,5 +1,4 @@
-//! One frame: background, bands, volume, candles, indicators, chart patterns, drawings, trade
-//! marks and lines, axes and the crosshair, in that order.
+//! One frame: background, bands, volume, candles, indicators, what plugins draw, axes and the crosshair, in that order.
 
 use super::frame::VOLUME_SHARE;
 use super::{Chart, Frame, Layer};
@@ -33,7 +32,6 @@ impl Chart {
             self.draw_scene(p, &frame);
         } else if layer == Layer::Overlay {
             p.clip(frame.layout.plot);
-            self.draw_patterns(p, &frame);
             self.paint_plugins(&frame, Place::Overlay, p);
             p.unclip();
         } else if layer == Layer::Top {
@@ -86,7 +84,6 @@ impl Chart {
         // Only a single pass draws the layers above the bars here; layered hosts draw them later
         let single = frame.layer.overlay() && frame.layer.top();
         if single {
-            self.draw_patterns(p, frame);
             self.paint_plugins(frame, Place::Overlay, p);
             self.draw_top_lines(p, frame);
         }

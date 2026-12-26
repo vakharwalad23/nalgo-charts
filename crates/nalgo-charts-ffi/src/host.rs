@@ -44,9 +44,7 @@ impl Flags {
                 ChartEvent::PanesResized => Self::PANES_CHANGED,
                 ChartEvent::Changed("drawings") => Self::DRAWINGS_CHANGED,
                 ChartEvent::Changed("replay") => Self::REPLAY_CHANGED,
-                ChartEvent::Changed(_) | ChartEvent::Plugin(_) | ChartEvent::PatternSelected(_) => {
-                    0
-                }
+                ChartEvent::Changed(_) | ChartEvent::Plugin(_) => 0,
             };
         }
         Self(bits)
@@ -297,6 +295,7 @@ impl ChartHost {
             flags.0 |= Flags::BAR_OPENED;
         }
         flags.0 |= self.respond(&Response::default()).0;
+        #[cfg(feature = "patterns")]
         if self.queue_pattern_change() {
             flags.0 |= Flags::EVENT;
         }
@@ -476,6 +475,7 @@ pub mod events;
 pub mod input;
 #[path = "host_look.rs"]
 mod look;
+#[cfg(feature = "patterns")]
 #[path = "host_patterns.rs"]
 mod patterns;
 #[cfg(feature = "renko")]

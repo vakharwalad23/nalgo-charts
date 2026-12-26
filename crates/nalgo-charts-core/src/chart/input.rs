@@ -168,7 +168,7 @@ impl Chart {
             return Response::redraw();
         }
         // Fitting the scales reads every visible row, which only something to hover is worth
-        let marks = self.manual.is_some() || !self.patterns.is_empty() || self.plugins_have_marks();
+        let marks = self.manual.is_some() || self.plugins_have_marks();
         if !marks {
             let on_axis = layout.axis.contains(p.at) && p.at.y <= layout.plot.bottom();
             self.cursor = if on_axis { Cursor::Rows } else { Cursor::Cross };
@@ -176,15 +176,12 @@ impl Chart {
         }
         let frame = self.frame();
         let mut cursor = self.cursor_at(&frame.layout, p.at);
-        let mut free = cursor == Cursor::Cross && layout.plot.contains(p.at);
+        let free = cursor == Cursor::Cross && layout.plot.contains(p.at);
         let over = free.then(|| self.hover_plugins(&frame, &p));
         match over {
-            Some(Some(taken)) => (cursor, free) = (taken, false),
+            Some(Some(taken)) => cursor = taken,
             Some(None) => {}
             None => self.leave_plugins(),
-        }
-        if free && self.pattern_at(&frame, p.at).is_some() {
-            cursor = Cursor::Press;
         }
         self.cursor = cursor;
         Response::redraw()
@@ -251,9 +248,6 @@ impl Chart {
 
     fn click(&mut self, at: Point) -> Response {
         let frame = self.frame();
-        if let Some(r) = self.click_pattern(&frame, at) {
-            return r;
-        }
         if frame.layout.plot.contains(at)
             && let Some(r) = self.click_plugins(&frame, at)
         {
@@ -265,9 +259,7 @@ impl Chart {
     /// Lets go of whatever is selected on the chart, but for what the calling plugin itself has
     /// selected; the events that tell of it.
     pub fn deselect(&mut self) -> Vec<ChartEvent> {
-        let mut events = self.deselect_plugins();
-        events.extend(self.drop_pattern());
-        events
+        self.deselect_plugins()
     }
 
     pub(super) fn drop_selection(&mut self) -> Response {

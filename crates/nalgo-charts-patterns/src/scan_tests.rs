@@ -1,3 +1,5 @@
+use nalgo_charts_detect::PatternKind;
+
 use super::*;
 
 // Bars along straight legs between (bar, price) waypoints, each 0.4 high to low
@@ -67,8 +69,8 @@ fn a_double_top_has_the_id_the_alert_watcher_gives_it() {
         .unwrap()
         .clone();
     assert_eq!(top.stage, Stage::Target);
-    let watched: Vec<nalgo_charts_lang::patterns::Bar> = bars.iter().map(closed).collect();
-    let (_, events) = nalgo_charts_lang::patterns::scan(
+    let watched: Vec<nalgo_charts_detect::Bar> = bars.iter().map(closed).collect();
+    let (_, events) = nalgo_charts_detect::scan(
         Options::new(Scale::Medium),
         KindSet::one(PatternKind::DoubleTop),
         &watched,

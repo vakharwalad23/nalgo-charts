@@ -106,12 +106,8 @@ impl Chart {
                 for indicator in self.indicators.values_mut() {
                     indicator.run(&self.bars);
                 }
-                self.scan_patterns();
             }
-            Change::Prepended(added) => {
-                self.refresh_indicators(added);
-                self.scan_patterns();
-            }
+            Change::Prepended(added) => self.refresh_indicators(added),
             Change::Updated | Change::Opened => self.sync_indicators(),
         }
         self.tell_plugins(Hooks::BARS, &mut |plugin, chart| plugin.bars(chart, change));
@@ -121,7 +117,6 @@ impl Chart {
         for indicator in self.indicators.values_mut() {
             indicator.sync(&self.bars);
         }
-        self.sync_patterns();
     }
 
     /// Runs the indicators again after `added` older bars arrived or the sessions changed. A long

@@ -18,7 +18,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-lang-wasm` | the language as a WebAssembly module of its own |
 | `crates/nalgo-charts-indicators` | the built-in indicators, as texts of the language |
 | `crates/nalgo-charts-import` | the indicator importer |
-| `crates/nalgo-charts-patterns` | chart pattern detection on closed bars |
+| `crates/nalgo-charts-detect` | chart pattern detection on closed bars |
 | `crates/nalgo-charts-sessions` | plugin: shaded and labelled time ranges, such as an auction |
 | `crates/nalgo-charts-compare` | plugin: other symbols as lines on the price pane |
 | `crates/nalgo-charts-alerts` | plugin: price alert lines: dragged, asked for at the crosshair, fired by trades |
@@ -26,6 +26,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-replay` | plugin: shows past bars one by one |
 | `crates/nalgo-charts-trading` | plugin: order lines, click trading and trade marks |
 | `crates/nalgo-charts-drawings` | plugin: drawing tools with their history |
+| `crates/nalgo-charts-patterns` | plugin: chart patterns drawn over the bars |
 | `crates/nalgo-charts-volume-profile` | plugin: volume by price of the bars on screen |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `bench/` | benchmarks and their saved results |

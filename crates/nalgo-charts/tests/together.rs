@@ -7,7 +7,7 @@ use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
 use nalgo_charts::drawings::{DrawingEvent, DrawingTool, DrawingsChart};
 use nalgo_charts::paint::Point;
-use nalgo_charts::patterns::{PatternScan, Scale};
+use nalgo_charts::patterns::{PatternEvent, PatternScan, PatternsChart, Scale};
 use nalgo_charts::price::InstrumentTerms;
 use nalgo_charts::replay::ReplayChart;
 use rust_decimal::dec;
@@ -220,8 +220,41 @@ fn a_pressed_drawing_and_a_pattern_let_go_of_each_other() {
     let selected = |id| ChartEvent::plugin(DrawingEvent::Selected(id));
     assert_eq!(
         press(&mut c, on_line),
-        [selected(Some(drawing)), ChartEvent::PatternSelected(None)]
+        [
+            selected(Some(drawing)),
+            ChartEvent::plugin(PatternEvent::Selected(None))
+        ]
     );
     // Nothing there: the drawing is let go
     assert_eq!(press(&mut c, Point::new(10.0, 480.0)), [selected(None)]);
+}
+
+#[test]
+fn older_bars_and_replay_scan_again() {
+    let (whole, id) = double_top();
+    let all = whole.bars().as_slice().to_vec();
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
+    c.resize(900.0, 500.0);
+    c.load(all[10..].to_vec(), false);
+    c.set_patterns(&[Scale::Medium], 1);
+    c.prepend(all[..10].to_vec());
+    assert!(c.focus_pattern(id), "counted from the oldest bar");
+    let from = c.pattern_lines()[0][0].0;
+    assert_eq!(whole.bars().get(20).unwrap().time, from);
+    assert!(c.start_replay(OPEN + 30 * MIN));
+    assert_eq!(c.take_pattern_change(), Some(None), "not there yet");
+    assert!(!c.focus_pattern(id));
+    c.stop_replay();
+    assert!(c.focus_pattern(id));
+}
+
+#[test]
+fn bricks_hide_the_patterns_until_time_bars_return() {
+    let (mut c, id) = double_top();
+    assert!(c.focus_pattern(id));
+    assert!(c.set_chart_type(ChartType::Renko));
+    assert_eq!(c.selected_pattern(), None);
+    assert!(!c.focus_pattern(id));
+    assert!(c.set_chart_type(ChartType::Candles));
+    assert!(c.focus_pattern(id));
 }

@@ -98,5 +98,6 @@ fn a_pattern_is_copied_and_let_go() {
 
 #[test]
 fn no_selection_is_a_null_id() {
-    assert_eq!(pattern_fields(None).to_string(), r#"{"id":null}"#);
+    let none = PatternEvent::Selected(None);
+    assert_eq!(none.data().to_string(), r#"{"id":null}"#);
 }

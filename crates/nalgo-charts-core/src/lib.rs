@@ -13,7 +13,6 @@ pub mod locale;
 pub mod number;
 pub mod order;
 pub mod paint;
-pub mod patterns;
 pub mod plugin;
 pub mod price;
 pub mod scale;

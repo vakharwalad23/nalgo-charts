@@ -1,6 +1,6 @@
 [package]
 name = "nalgo-charts-patterns"
-description = "Chart pattern detection on closed bars: pivots, lines, pattern rules, stages and quality"
+description = "Chart patterns for nalgo-charts: found on closed bars, drawn with their levels, selected by a press"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,7 +10,9 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
-serde.workspace = true
+nalgo-charts-core.workspace = true
+nalgo-charts-detect.workspace = true
+rust_decimal.workspace = true
 
 [lints]
 workspace = true

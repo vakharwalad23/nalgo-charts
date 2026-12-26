@@ -21,6 +21,8 @@ pub use nalgo_charts_import as import;
 pub use nalgo_charts_indicators as built_in_indicators;
 #[cfg(feature = "lang")]
 pub use nalgo_charts_lang as lang;
+#[cfg(feature = "patterns")]
+pub use nalgo_charts_patterns as patterns;
 #[cfg(feature = "renko")]
 pub use nalgo_charts_renko as renko;
 #[cfg(feature = "replay")]
@@ -51,6 +53,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(trading::Trading::default());
     #[cfg(feature = "drawings")]
     let chart = chart.with(drawings::Drawings::default());
+    #[cfg(feature = "patterns")]
+    let chart = chart.with(patterns::Patterns::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

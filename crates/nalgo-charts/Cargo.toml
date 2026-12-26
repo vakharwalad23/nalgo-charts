@@ -18,6 +18,7 @@ nalgo-charts-drawings = { workspace = true, optional = true }
 nalgo-charts-import = { workspace = true, optional = true }
 nalgo-charts-indicators = { workspace = true, optional = true }
 nalgo-charts-lang = { workspace = true, optional = true, features = ["docs"] }
+nalgo-charts-patterns = { workspace = true, optional = true }
 nalgo-charts-renko = { workspace = true, optional = true }
 nalgo-charts-replay = { workspace = true, optional = true }
 nalgo-charts-scene = { workspace = true, optional = true }
@@ -33,7 +34,7 @@ rust_decimal.workspace = true
 default = []
 full = ["import", "indicators", "lang", "plugins", "scene", "zones"]
 # Every plugin
-plugins = ["alerts", "compare", "drawings", "renko", "replay", "sessions", "trading", "volume-profile"]
+plugins = ["alerts", "compare", "drawings", "patterns", "renko", "replay", "sessions", "trading", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
 # The built-in indicators, as texts of the language
@@ -56,6 +57,8 @@ replay = ["dep:nalgo-charts-replay"]
 trading = ["dep:nalgo-charts-trading"]
 # Drawing tools with their history
 drawings = ["dep:nalgo-charts-drawings"]
+# Chart patterns drawn over the bars
+patterns = ["dep:nalgo-charts-patterns"]
 # The volume profile of the bars on screen
 volume-profile = ["dep:nalgo-charts-volume-profile"]
 # Looks a time zone up by name in the system's zone data

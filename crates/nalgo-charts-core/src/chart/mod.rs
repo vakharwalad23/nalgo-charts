@@ -23,7 +23,6 @@ mod motion;
 mod overlays;
 mod pan;
 mod panes;
-mod patterns;
 mod render;
 mod series;
 mod settings;
@@ -48,7 +47,6 @@ pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
 pub use motion::{Advance, MAX_SMOOTH_MS, SETTLE_PX, SMOOTH_MS};
 pub use panes::{MIN_PANE_PX, MIN_PLOT_PX};
-pub use patterns::{MAX_SHOWN_PATTERNS, PatternPick};
 pub use series::{CandleInk, ChartType, outline};
 pub use settings::Settings;
 pub use tags::TAG_RADIUS;
@@ -96,7 +94,6 @@ pub struct Chart {
     // Events that came with no input, until the host takes them
     events: Vec<ChartEvent>,
     terms: InstrumentTerms,
-    patterns: patterns::Overlay,
     // Price pane scale stretched or moved by hand; `None` fits what is on screen
     manual: Option<Scale>,
     crosshair: Option<Point>,
@@ -163,7 +160,6 @@ impl Chart {
             pane_shares: ById::new(),
             events: Vec::new(),
             terms: InstrumentTerms::default(),
-            patterns: patterns::Overlay::default(),
             manual: None,
             crosshair: None,
             now: None,

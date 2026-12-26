@@ -11,7 +11,7 @@ const KEY_ZOOM: f64 = 1.25;
 impl Chart {
     /// Whether the reader has a tool or something selected, which Escape lets go of first.
     pub fn busy(&self) -> bool {
-        self.selected_pattern().is_some() || self.plugins_busy()
+        self.plugins_busy()
     }
 
     /// Handles a key press.

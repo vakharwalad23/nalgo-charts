@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use nalgo_charts_patterns::{
+use nalgo_charts_detect::{
     Bar, BreakoutOn, Direction, KindSet, Options, PatternKind, Scale, Stage, scan,
 };
 

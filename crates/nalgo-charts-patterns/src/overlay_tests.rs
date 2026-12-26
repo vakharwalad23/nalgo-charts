@@ -1,10 +1,13 @@
-use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
-use super::super::{Cursor, Layer};
+use nalgo_charts_core::bars::{Bar, TickEffect};
+use nalgo_charts_core::chart::{
+    ChartEvent, Cursor, Key, Layer, Modifiers, Pointer, PointerKind, PointerType, Response,
+};
+use nalgo_charts_core::paint::{Dash, Op, Recorder};
+use nalgo_charts_core::plugin::{Hooks, Plugin};
+use nalgo_charts_core::price::InstrumentTerms;
+
 use super::*;
-use crate::bars::{Bar, TickEffect};
-use crate::paint::{Op, Recorder};
-use crate::plugin::{Hooks, Plugin};
-use crate::price::InstrumentTerms;
+use crate::{Direction, PatternEvent, PatternPick, PatternScan, PatternsChart, Scale};
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -42,7 +45,7 @@ fn forming() -> Vec<Bar> {
 }
 
 fn chart(bars: Vec<Bar>, last_forming: bool) -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Patterns::default());
     c.resize(900.0, 500.0);
     c.set_terms(InstrumentTerms {
         tick_size: rust_decimal::dec!(0.05),
@@ -67,8 +70,26 @@ fn tap(c: &mut Chart, at: Point) -> Vec<ChartEvent> {
     events
 }
 
+fn held(c: &Chart) -> &Patterns {
+    c.plugin().unwrap()
+}
+
+fn selected(pick: Option<PatternPick>) -> ChartEvent {
+    ChartEvent::plugin(PatternEvent::Selected(pick))
+}
+
+// What each event says of the selected pattern; every one must
+fn told(events: &[ChartEvent]) -> Vec<&Option<PatternPick>> {
+    let mut out = Vec::new();
+    for event in events {
+        let PatternEvent::Selected(pick) = event.of().unwrap();
+        out.push(pick);
+    }
+    out
+}
+
 fn label_center(c: &Chart) -> Point {
-    let r = c.placed_patterns(&c.frame())[0].label;
+    let r = held(c).placed_patterns(c, &c.frame())[0].label;
     Point::new(r.x + r.width / 2.0, r.y + r.height / 2.0)
 }
 
@@ -104,7 +125,7 @@ fn a_tap_on_the_label_selects_and_shows_the_levels() {
     c.set_patterns(&MEDIUM, 1);
     let at = label_center(&c);
     let events = tap(&mut c, at);
-    let [ChartEvent::PatternSelected(Some(pick))] = events.as_slice() else {
+    let [Some(pick)] = told(&events)[..] else {
         panic!("{events:?}");
     };
     assert_eq!((pick.kind, pick.stage), ("double_top", Stage::Forming));
@@ -119,7 +140,7 @@ fn a_tap_on_the_label_selects_and_shows_the_levels() {
     let shown = texts(&c, Layer::Overlay);
     assert!(shown.iter().any(|t| t.starts_with("Breakout ")));
     let away = Point::new(10.0, 480.0);
-    assert_eq!(tap(&mut c, away), [ChartEvent::PatternSelected(None)]);
+    assert_eq!(tap(&mut c, away), [selected(None)]);
     assert!(c.selected_pattern().is_none());
 }
 
@@ -134,7 +155,7 @@ fn escape_and_a_picked_drawing_let_go_of_the_pattern() {
         modifiers: Modifiers::default(),
         repeat: false,
     };
-    assert_eq!(c.key(&escape).events, [ChartEvent::PatternSelected(None)]);
+    assert_eq!(c.key(&escape).events, [selected(None)]);
     assert!(c.key(&escape).events.is_empty());
 }
 
@@ -165,13 +186,10 @@ fn a_plugin_that_takes_clicks_leaves_the_pattern_its_label() {
     c.set_patterns(&MEDIUM, 1);
     let line = {
         let frame = c.frame();
-        let [a, b] = c.placed_patterns(&frame)[0].lines[0];
+        let [a, b] = held(&c).placed_patterns(&c, &frame)[0].lines[0];
         Point::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
     };
-    assert!(matches!(
-        tap(&mut c, line).as_slice(),
-        [ChartEvent::PatternSelected(Some(_))]
-    ));
+    assert!(matches!(told(&tap(&mut c, line))[..], [Some(_)]));
     c.clear_pattern();
     let mut c = c.with(Clicks);
     assert!(matches!(
@@ -179,10 +197,7 @@ fn a_plugin_that_takes_clicks_leaves_the_pattern_its_label() {
         [ChartEvent::Changed("clicks")]
     ));
     let at = label_center(&c);
-    assert!(matches!(
-        tap(&mut c, at).as_slice(),
-        [ChartEvent::PatternSelected(Some(_))]
-    ));
+    assert!(matches!(told(&tap(&mut c, at))[..], [Some(_)]));
 }
 
 #[test]
@@ -219,7 +234,7 @@ fn a_focused_pattern_comes_on_screen_whatever_its_quality() {
     let mut c = chart(long, false);
     c.set_patterns(&MEDIUM, 1);
     let id = {
-        let scan = c.patterns.scan.as_ref().unwrap();
+        let scan = held(&c).scan.as_ref().unwrap();
         scan.shown((0, 100), 1, 50)
             .iter()
             .find(|p| p.kind.name() == "double_top")
@@ -239,7 +254,7 @@ fn a_focused_pattern_comes_on_screen_whatever_its_quality() {
 #[test]
 fn labels_never_cover_each_other_or_leave_the_plot() {
     let c = chart(forming(), false);
-    let foot = c.legend_foot();
+    let foot = legend_foot(&c);
     let room = Rect::new(0.0, foot, 400.0, 300.0 - foot);
     let mut scan = PatternScan::new(&MEDIUM, false);
     scan.run(c.bars().as_slice());
@@ -259,13 +274,13 @@ fn labels_never_cover_each_other_or_leave_the_plot() {
 fn patterns_follow_the_bars_with_the_axis_on_the_left_and_the_scale_inverted() {
     let mut c = chart(forming(), false);
     c.set_patterns(&MEDIUM, 1);
-    let before = c.placed_patterns(&c.frame())[0].swings[0];
+    let before = held(&c).placed_patterns(&c, &c.frame())[0].swings[0];
     let mut look = c.look().clone();
     look.axis.left = true;
     look.axis.inverted = true;
     c.set_look(look);
     let frame = c.frame();
-    let after = c.placed_patterns(&frame)[0].swings[0];
+    let after = held(&c).placed_patterns(&c, &frame)[0].swings[0];
     assert!((after.x - before.x - frame.layout.plot.x).abs() <= 1.0);
     assert!(frame.layout.plot.x > 0.0 && after.y > before.y);
     let at = label_center(&c);
@@ -282,7 +297,7 @@ fn a_forming_swing_is_dashed() {
     let dashed = p
         .ops
         .iter()
-        .filter(|op| matches!(op, Op::Stroke(_, s) if s.dash == crate::paint::Dash::Dashed))
+        .filter(|op| matches!(op, Op::Stroke(_, s) if s.dash == Dash::Dashed))
         .count();
     assert_eq!(dashed, 1);
 }
@@ -298,7 +313,7 @@ fn a_finger_reaches_further_than_a_mouse_and_the_mouse_sees_a_hand() {
     assert_eq!(c.cursor(), Cursor::Cross);
 
     let beside = {
-        let [a, b] = c.placed_patterns(&c.frame())[0].lines[0];
+        let [a, b] = held(&c).placed_patterns(&c, &c.frame())[0].lines[0];
         Point::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0 + 9.0)
     };
     assert!(tap(&mut c, beside).is_empty(), "9 px is far for a mouse");
@@ -308,10 +323,7 @@ fn a_finger_reaches_further_than_a_mouse_and_the_mouse_sees_a_hand() {
     };
     c.pointer(finger(PointerKind::Down));
     let events = c.pointer(finger(PointerKind::Up)).events;
-    assert!(matches!(
-        events.as_slice(),
-        [ChartEvent::PatternSelected(Some(_))]
-    ));
+    assert!(matches!(told(&events)[..], [Some(_)]));
 }
 
 #[test]
@@ -321,13 +333,14 @@ fn a_pattern_moves_with_the_candles_on_a_pan() {
     c.set_patterns(&MEDIUM, 1);
     let offset = |c: &Chart| {
         let frame = c.frame();
-        let placed = &c.placed_patterns(&frame)[0];
+        let placed = &held(c).placed_patterns(c, &frame)[0];
         let first = placed.pattern.pivots[0].index as usize;
         placed.swings[0].x - c.bar_x(&frame, first)
     };
     let before = offset(&c);
-    for dx in [0.3, 1.7, 40.1] {
-        c.pan_now(dx);
-        assert!((offset(&c) - before).abs() < 1e-9, "after {dx} px");
+    c.pointer(point(PointerKind::Down, Point::new(10.0, 480.0)));
+    for x in [15.3, 17.0, 57.1] {
+        c.pointer(point(PointerKind::Move, Point::new(x, 480.0)));
+        assert!((offset(&c) - before).abs() < 1e-9, "at {x} px");
     }
 }

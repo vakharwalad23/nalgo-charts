@@ -23,7 +23,7 @@ pub use compile::{
 };
 pub use diag::{Diagnostic, Diagnostics, Severity, Span};
 pub use ids::InstrumentId;
-pub use nalgo_charts_patterns as patterns;
+pub use nalgo_charts_detect as patterns;
 pub use parser::{Parsed, parse, parse_expr};
 pub use printer::print;
 pub use tree::{LANGUAGE, Strategy};

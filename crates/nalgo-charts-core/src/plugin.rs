@@ -131,6 +131,8 @@ pub mod rank {
     pub const VOLUME_PROFILE: u8 = 20;
     /// Lines of other symbols.
     pub const COMPARE: u8 = 30;
+    /// Chart patterns.
+    pub const PATTERNS: u8 = 50;
     /// Drawings.
     pub const DRAWINGS: u8 = 60;
     /// Bar replay.

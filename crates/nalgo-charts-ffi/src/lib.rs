@@ -8,7 +8,6 @@ mod abi;
 mod abi_input;
 mod abi_look;
 mod abi_motion;
-mod abi_patterns;
 mod abi_scenes;
 mod abi_surface;
 mod encoder;

@@ -77,8 +77,6 @@ pub struct Key {
 /// Something the client acts on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ChartEvent {
-    /// The selected chart pattern changed, or moved to a new stage on a closed bar.
-    PatternSelected(Option<super::patterns::PatternPick>),
     /// A divider drag changed pane heights; read them with `Chart::pane_share` to save them.
     PanesResized,
     /// The state of the plugin with this id changed by itself, as when a press started a replay or

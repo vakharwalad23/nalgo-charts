@@ -182,6 +182,15 @@ impl Chart {
         self.relock();
     }
 
+    /// Brings the bars from one index to another on screen, with the prices fitted to them.
+    pub fn show_bars(&mut self, from: f64, to: f64) {
+        self.touch();
+        self.stop_flow();
+        let width = self.layout().plot.width;
+        self.view.show(from, to, self.bars.len(), width);
+        self.manual = None;
+    }
+
     /// Whether the price scale was moved or stretched by hand and no longer fits the bars.
     pub fn price_scale_is_manual(&self) -> bool {
         self.manual.is_some()

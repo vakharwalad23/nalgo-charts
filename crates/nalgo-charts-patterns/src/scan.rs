@@ -1,12 +1,9 @@
 //! Chart patterns over the chart's own bars, found by the detector the alert watcher runs, so a
 //! pattern on the chart is the pattern a rule fires on.
 
-use nalgo_charts_patterns::{Detector, Event, KindSet, Options};
-pub use nalgo_charts_patterns::{
-    Direction, Expected, Line, Pattern, PatternKind, Pivot, Scale, Stage,
-};
+use nalgo_charts_detect::{Detector, Event, KindSet, Options, Pattern, Pivot, Scale, Stage};
 
-use crate::bars::Bar;
+use nalgo_charts_core::bars::Bar;
 
 /// Patterns kept per scale, newest last; older ones are dropped.
 pub const MAX_KEPT: usize = 200;
@@ -61,8 +58,8 @@ impl ScaleScan {
     }
 }
 
-fn closed(b: &Bar) -> nalgo_charts_patterns::Bar {
-    nalgo_charts_patterns::Bar {
+fn closed(b: &Bar) -> nalgo_charts_detect::Bar {
+    nalgo_charts_detect::Bar {
         time: b.time,
         open: b.open,
         high: b.high,
@@ -205,5 +202,5 @@ fn same_shape(a: &Pattern, b: &Pattern) -> bool {
 }
 
 #[cfg(test)]
-#[path = "patterns_tests.rs"]
+#[path = "scan_tests.rs"]
 mod tests;
