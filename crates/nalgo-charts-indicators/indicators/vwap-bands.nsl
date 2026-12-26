@@ -1,0 +1,13 @@
+indicator "VWAP bands"
+overlay
+
+input n = 20 min 2 max 500
+input mult = 2 min 0.5 max 5
+
+let mid = vwap(chart)
+let dev = mult * stdev(chart.hlc3 - mid, n)
+
+plot mid "VWAP" color gold width 2
+plot mid + dev "Upper" color blue
+plot mid - dev "Lower" color blue
+fill "Upper", "Lower" color blue opacity 8%

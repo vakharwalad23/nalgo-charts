@@ -1,0 +1,12 @@
+indicator "SuperTrend"
+overlay
+
+input n = 10 min 1 max 200
+input mult = 3 min 0.5 max 10
+
+let st = supertrend(chart, n, mult)
+let up = st.direction > 0
+
+plot st.line "SuperTrend" color if up then teal else orange width 2
+marker up and st.direction[1] < 0 "Up" shape triangle_up at below color teal
+marker not up and st.direction[1] > 0 "Down" shape triangle_down at above color orange

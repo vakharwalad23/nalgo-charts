@@ -1,0 +1,9 @@
+indicator "Price volume trend"
+pane
+
+input signal = 20 min 1 max 500
+
+let pvt = cum((chart.close - chart.close[1]) / chart.close[1] * chart.volume)
+
+plot pvt "PVT" color blue
+plot sma(pvt, signal) "Signal" color orange

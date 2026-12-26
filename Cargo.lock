@@ -67,6 +67,14 @@ name = "nalgo-charts"
 version = "0.1.0"
 
 [[package]]
+name = "nalgo-charts-indicators"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-lang",
+ "nalgo-charts-time",
+]
+
+[[package]]
 name = "nalgo-charts-lang"
 version = "0.1.0"
 dependencies = [

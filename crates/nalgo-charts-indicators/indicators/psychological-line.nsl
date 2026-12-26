@@ -1,0 +1,11 @@
+indicator "Psychological line"
+pane
+
+input n = 12 min 2 max 200
+input signal = 6 min 1 max 100
+
+let psy = count(chart.close > chart.close[1], n) / n * 100
+
+plot psy "PSY" color gold
+plot sma(psy, signal) "Signal" color blue
+hline 50 "Middle" color grey style dotted

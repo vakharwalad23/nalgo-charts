@@ -1,0 +1,15 @@
+indicator "Volume ratio"
+pane
+
+input n = 26 min 2 max 200
+input signal = 6 min 1 max 100
+
+let v = chart.volume
+let up = sum(if chart.close > chart.close[1] then v else 0, n)
+let down = sum(if chart.close < chart.close[1] then v else 0, n)
+let flat = sum(if chart.close == chart.close[1] then v else 0, n)
+let vr = (up + flat / 2) / (down + flat / 2) * 100
+
+plot vr "VR" color gold
+plot sma(vr, signal) "Signal" color blue
+hline 100 "Balance" color grey style dotted

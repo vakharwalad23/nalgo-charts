@@ -1,0 +1,14 @@
+indicator "Central pivot range"
+overlay
+
+let h = prev_session_high(chart)
+let l = prev_session_low(chart)
+let c = prev_session_close(chart)
+let pivot = (h + l + c) / 3
+let bottom = (h + l) / 2
+let top = 2 * pivot - bottom
+
+plot pivot "Pivot" color gold style step
+plot max(top, bottom) "TC" color blue style step
+plot min(top, bottom) "BC" color blue style step
+fill "TC", "BC" color blue opacity 10%

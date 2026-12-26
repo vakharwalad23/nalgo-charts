@@ -1,0 +1,11 @@
+indicator "Volume"
+pane
+
+input fast = 5 min 1 max 200
+input slow = 10 min 1 max 200
+
+let v = chart.volume
+
+plot v "Volume" color if chart.close >= chart.open then teal else orange style columns
+plot sma(v, fast) "MA fast" color gold
+plot sma(v, slow) "MA slow" color blue

@@ -1,0 +1,10 @@
+indicator "Awesome oscillator"
+pane
+
+input fast = 5 min 1 max 200
+input slow = 34 min 2 max 400
+
+let ao = sma(chart.hl2, fast) - sma(chart.hl2, slow)
+
+plot ao "AO" color if ao >= ao[1] then teal else orange style columns
+hline 0 "Zero" color grey style dotted

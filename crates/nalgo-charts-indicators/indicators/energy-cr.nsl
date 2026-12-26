@@ -1,0 +1,11 @@
+indicator "Energy CR"
+pane
+
+input n = 26 min 2 max 200
+input signal = 10 min 1 max 100
+
+let mid = chart.hl2[1]
+let cr = sum(max(chart.high - mid, 0), n) / sum(max(mid - chart.low, 0), n) * 100
+
+plot cr "CR" color gold
+plot sma(cr, signal) "Signal" color blue

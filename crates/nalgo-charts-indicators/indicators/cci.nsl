@@ -1,0 +1,9 @@
+indicator "CCI"
+pane
+
+input n = 20 min 2 max 200
+
+plot cci(chart, n) "CCI" color purple
+hline 100 "Upper" color grey style dashed
+hline -100 "Lower" color grey style dashed
+fill "Upper", "Lower" color purple opacity 6%

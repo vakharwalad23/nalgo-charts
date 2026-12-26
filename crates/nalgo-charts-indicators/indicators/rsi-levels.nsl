@@ -1,0 +1,13 @@
+indicator "RSI with levels"
+pane
+
+input length = 14 min 2 max 200
+
+let r = rsi(chart.close, length)
+
+plot r "RSI" color purple
+hline 70 "Upper" color grey style dashed
+hline 30 "Lower" color grey style dashed
+fill "Upper", "Lower" color purple opacity 10%
+marker crosses_above(r, 30) "Buy" shape triangle_up at below color green
+marker crosses_below(r, 70) "Sell" shape triangle_down at above color red

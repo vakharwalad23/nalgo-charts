@@ -12,6 +12,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 |---|---|
 | `crates/nalgo-charts` | the crate people install |
 | `crates/nalgo-charts-lang` | the indicator language: parser, checker, functions, runner |
+| `crates/nalgo-charts-indicators` | the built-in indicators, as texts of the language |
 | `crates/nalgo-charts-patterns` | chart pattern detection on closed bars |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `docs/language.md` | the indicator language and its generated reference |

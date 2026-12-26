@@ -1,0 +1,13 @@
+indicator "Bias"
+pane
+
+input n1 = 6 min 1 max 500
+input n2 = 12 min 1 max 500
+input n3 = 24 min 1 max 500
+
+let c = chart.close
+
+plot (c - sma(c, n1)) / sma(c, n1) * 100 "Bias 1"
+plot (c - sma(c, n2)) / sma(c, n2) * 100 "Bias 2"
+plot (c - sma(c, n3)) / sma(c, n3) * 100 "Bias 3"
+hline 0 "Zero" color grey style dotted

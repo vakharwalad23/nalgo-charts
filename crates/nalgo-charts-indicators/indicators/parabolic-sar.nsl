@@ -1,0 +1,10 @@
+indicator "Parabolic SAR"
+overlay
+
+input start = 0.02 min 0.001 max 1
+input step = 0.02 min 0.001 max 1
+input cap = 0.2 min 0.01 max 1
+
+let sar = psar(chart, start, step, cap)
+
+plot sar "SAR" color if sar < chart.close then teal else orange style circles

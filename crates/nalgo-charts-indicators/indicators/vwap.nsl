@@ -1,0 +1,4 @@
+indicator "VWAP"
+overlay
+
+plot vwap(chart) "VWAP" color gold width 2

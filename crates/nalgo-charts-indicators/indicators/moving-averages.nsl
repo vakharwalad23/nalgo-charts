@@ -1,0 +1,12 @@
+indicator "Moving averages"
+overlay
+
+input n1 = 5 min 1 max 500
+input n2 = 10 min 1 max 500
+input n3 = 30 min 1 max 500
+input n4 = 60 min 1 max 500
+
+plot sma(chart.close, n1) "MA 1"
+plot sma(chart.close, n2) "MA 2"
+plot sma(chart.close, n3) "MA 3"
+plot sma(chart.close, n4) "MA 4"
