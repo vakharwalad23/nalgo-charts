@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Refuses a push to main, a badly named branch, a bad commit message and non-ASCII text
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+status=0
+while read -r _ local_sha remote_ref remote_sha; do
+  # A deletion has an all-zero sha and nothing to check
+  if [[ "$local_sha" =~ ^0+$ || "$remote_ref" != refs/heads/* ]]; then
+    continue
+  fi
+  branch="${remote_ref#refs/heads/}"
+  if [[ "$branch" == main ]]; then
+    # An all-zero remote sha is the first push, which creates the branch
+    [[ "$remote_sha" =~ ^0+$ ]] && continue
+    echo "pre-push: main changes only through a pull request" >&2
+    status=1
+    continue
+  fi
+  scripts/branch-check.sh "$branch" "$local_sha" || status=1
+done
+scripts/ascii-check.sh || status=1
+exit "$status"
