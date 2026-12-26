@@ -1,0 +1,7 @@
+//@version=5
+// Granville's on-balance volume, built in and written out
+indicator("On-balance volume")
+flow = close > close[1] ? volume : close < close[1] ? -volume : 0
+plot(ta.obv, "Built in")
+plot(ta.cum(flow), "Written out")
+plot(ta.accdist, "Accumulation")

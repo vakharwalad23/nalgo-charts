@@ -1,0 +1,19 @@
+//@version=6
+// Averages of one kind at several lengths
+indicator("Ribbon", overlay=true)
+kind = input.string("EMA", "Kind", options=["SMA", "EMA", "RMA", "WMA"])
+average(src, n) =>
+    switch kind
+        "SMA" => ta.sma(src, n)
+        "EMA" => ta.ema(src, n)
+        "RMA" => ta.rma(src, n)
+        => ta.wma(src, n)
+a = plot(average(close, 10), "Ten")
+plot(average(close, 20), "Twenty")
+b = plot(average(close, 30), "Thirty")
+plot(ta.sma(hl2, 10), "Simple")
+plot(ta.rma(ohlc4, 10), "Wilder")
+plot(ta.wma(hlcc4, 10), "Weighted")
+plot(ta.vwma(close, 10), "By volume")
+plot(ta.vwma(open, 10), "Opens by volume")
+fill(a, b, color=color.new(color.teal, 80))

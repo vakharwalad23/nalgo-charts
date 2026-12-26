@@ -1,0 +1,11 @@
+//@version=5
+// The least squares line with a deviation either side
+indicator("Regression channel", overlay=true)
+n = input.int(50, "Length", minval=2)
+back = input.int(2, "Bars back", minval=0)
+mid = ta.linreg(close, n, 0)
+wide = 2 * ta.stdev(close, n)
+plot(mid, "Line")
+plot(mid + wide, "Upper")
+plot(mid - wide, "Lower")
+plot(ta.linreg(close, n, back), "Line some bars back")

@@ -1,0 +1,16 @@
+//@version=5
+// Bollinger bands inside Keltner channels mark a quiet market. The histogram is the end of the
+// least squares line through the distance of the close from the middle of its range and average.
+indicator("Squeeze and momentum")
+n = input.int(20, "Length", minval=2)
+dev = input.float(2.0, "Deviations", step=0.1)
+rng = input.float(1.5, "Ranges", step=0.1)
+mean = ta.sma(close, n)
+half_band = dev * ta.stdev(close, n)
+half_channel = rng * ta.sma(ta.tr(true), n)
+quiet = half_band < half_channel
+range_mid = math.avg(ta.highest(high, n), ta.lowest(low, n))
+push = ta.linreg(close - math.avg(range_mid, mean), n, 0)
+shade = push >= 0 ? (push >= push[1] ? color.lime : color.green) : push <= push[1] ? color.red : color.maroon
+plot(push, "Momentum", color=shade, style=plot.style_histogram, linewidth=3)
+plot(quiet ? 1 : 0, "Quiet", color=color.gray, style=plot.style_circles)

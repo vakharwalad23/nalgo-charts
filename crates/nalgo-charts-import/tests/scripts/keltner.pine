@@ -1,0 +1,12 @@
+//@version=5
+// An exponential average with bands of the average true range
+indicator("Keltner channels", overlay=true)
+n = input.int(20, "Length", minval=1)
+k = input.float(2.0, "Ranges")
+[middle, upper, lower] = ta.kc(close, n, k)
+[_, plain_upper, plain_lower] = ta.kc(close, n, k, false)
+plot(middle, "Middle")
+plot(upper, "Upper")
+plot(lower, "Lower")
+plot(plain_upper, "Upper of high less low")
+plot(plain_lower, "Lower of high less low")

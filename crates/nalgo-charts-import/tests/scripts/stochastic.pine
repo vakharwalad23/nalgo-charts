@@ -1,0 +1,12 @@
+//@version=5
+// Lane's stochastic, slowed
+indicator("Stochastic")
+n = input.int(14, "Length", minval=1)
+slow = input.int(3, "Slowing", minval=1)
+smooth = input.int(3, "Signal", minval=1)
+k = ta.sma(ta.stoch(close, high, low, n), slow)
+d = ta.sma(k, smooth)
+r = ta.rsi(close, n)
+plot(k, "K", color=color.blue)
+plot(d, "D", color=color.orange)
+plot(ta.stoch(r, r, r, n), "Of the RSI")

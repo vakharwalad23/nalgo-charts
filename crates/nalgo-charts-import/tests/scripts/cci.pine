@@ -1,0 +1,7 @@
+//@version=5
+// Lambert's commodity channel index
+indicator("CCI")
+n = input.int(20, "Length", minval=1)
+v = ta.cci(hlc3, n)
+plot(v, "CCI")
+bgcolor(v > 100 ? color.new(color.green, 85) : v < -100 ? color.new(color.red, 85) : na)

@@ -1,0 +1,12 @@
+//@version=5
+// Appel's moving average convergence and divergence
+indicator("MACD")
+fast = input.int(12, "Fast", minval=1)
+slow = input.int(26, "Slow", minval=1)
+smooth = input.int(9, "Signal", minval=1)
+[line_at, average, gap] = ta.macd(close, fast, slow, smooth)
+shade = gap >= 0 ? (gap > gap[1] ? #26a69a : #b2dfdb) : (gap > gap[1] ? #ffcdd2 : #ff5252)
+plot(gap, "Histogram", color=shade, style=plot.style_columns)
+plot(line_at, "MACD", color=color.blue)
+plot(average, "Signal", color=color.orange)
+hline(0, "Zero")

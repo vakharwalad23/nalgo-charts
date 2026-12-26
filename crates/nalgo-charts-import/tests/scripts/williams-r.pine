@@ -1,0 +1,7 @@
+//@version=5
+// Williams %R and its average
+indicator("Williams %R")
+n = input.int(14, "Length", minval=1)
+r = ta.wpr(n)
+plot(r, "Percent R")
+plot(ta.ema(r, 9), "Average")

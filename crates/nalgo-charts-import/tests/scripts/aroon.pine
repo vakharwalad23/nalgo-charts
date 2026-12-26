@@ -1,0 +1,8 @@
+//@version=5
+// Chande's Aroon lines from the bars since the extremes
+indicator("Aroon")
+up = 100 * (ta.highestbars(high, 26) + 25) / 25
+down = 100 * (ta.lowestbars(low, 26) + 25) / 25
+plot(up, "Up", color=color.green)
+plot(down, "Down", color=color.red)
+plot(up - down, "Difference")

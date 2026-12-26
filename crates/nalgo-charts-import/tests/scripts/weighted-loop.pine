@@ -1,0 +1,10 @@
+//@version=5
+// A weighted average with its weights written as a loop, against the built-in one
+indicator("Weighted loop", overlay=true)
+total = 0.0
+weight = 0.0
+for i = 0 to 7
+    total := total + close[i] * (8 - i)
+    weight := weight + 8 - i
+plot(total / weight, "Loop")
+plot(ta.wma(close, 8), "Built in")

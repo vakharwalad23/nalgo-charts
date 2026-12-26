@@ -1,0 +1,6 @@
+//@version=5
+// Hull's moving average, built in and written out
+indicator("Hull average", overlay=true)
+hull(src, n) => ta.wma(2 * ta.wma(src, n / 2) - ta.wma(src, n), 4)
+plot(ta.hma(close, 16), "Built in")
+plot(hull(close, 16), "Written out")

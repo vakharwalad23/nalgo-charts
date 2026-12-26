@@ -1,0 +1,4 @@
+//@version=5
+// The money flow index of Quong and Soudack
+indicator("Money flow")
+plot(ta.mfi(hlc3, input.int(14, "Length", minval=1)), "MFI")

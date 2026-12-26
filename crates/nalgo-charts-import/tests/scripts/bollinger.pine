@@ -1,0 +1,11 @@
+//@version=6
+// Bollinger bands, their width and where the close stands between them
+indicator("Bollinger bands")
+n = input.int(20, "Length", minval=2)
+k = input.float(2.0, "Deviations", minval=0.1, maxval=10, step=0.1)
+[middle, upper, lower] = ta.bb(close, n, k)
+plot(middle, "Middle")
+plot(upper, "Upper")
+plot(lower, "Lower")
+plot((upper - lower) / middle, "Width", precision=4)
+plot((close - lower) / (upper - lower), "Place", precision=4)

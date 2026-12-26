@@ -1,0 +1,7 @@
+//@version=5
+// An average of hourly closes on a faster chart
+indicator("Hourly average", overlay=true)
+slow = request.security(syminfo.tickerid, "60", ta.sma(close, 4))
+days = request.security(syminfo.tickerid, "D", high)
+plot(slow, "Hourly")
+plot(days, "High of the last day")

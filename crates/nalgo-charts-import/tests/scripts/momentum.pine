@@ -1,0 +1,8 @@
+//@version=5
+// The change over some bars, as a difference and in percent
+indicator("Momentum")
+n = input.int(10, "Length", minval=1)
+plot(ta.mom(close, n), "Momentum")
+plot(ta.change(close, n), "Change")
+plot(ta.roc(close, n), "Rate of change")
+plot(close - close[n], "Written out")

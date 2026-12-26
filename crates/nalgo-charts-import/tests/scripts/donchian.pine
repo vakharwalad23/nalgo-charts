@@ -1,0 +1,11 @@
+//@version=5
+// The highest high and lowest low of the bars before this one
+indicator("Donchian channels", overlay=true)
+n = input.int(20, "Length", minval=1)
+upper = ta.highest(n)[1]
+lower = ta.lowest(n)[1]
+plot(upper, "Upper")
+plot(lower, "Lower")
+plot(math.avg(upper, lower), "Middle")
+plotshape(close > upper, "Break up", shape.arrowup, location.belowbar)
+plotshape(close < lower, "Break down", shape.arrowdown, location.abovebar)

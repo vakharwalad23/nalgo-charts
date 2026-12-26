@@ -1,0 +1,7 @@
+//@version=5
+// Wilder's parabolic stop and reverse
+indicator("Parabolic SAR", overlay=true)
+start = input.float(0.02, "Start", step=0.01)
+step = input.float(0.02, "Step", step=0.01)
+most = input.float(0.2, "Most", step=0.1)
+plot(ta.sar(start, step, most), "SAR", style=plot.style_cross)

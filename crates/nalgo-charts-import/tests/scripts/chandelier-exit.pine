@@ -1,0 +1,17 @@
+//@version=5
+// LeBeau's exits: some average true ranges under the highest high and over the lowest low. Each
+// stop holds its best level while the last close stayed on its side.
+indicator("Chandelier exit", overlay=true)
+n = input.int(22, "Length", minval=1)
+k = input.float(3.0, "Ranges", step=0.1)
+gap = k * ta.atr(n)
+under = ta.highest(high, n) - gap
+over = ta.lowest(low, n) + gap
+long_exit = under
+long_exit := close[1] > nz(long_exit[1], under) ? math.max(under, nz(long_exit[1], under)) : under
+short_exit = over
+short_exit := close[1] < nz(short_exit[1], over) ? math.min(over, nz(short_exit[1], over)) : over
+var side = 1
+side := close > nz(short_exit[1], short_exit) ? 1 : close < nz(long_exit[1], long_exit) ? -1 : side
+plot(side == 1 ? long_exit : na, "Long exit", color=color.green, style=plot.style_linebr)
+plot(side == 1 ? na : short_exit, "Short exit", color=color.red, style=plot.style_linebr)

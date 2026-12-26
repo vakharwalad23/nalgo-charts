@@ -1,0 +1,15 @@
+//@version=6
+// Arithmetic, rounding and missing values
+indicator("Arithmetic")
+d = close - open
+plot(math.round(d), "Rounded")
+plot(math.floor(d) + math.ceil(d), "Floor and ceiling")
+plot(int(d), "Whole part")
+plot(math.sign(d) * math.sqrt(math.abs(d)), "Signed root")
+plot(math.log(close) - math.log10(close) + math.exp(d / 10), "Logs")
+plot(math.pow(d, 2) + math.pi, "Power")
+plot(d % 3, "Remainder")
+plot(math.max(open, high, low) - math.min(open, high, low), "Of three")
+plot(nz(close[3], -1), "Replaced")
+plot(na(close[3]) ? 1 : 0, "Missing")
+plot(fixnan(d > 0 ? d : na), "Last there")

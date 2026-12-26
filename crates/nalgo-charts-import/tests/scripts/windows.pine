@@ -1,0 +1,17 @@
+//@version=5
+// Every windowed function that has no script of its own
+indicator("Windows")
+n = 12
+plot(math.sum(volume, n), "Sum")
+plot(ta.variance(close, n), "Variance")
+plot(ta.variance(close, n, false), "Sample variance")
+plot(ta.stdev(close, n, false), "Sample deviation")
+plot(ta.correlation(close, volume, n), "Correlation")
+plot(ta.range(close, n), "Range")
+plot(ta.rising(close, 3) ? 1 : 0, "Rising")
+plot(ta.falling(close, 3) ? 1 : 0, "Falling")
+plot(ta.barssince(close > open), "Since an up bar")
+plot(ta.valuewhen(close > open, high, 2), "Third last up bar")
+plot(ta.tr, "True range")
+plot(ta.atr(n), "Average true range")
+plot(ta.cross(close, ta.ema(close, n)) ? 1 : 0, "Cross")
