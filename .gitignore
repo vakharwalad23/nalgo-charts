@@ -14,3 +14,6 @@ packages/web/wasm/
 packages/web/LICENSE
 packages/web/NOTICE
 test-results/
+packages/flutter/pubspec.lock
+packages/flutter/test/failures/
+.flutter-plugins-dependencies
