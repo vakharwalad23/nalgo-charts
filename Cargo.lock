@@ -217,6 +217,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nalgo-charts-ffi"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "nalgo-charts-lang-wasm",
+ "nalgo-charts-scene",
+ "rust_decimal",
+ "serde_json",
+]
+
+[[package]]
 name = "nalgo-charts-indicators"
 version = "0.1.0"
 dependencies = [

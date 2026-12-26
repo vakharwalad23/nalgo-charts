@@ -1,0 +1,31 @@
+[package]
+name = "nalgo-charts-ffi"
+description = "C ABI and WebAssembly exports of nalgo-charts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+nalgo-charts-core.workspace = true
+nalgo-charts-scene.workspace = true
+rust_decimal.workspace = true
+
+[features]
+default = ["nsl"]
+# Indicators run in process, as in the native libraries; without it the WebAssembly module calls
+# the indicator module the page joins to it
+nsl = ["nalgo-charts-core/nsl"]
+
+[dev-dependencies]
+nalgo-charts-lang-wasm.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
