@@ -179,17 +179,6 @@ fn a_locked_ratio_widens_prices_as_bars_narrow() {
 }
 
 #[test]
-fn a_price_only_fit_ignores_far_overlays() {
-    let mut c = chart("{}");
-    let far = "indicator \"Far\"\noverlay\nplot chart.close * 2 \"Far\"";
-    c.set_indicator("far", far, "").unwrap();
-    let wide = c.frame().price;
-    c.set_look(look(r#"{"axis":{"price_only":true}}"#));
-    let tight = c.frame().price;
-    assert!(wide.top > 40_000.0 && tight.top < 25_000.0);
-}
-
-#[test]
 fn units_write_the_axis_the_tag_and_the_legend() {
     let mut c = chart(r#"{"unit":{"rate":50,"prefix":"Rs ","decimals":0}}"#);
     let indian = Json::parse(r#"{"numbers":{"grouping":"indian"}}"#).unwrap();

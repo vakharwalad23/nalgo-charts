@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use nalgo_charts::Chart;
-use nalgo_charts::indicators::NslEngine;
+use nalgo_charts::indicators::{Indicators, IndicatorsChart, NslEngine};
 use nalgo_charts_lang_wasm::Engine;
 
 use super::*;
@@ -97,7 +97,7 @@ fn bars(n: i64) -> Vec<Bar> {
 }
 
 fn chart(engine: Arc<dyn IndicatorEngine>) -> Chart {
-    let mut c = Chart::with_engine("1m", MIN, engine);
+    let mut c = Chart::new("1m", MIN).with(Indicators::new(engine));
     c.resize(900.0, 600.0);
     c.load(bars(200), true);
     c.set_sessions(&[(OPEN, OPEN + 375 * MIN)]);

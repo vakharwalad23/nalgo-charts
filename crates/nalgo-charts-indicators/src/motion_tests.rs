@@ -1,13 +1,13 @@
+use nalgo_charts_core::bars::{Bar, TickEffect};
+use nalgo_charts_core::chart::SMOOTH_MS;
+
 use super::*;
-use crate::bars::{Bar, TickEffect};
-use crate::chart::SMOOTH_MS;
-use crate::indicators::Indicator;
 
 const MIN: i64 = 60_000;
 const T0: i64 = 1_792_122_300_000;
 const FRAME: f64 = 1000.0 / 60.0;
-const EMA: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
-const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
+const EMA: &str = include_str!("../indicators/ema-ribbon.nsl");
+const RSI: &str = include_str!("../indicators/rsi-levels.nsl");
 const LAST: usize = 119;
 
 fn chart(smooth: bool) -> Chart {
@@ -24,7 +24,7 @@ fn chart(smooth: bool) -> Chart {
             }
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Indicators::default());
     c.resize(800.0, 500.0);
     c.load(bars, true);
     c.set_indicator("ema", EMA, "").unwrap();
@@ -37,7 +37,7 @@ fn chart(smooth: bool) -> Chart {
 }
 
 fn ind<'a>(c: &'a Chart, id: &str) -> &'a Indicator {
-    c.indicators.get(id).unwrap()
+    c.indicators().find(|(i, _)| *i == id).unwrap().1
 }
 
 fn drawn(c: &Chart, id: &str) -> f64 {
@@ -50,7 +50,7 @@ fn real(c: &Chart, id: &str) -> f64 {
 
 // A trade in the forming bar, 40 above it
 fn jump(c: &mut Chart) {
-    let price = c.bars.last().unwrap().close + 40.0;
+    let price = c.bars().last().unwrap().close + 40.0;
     let at = T0 + LAST as i64 * MIN + 1_000;
     assert_eq!(c.tick(at, price, 1.0), TickEffect::Updated);
 }
@@ -97,7 +97,9 @@ fn a_pane_scale_glides_to_its_new_fit() {
     let mut c = chart(true);
     let before = c.frame().panes[0];
     jump(&mut c);
-    let fit = c.target_frame().panes[0];
+    let mut still = chart(false);
+    jump(&mut still);
+    let fit = still.frame().panes[0];
     assert!(fit.top > before.top);
     assert_eq!(c.frame().panes[0].top, before.top);
     c.advance(FRAME);
@@ -140,7 +142,7 @@ fn without_smoothing_every_value_shows_at_once() {
 fn a_hidden_indicator_asks_for_no_frames() {
     let mut c = chart(true);
     for id in ["ema", "rsi"] {
-        c.indicator_mut(id).unwrap().visible = false;
+        assert!(c.set_indicator_visible(id, false));
     }
     c.advance(FRAME);
     jump(&mut c);

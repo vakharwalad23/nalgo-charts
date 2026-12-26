@@ -6,40 +6,6 @@ use std::ptr;
 use crate::abi::{len, with, word};
 use crate::host::ChartHost;
 
-/// Adds or replaces an indicator from `id\tinputs\tsource` in the text input; 1 when it
-/// compiled, else 0 with the error JSON in the output.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_indicator(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_indicator(len(text_len))))
-}
-
-/// Removes the indicator whose id is in the text input; 1 when one was removed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_remove_indicator(handle: *mut ChartHost, id_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.remove_indicator(len(id_len))))
-}
-
-/// Shows (1) or hides (0) the indicator whose id is in the text input; 1 when it exists.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_indicator_visible(
-    handle: *mut ChartHost,
-    id_len: u32,
-    on: u32,
-) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.set_indicator_visible(len(id_len), on != 0))
-    })
-}
-
-/// Sets an indicator's plot colors from `id\tcolor,color,...` in the text input; 1 when it
-/// exists.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_indicator_colors(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.set_indicator_colors(len(text_len)))
-    })
-}
-
 /// Sets the time zones from `shown` and then `exchange` pairs in the number input, each a moment in
 /// ms and the UTC offset in seconds from it on; without exchange pairs both are the same. 1 when
 /// taken, 0 when unreadable.
@@ -120,9 +86,6 @@ mod tests {
     #[test]
     fn a_null_handle_answers_neutral_values() {
         let h = ptr::null_mut();
-        assert_eq!(nalgo_chart_set_indicator(h, 3), 0);
-        assert_eq!(nalgo_chart_remove_indicator(h, 3), 0);
-        assert_eq!(nalgo_chart_set_indicator_visible(h, 3, 1), 0);
         nalgo_chart_set_sessions(h, 1);
         nalgo_chart_set_trades(h, 1);
         nalgo_chart_set_session_open(h, 1.0);

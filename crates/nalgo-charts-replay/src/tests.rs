@@ -1,5 +1,6 @@
 use nalgo_charts_core::chart::{Modifiers, PointerKind, PointerType};
 use nalgo_charts_core::paint::Recorder;
+use nalgo_charts_indicators::{Indicators, IndicatorsChart};
 
 use super::*;
 
@@ -25,7 +26,9 @@ fn bars(n: i64) -> Vec<Bar> {
 }
 
 fn chart(n: i64) -> Chart {
-    let mut c = Chart::new("1m", MIN).with(Replay::default());
+    let mut c = Chart::new("1m", MIN)
+        .with(Indicators::default())
+        .with(Replay::default());
     c.resize(800.0, 500.0);
     c.load(bars(n), true);
     c.set_indicator("ribbon", RIBBON, "").unwrap();
@@ -40,7 +43,9 @@ fn rows(c: &Chart) -> Vec<String> {
 }
 
 fn fresh(n: i64) -> Vec<String> {
-    let mut c = Chart::new("1m", MIN).with(Replay::default());
+    let mut c = Chart::new("1m", MIN)
+        .with(Indicators::default())
+        .with(Replay::default());
     c.resize(800.0, 500.0);
     c.load(bars(n), false);
     c.set_indicator("ribbon", RIBBON, "").unwrap();
@@ -71,6 +76,7 @@ fn start_shows_closed_bars_up_to_the_time_with_fresh_indicators() {
     assert_eq!(c.replay(), Some((1, 200)));
     assert!(
         !Chart::new("1m", MIN)
+            .with(Indicators::default())
             .with(Replay::default())
             .start_replay(OPEN)
     );

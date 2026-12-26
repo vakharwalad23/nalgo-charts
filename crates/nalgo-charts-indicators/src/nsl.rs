@@ -13,8 +13,8 @@ use super::engine::{Compiled, IndicatorEngine, IndicatorError, IndicatorRunner};
 use super::plan::{
     Background, Fill, Hline, LineStyle, Marker, MarkerAt, MarkerShape, Plan, Plot, PlotStyle,
 };
-use crate::bars::Bar;
-use crate::paint::Rgba;
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::paint::Rgba;
 
 /// The strategy language linked into the chart.
 #[derive(Clone, Copy, Debug, Default)]

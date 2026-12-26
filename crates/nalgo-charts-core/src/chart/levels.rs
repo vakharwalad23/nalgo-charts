@@ -1,10 +1,9 @@
 //! Prices marked across the pane and on the axis: the best bid and ask, the previous close,
-//! the highest and lowest price on screen and the last values of indicators, with the tags kept
+//! the highest and lowest price on screen and the last values of what plugins draw, with the tags kept
 //! clear of each other.
 
 use super::tags::TAG_RADIUS;
 use super::{Chart, Frame};
-use crate::indicators::Indicator;
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle};
 use crate::scale::Scale;
 
@@ -27,6 +26,19 @@ pub struct Quote {
     pub ask: Option<f64>,
     /// The previous session's close.
     pub previous_close: Option<f64>,
+}
+
+/// A value of a plugin to show as a tag on the axis, moved clear of the ones there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ValueTag<'a> {
+    /// Where it belongs.
+    pub y: f64,
+    /// The value as text.
+    pub text: String,
+    /// A name to show beside it in the pane.
+    pub name: Option<&'a str>,
+    /// Its background.
+    pub color: Rgba,
 }
 
 /// Rows already taken on the axis, top and bottom each.
@@ -254,7 +266,7 @@ impl Chart {
         }
     }
 
-    /// The tags of the quote and of indicator values, clear of the rows in `taken`.
+    /// The tags of the quote and of the values of plugins, clear of the rows in `taken`.
     pub(crate) fn draw_level_tags(&self, p: &mut dyn Painter, frame: &Frame, taken: &mut Taken) {
         let plot = frame.layout.plot;
         let mut tags = Vec::new();
@@ -265,46 +277,19 @@ impl Chart {
                 tags.extend(self.place_tag(taken, plot, y, (text, None), color));
             }
         }
-        let values = self.look.labels.indicator_values;
-        for ind in self.indicators.values() {
-            if values && ind.visible && ind.overlay() {
-                self.value_tags(&mut tags, taken, ind, (&frame.price, plot));
-            }
+        for v in self.plugins_values(frame, None) {
+            tags.extend(self.place_tag(taken, plot, v.y, (v.text, v.name), v.color));
         }
         self.draw_tags(p, frame, (&frame.price, plot), &tags);
-        for ((id, rect), scale) in frame.layout.panes.iter().zip(&frame.panes) {
-            if let Some(ind) = self.indicators.get(id).filter(|_| values) {
-                let mut tags = Vec::new();
-                self.value_tags(&mut tags, &mut Taken::default(), ind, (scale, *rect));
+        for (at, ((_, rect), scale)) in frame.layout.panes.iter().zip(&frame.panes).enumerate() {
+            let taken = &mut Taken::default();
+            let values = self.plugins_values(frame, Some(at)).into_iter();
+            let tags: Vec<_> = values
+                .filter_map(|v| self.place_tag(taken, *rect, v.y, (v.text, v.name), v.color))
+                .collect();
+            if !tags.is_empty() {
                 self.draw_tags(p, frame, (scale, *rect), &tags);
             }
-        }
-    }
-
-    fn value_tags<'a>(
-        &self,
-        tags: &mut Vec<LevelTag<'a>>,
-        taken: &mut Taken,
-        ind: &'a Indicator,
-        (scale, pane): (&Scale, Rect),
-    ) {
-        let Some(last) = self.bars.len().checked_sub(1) else {
-            return;
-        };
-        let names = self.look.labels.indicator_names;
-        for (k, plot) in ind.plan().plots.iter().enumerate() {
-            let (Some(v), Some(color)) = (ind.plot_value(k, last), ind.plot_color(k, last)) else {
-                continue;
-            };
-            let decimals = match plot.precision {
-                Some(p) if !ind.overlay() => p as usize,
-                _ => self.tag_decimals(scale),
-            };
-            let text = self.price_text(scale, v, decimals);
-            let name = names.then_some(plot.title.as_str());
-            // The tag rides beside the line's drawn end and reads its real value
-            let y = scale.y_of(ind.drawn_value(k, last).unwrap_or(v));
-            tags.extend(self.place_tag(taken, pane, y, (text, name), color));
         }
     }
 }

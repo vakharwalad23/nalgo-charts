@@ -31,7 +31,7 @@ impl Indicator {
     /// Moves the shown newest row a share `k` of the way to its real one, answering whether it
     /// moved and whether it is still on its way: farther than `far` tells for two values. A row
     /// of a new bar starts where it is, and `None` for the bar drops the glide.
-    pub(crate) fn step_glide(
+    pub(super) fn step_glide(
         &mut self,
         bar: Option<usize>,
         k: f64,
@@ -76,7 +76,7 @@ impl Indicator {
     }
 
     /// Lands the newest row on its real values.
-    pub(crate) fn drop_glide(&mut self) {
+    pub(super) fn drop_glide(&mut self) {
         self.glide = None;
     }
 
@@ -103,8 +103,8 @@ impl Indicator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::indicators::{Fill, Marker, MarkerAt, MarkerShape, Plot, PlotStyle};
-    use crate::paint::Rgba;
+    use crate::{Fill, Marker, MarkerAt, MarkerShape, Plot, PlotStyle};
+    use nalgo_charts_core::paint::Rgba;
 
     fn plan() -> Plan {
         let color = Some(Rgba::rgb(1, 2, 3));

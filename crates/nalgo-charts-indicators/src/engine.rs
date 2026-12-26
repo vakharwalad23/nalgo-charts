@@ -7,7 +7,7 @@ use std::fmt::Debug;
 use super::plan::Plan;
 use nalgo_charts_time::Zone;
 
-use crate::bars::Bar;
+use nalgo_charts_core::bars::Bar;
 
 /// Why an indicator cannot run on the chart.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

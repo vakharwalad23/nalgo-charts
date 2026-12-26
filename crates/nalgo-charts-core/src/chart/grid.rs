@@ -47,10 +47,6 @@ impl Chart {
         ((frame.layout.plot.x + x - half) * self.pixel).round() / self.pixel + half
     }
 
-    fn offset(&self, index: f64) -> f64 {
-        (self.bars.len() as f64 - 1.0 - index) * self.view.bar_space()
-    }
-
     /// Center x of the bar at `i` for shapes with vertical edges, on the device pixel grid.
     pub fn bar_x(&self, frame: &Frame, i: usize) -> f64 {
         self.bar_xs(frame)(i)
@@ -67,7 +63,15 @@ impl Chart {
     /// Center x of a fractional bar index for lines, fills and drawings: exact within the
     /// picture, which itself moves by whole device pixels.
     pub fn x_at(&self, frame: &Frame, index: f64) -> f64 {
-        self.origin(frame) - self.offset(index)
+        self.xs_at(frame)(index)
+    }
+
+    /// `x_at` for a loop over many bars.
+    #[inline]
+    pub fn xs_at(&self, frame: &Frame) -> impl Fn(f64) -> f64 + use<> {
+        let origin = self.origin(frame);
+        let (newest, space) = (self.bars.len() as f64 - 1.0, self.view.bar_space());
+        move |index| origin - (newest - index) * space
     }
 
     /// Fractional bar index under x, the inverse of `x_at`.

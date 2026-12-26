@@ -1,6 +1,6 @@
 //! What an indicator draws, told once when it compiles; its rows then carry only numbers.
 
-use crate::paint::Rgba;
+use nalgo_charts_core::paint::Rgba;
 
 /// How a plot draws its values.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

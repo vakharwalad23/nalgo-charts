@@ -129,7 +129,7 @@ pub(crate) struct Motion {
     moving: bool,
     bar: Option<(usize, Glide<BAR_FIELDS>)>,
     scale: Option<ScaleGlide>,
-    // The scales of the indicator panes, by indicator
+    // The scales of the panes, by id
     pub(super) panes: ById<ScaleGlide>,
 }
 
@@ -194,8 +194,6 @@ impl Chart {
             ..Default::default()
         };
         self.view.drop_shift();
-        self.finish_indicators();
-        self.land_studies();
         self.stop_flow();
         self.land_plugins();
     }
@@ -225,11 +223,10 @@ impl Chart {
         let k = 1.0 - (-dt / self.motion.tau).exp();
         let (flowed, flowing, need_history) = self.step_flow(dt);
         let (settled, settling) = self.step_plugins(k);
-        let (studied, studying) = self.step_indicators();
         let target = self.target_frame();
         let mut out = Advance {
-            redraw: flowed || settled || studied,
-            moving: flowing || settling || studying,
+            redraw: flowed || settled,
+            moving: flowing || settling,
             need_history,
         };
         if self.view.shift() != 0.0 {
@@ -240,8 +237,8 @@ impl Chart {
         let scale = self.step_scale(&target.price, k, dt);
         let bar = self.step_bar(&target, k);
         let panes = self.step_panes(&target, k, dt);
-        let studies = self.step_studies(&target, k);
-        for (redraw, moving) in [scale, bar, panes, studies] {
+        let plugins = self.glide_plugins(&target, k);
+        for (redraw, moving) in [scale, bar, panes, plugins] {
             out.redraw |= redraw;
             out.moving |= moving;
         }

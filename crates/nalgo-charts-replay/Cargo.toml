@@ -13,7 +13,7 @@ categories.workspace = true
 nalgo-charts-core.workspace = true
 
 [dev-dependencies]
-nalgo-charts-core = { workspace = true, features = ["nsl"] }
+nalgo-charts-indicators = { workspace = true, features = ["lang"] }
 
 [lints]
 workspace = true

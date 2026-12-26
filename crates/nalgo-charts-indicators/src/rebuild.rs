@@ -4,7 +4,7 @@
 
 use super::engine::IndicatorRunner;
 use super::indicator::Indicator;
-use crate::bars::Bars;
+use nalgo_charts_core::bars::Bars;
 
 /// A run from the first bar on its way beside the one shown.
 #[derive(Debug)]
@@ -66,13 +66,14 @@ impl Indicator {
     }
 }
 
-#[cfg(all(test, feature = "nsl"))]
+#[cfg(test)]
+#[cfg(feature = "lang")]
 mod tests {
     use super::*;
-    use crate::bars::{Bar, TickEffect};
-    use crate::indicators::NslEngine;
+    use crate::NslEngine;
+    use nalgo_charts_core::bars::{Bar, TickEffect};
 
-    const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
+    const RIBBON: &str = include_str!("../indicators/ema-ribbon.nsl");
     const MIN: i64 = 60_000;
     const OPEN: i64 = 1_792_122_300_000;
 

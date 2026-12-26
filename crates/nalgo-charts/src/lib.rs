@@ -18,7 +18,7 @@ pub use nalgo_charts_drawings as drawings;
 #[cfg(feature = "import")]
 pub use nalgo_charts_import as import;
 #[cfg(feature = "indicators")]
-pub use nalgo_charts_indicators as built_in_indicators;
+pub use nalgo_charts_indicators as indicators;
 #[cfg(feature = "lang")]
 pub use nalgo_charts_lang as lang;
 #[cfg(feature = "patterns")]
@@ -53,6 +53,8 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(trading::Trading::default());
     #[cfg(feature = "drawings")]
     let chart = chart.with(drawings::Drawings::default());
+    #[cfg(feature = "indicators")]
+    let chart = chart.with(indicators::Indicators::default());
     #[cfg(feature = "patterns")]
     let chart = chart.with(patterns::Patterns::default());
     #[cfg(feature = "volume-profile")]

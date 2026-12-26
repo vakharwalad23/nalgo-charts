@@ -32,15 +32,15 @@ rust_decimal.workspace = true
 
 [features]
 default = []
-full = ["import", "indicators", "lang", "plugins", "scene", "zones"]
+full = ["import", "lang", "plugins", "scene", "zones"]
 # Every plugin
-plugins = ["alerts", "compare", "drawings", "patterns", "renko", "replay", "sessions", "trading", "volume-profile"]
+plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "trading", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
-# The built-in indicators, as texts of the language
-indicators = ["dep:nalgo-charts-indicators", "lang"]
-# The indicator language, linked in as the chart's indicator engine
-lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
+# Indicators over the bars and in panes, and the built-in ones; `lang` runs them
+indicators = ["dep:nalgo-charts-indicators"]
+# The indicator language, linked in as the engine of the indicators
+lang = ["dep:nalgo-charts-lang", "nalgo-charts-indicators?/lang"]
 # Paint calls as triangles, clips and glyph quads
 scene = ["dep:nalgo-charts-scene"]
 # Shaded and labelled time ranges, such as an auction

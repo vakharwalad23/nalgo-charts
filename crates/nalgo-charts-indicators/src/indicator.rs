@@ -9,8 +9,8 @@ use super::engine::{IndicatorEngine, IndicatorError, IndicatorRunner};
 use super::glide::RowGlide;
 use super::plan::Plan;
 use super::rebuild::Rebuild;
-use crate::bars::Bars;
-use crate::paint::Rgba;
+use nalgo_charts_core::bars::Bars;
+use nalgo_charts_core::paint::Rgba;
 
 /// The bars a value range was read over, and the range.
 type Fitted = ((usize, usize), Option<(f64, f64)>);
@@ -284,15 +284,16 @@ impl<'a> Row<'a> {
     }
 }
 
-#[cfg(all(test, feature = "nsl"))]
+#[cfg(test)]
+#[cfg(feature = "lang")]
 mod tests {
     use super::*;
-    use crate::bars::{Bar, TickEffect};
-    use crate::indicators::NslEngine;
+    use crate::NslEngine;
+    use nalgo_charts_core::bars::{Bar, TickEffect};
 
-    const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
-    const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
-    const VWAP: &str = include_str!("../../../nalgo-charts-indicators/indicators/vwap.nsl");
+    const RIBBON: &str = include_str!("../indicators/ema-ribbon.nsl");
+    const RSI: &str = include_str!("../indicators/rsi-levels.nsl");
+    const VWAP: &str = include_str!("../indicators/vwap.nsl");
     const MIN: i64 = 60_000;
     // 2026-10-16 03:45 UTC
     const OPEN: i64 = 1_792_122_300_000;
@@ -481,7 +482,7 @@ mod tests {
             Err(IndicatorError::Inputs)
         ));
         assert!(matches!(
-            Indicator::compile(&crate::indicators::NoEngine, RIBBON, "1m", ""),
+            Indicator::compile(&crate::NoEngine, RIBBON, "1m", ""),
             Err(IndicatorError::Unavailable)
         ));
     }

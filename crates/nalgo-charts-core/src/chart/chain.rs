@@ -4,9 +4,19 @@
 use super::{Chart, ChartType};
 use crate::bars::{Bar, Bars, TickEffect};
 use crate::heikin_ashi::{heikin_ashi, sync};
-use crate::plugin::Change;
+use crate::plugin::{Change, Hooks};
 
 impl Chart {
+    /// Runs what follows the bars again after they are replaced.
+    pub(super) fn rerun(&mut self) {
+        self.bars_changed(Change::Loaded);
+    }
+
+    /// Tells the plugins that follow the bars what became of them.
+    pub(super) fn bars_changed(&mut self, change: Change) {
+        self.tell_plugins(Hooks::BARS, &mut |plugin, chart| plugin.bars(chart, change));
+    }
+
     /// Replaces the bars, as after a load or a timeframe change, and fits the view.
     pub fn load(&mut self, bars: Vec<Bar>, last_forming: bool) {
         self.history_asked = false;
@@ -195,5 +205,10 @@ impl Chart {
     /// Holds every glide still, as while past bars replay, or lets them run again.
     pub fn set_still(&mut self, on: bool) {
         self.still = on;
+    }
+
+    /// Whether nothing glides, as while past bars replay.
+    pub fn still(&self) -> bool {
+        self.still
     }
 }

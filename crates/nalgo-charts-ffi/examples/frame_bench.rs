@@ -9,6 +9,7 @@ use std::time::Instant;
 use nalgo_charts::Chart;
 use nalgo_charts::bars::Bar;
 use nalgo_charts::chart::{Pointer, PointerKind, PointerType};
+use nalgo_charts::indicators::IndicatorsChart;
 use nalgo_charts::paint::Point;
 use nalgo_charts_ffi::{ChartHost, FrameBuffer, Spot};
 

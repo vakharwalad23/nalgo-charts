@@ -2,6 +2,7 @@
 
 use nalgo_charts::chart::ChartType;
 use nalgo_charts::compare::CompareChart;
+use nalgo_charts::indicators::IndicatorsChart;
 use nalgo_charts::replay::ReplayChart;
 use nalgo_charts::scale::ScaleMode;
 

@@ -16,7 +16,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-ffi` | the C ABI and WebAssembly exports, and the loader of the web modules |
 | `crates/nalgo-charts-lang` | the indicator language: parser, checker, functions, runner |
 | `crates/nalgo-charts-lang-wasm` | the language as a WebAssembly module of its own |
-| `crates/nalgo-charts-indicators` | the built-in indicators, as texts of the language |
+| `crates/nalgo-charts-indicators` | plugin: indicators over the bars and in panes, the engine interface, the built-in ones |
 | `crates/nalgo-charts-import` | the indicator importer |
 | `crates/nalgo-charts-detect` | chart pattern detection on closed bars |
 | `crates/nalgo-charts-sessions` | plugin: shaded and labelled time ranges, such as an auction |

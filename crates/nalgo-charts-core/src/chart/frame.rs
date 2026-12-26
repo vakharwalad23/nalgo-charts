@@ -1,4 +1,4 @@
-//! Where everything sits: the price pane, indicator panes and axes, and the scales fitted to the
+//! Where everything sits: the price pane, the panes under it and the axes, and the scales fitted to the
 //! bars on screen.
 
 use super::Chart;
@@ -16,9 +16,9 @@ pub(crate) const AXIS_PAD_PX: f64 = 11.0;
 const CHANGE_SHARE: f64 = 0.1;
 /// Height of the time axis at the bottom.
 pub const TIME_AXIS_HEIGHT: f64 = 22.0;
-/// Share of the height each indicator pane takes.
+/// Share of the height each pane under the price pane takes.
 const PANE_SHARE: f64 = 0.2;
-/// Most of the height indicator panes take together.
+/// Most of the height those panes take together.
 const PANES_MOST: f64 = 0.5;
 /// Share of the price pane volume bars rise to.
 pub(crate) const VOLUME_SHARE: f64 = 0.2;
@@ -28,7 +28,7 @@ pub(crate) const VOLUME_SHARE: f64 = 0.2;
 pub struct Layout {
     /// Price pane.
     pub plot: Rect,
-    /// Indicator panes by indicator id, top to bottom.
+    /// The panes under it by id, top to bottom.
     pub panes: Vec<(String, Rect)>,
     /// Price axis beside every pane.
     pub axis: Rect,
@@ -96,7 +96,7 @@ pub struct Frame {
     pub layout: Layout,
     /// Price pane scale.
     pub price: Scale,
-    /// One scale per indicator pane, in layout order.
+    /// One scale per pane under the price pane, in layout order.
     pub panes: Vec<Scale>,
     /// First and last bar on screen.
     pub visible: Option<(usize, usize)>,
@@ -111,12 +111,7 @@ impl Chart {
         let w = (self.width - axis_width).max(0.0);
         let left = if self.look.axis.left { axis_width } else { 0.0 };
         let h = (self.height - TIME_AXIS_HEIGHT).max(0.0);
-        let ids: Vec<&str> = self
-            .indicators
-            .iter()
-            .filter(|(_, i)| i.visible && !i.overlay())
-            .map(|(id, _)| id)
-            .collect();
+        let ids = self.plugins_panes();
         let share = if ids.is_empty() {
             0.0
         } else {
@@ -190,10 +185,7 @@ impl Chart {
             .panes
             .iter()
             .map(|(id, rect)| {
-                let ind = self.indicators.get(id);
-                let range = |r: Option<(usize, usize)>| {
-                    r.zip(ind).and_then(|((a, b), ind)| ind.value_range(a, b))
-                };
+                let range = |r: Option<(usize, usize)>| self.plugins_pane_range(id, r?);
                 let live = live.map(|f| (f, f));
                 Scale::fit_live(range(closed), range(live), rect.y, rect.height)
             })
@@ -240,17 +232,9 @@ impl Chart {
         let (closed, live) = self.live_split(visible);
         let range = |r: Option<(usize, usize)>| {
             let (from, to) = r?;
-            let mut range = self.series_range(from, to);
+            let range = self.series_range(from, to);
             if self.look.axis.price_only {
                 return range;
-            }
-            // Hidden indicators never stretch the scale
-            for ind in self
-                .indicators
-                .values()
-                .filter(|i| i.visible && i.overlay())
-            {
-                range = joined(range, ind.value_range(from, to));
             }
             visible.map_or(range, |v| joined(range, self.plugins_range(v, (from, to))))
         };

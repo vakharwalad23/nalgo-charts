@@ -1,4 +1,4 @@
-//! The chart: bars, view, scales, indicators, trade lines and drawings together, with
+//! The chart: bars, view, scales, panes and plugins together, with
 //! the input that moves them and the frame that draws them.
 
 mod axes;
@@ -20,16 +20,14 @@ mod look;
 mod magnet;
 mod marks;
 mod motion;
-mod overlays;
 mod pan;
 mod panes;
 mod render;
 mod series;
 mod settings;
-mod studies;
-mod study_motion;
 mod tags;
 mod wheel;
+mod zones;
 
 use std::sync::Arc;
 
@@ -42,7 +40,7 @@ pub use events::{
 };
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::{Follow, Grab, line_reach};
-pub use levels::{Quote, Taken, ink_on};
+pub use levels::{Quote, Taken, ValueTag, ink_on};
 pub use look::{AxisLook, GridLook, LabelsLook, LegendLook, Look, LookColors};
 pub use magnet::{MAGNET_PX, Magnet};
 pub use motion::{Advance, MAX_SMOOTH_MS, SETTLE_PX, SMOOTH_MS};
@@ -56,7 +54,6 @@ use nalgo_charts_time::Zone;
 use crate::bars::{Bar, Bars};
 use crate::by_id::ById;
 use crate::calendar::Calendar;
-use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::locale::Locale;
 use crate::paint::Point;
 use crate::plugin::Plugins;
@@ -85,11 +82,9 @@ pub struct Chart {
     ratio: Option<look::Ratio>,
     quote: Quote,
     timeframe: String,
-    engine: Arc<dyn IndicatorEngine>,
-    indicators: ById<Indicator>,
     // Whether nothing glides, as while past bars replay
     still: bool,
-    // Indicator pane heights as shares of the height above the time axis
+    // Heights of the panes under the price pane as shares of the height above the time axis
     pane_shares: ById<f64>,
     // Events that came with no input, until the host takes them
     events: Vec<ChartEvent>,
@@ -134,11 +129,6 @@ pub struct Chart {
 impl Chart {
     /// An empty chart of a timeframe (`1m`, `5m`, `1h`, `1d`) whose bars last `period_ms`.
     pub fn new(timeframe: &str, period_ms: i64) -> Self {
-        Self::with_engine(timeframe, period_ms, default_engine())
-    }
-
-    /// An empty chart whose indicators run in `engine`.
-    pub fn with_engine(timeframe: &str, period_ms: i64, engine: Arc<dyn IndicatorEngine>) -> Self {
         let mut bars = Bars::new(period_ms);
         let calendar = Arc::new(Calendar::default());
         bars.set_calendar(timeframe, &calendar);
@@ -154,8 +144,6 @@ impl Chart {
             ratio: None,
             quote: Quote::default(),
             timeframe: timeframe.to_owned(),
-            engine,
-            indicators: ById::new(),
             still: false,
             pane_shares: ById::new(),
             events: Vec::new(),
@@ -244,6 +232,11 @@ impl Chart {
     /// Width and height in CSS pixels.
     pub fn size(&self) -> (f64, f64) {
         (self.width, self.height)
+    }
+
+    /// The timeframe, such as `5m`.
+    pub fn timeframe(&self) -> &str {
+        &self.timeframe
     }
 
     /// The bars.

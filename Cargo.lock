@@ -250,12 +250,10 @@ dependencies = [
 name = "nalgo-charts-core"
 version = "0.1.0"
 dependencies = [
- "nalgo-charts-lang",
  "nalgo-charts-time",
  "rust_decimal",
  "serde",
  "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -296,8 +294,11 @@ dependencies = [
 name = "nalgo-charts-indicators"
 version = "0.1.0"
 dependencies = [
+ "nalgo-charts-core",
  "nalgo-charts-lang",
  "nalgo-charts-time",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -343,6 +344,7 @@ name = "nalgo-charts-replay"
 version = "0.1.0"
 dependencies = [
  "nalgo-charts-core",
+ "nalgo-charts-indicators",
 ]
 
 [[package]]

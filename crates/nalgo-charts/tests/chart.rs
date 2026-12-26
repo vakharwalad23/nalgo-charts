@@ -5,6 +5,7 @@
 use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
 use nalgo_charts::drawings::{DrawingTool, DrawingsChart};
+use nalgo_charts::indicators::IndicatorsChart;
 use nalgo_charts::sessions::SessionsChart;
 use rust_decimal::dec;
 
@@ -127,7 +128,7 @@ fn hidden_indicators_never_stretch_the_price_scale() {
     )
     .unwrap();
     let wide = c.frame().price;
-    c.indicator_mut("far").unwrap().visible = false;
+    assert!(c.set_indicator_visible("far", false));
     let tight = c.frame().price;
     assert!(wide.top > tight.top * 1.5);
 }

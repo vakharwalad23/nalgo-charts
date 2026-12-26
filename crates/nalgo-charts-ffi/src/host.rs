@@ -81,14 +81,15 @@ struct Body {
     frame: Frame,
 }
 
-// The engine new charts run indicators in: the page's module on a web build without the language,
-// else the one linked in
 fn new_chart(timeframe: &str, period_ms: i64) -> Chart {
-    #[cfg(all(target_arch = "wasm32", not(feature = "nsl")))]
-    let chart = Chart::with_engine(timeframe, period_ms, crate::imports::engine());
-    #[cfg(not(all(target_arch = "wasm32", not(feature = "nsl"))))]
-    let chart = Chart::new(timeframe, period_ms);
-    nalgo_charts::with_plugins(chart)
+    let chart = nalgo_charts::with_plugins(Chart::new(timeframe, period_ms));
+    // A web build without the language runs indicators in the module the page joins
+    #[cfg(all(target_arch = "wasm32", feature = "indicators", not(feature = "nsl")))]
+    let chart = {
+        let engine = crate::imports::engine();
+        chart.with(nalgo_charts::indicators::Indicators::new(engine))
+    };
+    chart
 }
 
 /// A chart hosted for a client that speaks only numbers.
@@ -471,6 +472,9 @@ mod compare;
 mod drawings;
 #[path = "host_events.rs"]
 pub mod events;
+#[cfg(feature = "indicators")]
+#[path = "host_indicators.rs"]
+mod indicators;
 #[path = "host_input.rs"]
 pub mod input;
 #[path = "host_look.rs"]

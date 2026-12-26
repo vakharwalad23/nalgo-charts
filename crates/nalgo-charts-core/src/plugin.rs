@@ -6,7 +6,7 @@ use std::fmt;
 use std::ops::BitOr;
 
 use crate::bars::{Bar, Bars, TickEffect};
-use crate::chart::{Chart, ChartEvent, Cursor, Frame, Key, Pointer, Response, Taken};
+use crate::chart::{Chart, ChartEvent, Cursor, Frame, Key, Pointer, Response, Taken, ValueTag};
 use crate::paint::{Painter, Point};
 use crate::scale::ScaleMode;
 
@@ -18,32 +18,12 @@ pub struct Hooks(u32);
 const FIRST_PLACE: u32 = 16;
 
 impl Hooks {
-    /// `Plugin::held`, `held_mut`, `give_back`, `take`, `ticked`, `prepended` and `catch_up`.
-    pub const DATA: Self = Self(1 << 8);
-
-    /// `Plugin::levels`.
-    pub const LEVELS: Self = Self(1 << 9);
-    /// `Plugin::click` and `takes_clicks`.
-    pub const CLICK: Self = Self(1 << 10);
-
-    /// `Plugin::deselect`.
-    pub const SELECT: Self = Self(1 << 11);
-    /// `Plugin::step` and `land`.
-    pub const MOTION: Self = Self(1 << 12);
-
-    /// `Plugin::paint` at one place.
-    pub const fn paint(place: Place) -> Self {
-        Self(1 << (FIRST_PLACE + place as u32))
-    }
-
     /// `Plugin::bars`.
     pub const BARS: Self = Self(1 << 1);
-
     /// `Plugin::range`.
     pub const RANGE: Self = Self(1 << 2);
     /// `Plugin::legend` and `Plugin::legend_rows`.
     pub const LEGEND: Self = Self(1 << 3);
-
     /// `Plugin::trade`.
     pub const TRADE: Self = Self(1 << 4);
     /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release`, `let_go`, `aim` and `busy`.
@@ -52,6 +32,25 @@ impl Hooks {
     pub const KEYS: Self = Self(1 << 6);
     /// `Plugin::tag_rows`.
     pub const TAGS: Self = Self(1 << 7);
+    /// `Plugin::held`, `held_mut`, `give_back`, `take`, `ticked`, `prepended` and `catch_up`.
+    pub const DATA: Self = Self(1 << 8);
+    /// `Plugin::levels`.
+    pub const LEVELS: Self = Self(1 << 9);
+    /// `Plugin::click` and `takes_clicks`.
+    pub const CLICK: Self = Self(1 << 10);
+    /// `Plugin::deselect`.
+    pub const SELECT: Self = Self(1 << 11);
+    /// `Plugin::step`, `glide` and `land`.
+    pub const MOTION: Self = Self(1 << 12);
+    /// `Plugin::panes`, `pane_range` and `paint_pane`.
+    pub const PANES: Self = Self(1 << 13);
+    /// `Plugin::values`.
+    pub const VALUES: Self = Self(1 << 14);
+
+    /// `Plugin::paint` at one place.
+    pub const fn paint(place: Place) -> Self {
+        Self(1 << (FIRST_PLACE + place as u32))
+    }
 
     /// Whether every hook of `other` is among these.
     pub const fn has(self, other: Self) -> bool {
@@ -79,7 +78,7 @@ pub enum Place {
     Bricks,
     /// Over the bars.
     OverBars,
-    /// Over the indicators, among the drawings.
+    /// Over what is drawn with the bars, among the drawings.
     Overlay,
     /// Over the drawings and under the last price line and the other levels.
     BelowLines,
@@ -117,6 +116,8 @@ pub enum Change {
     Updated,
     /// A bar opened after the newest one.
     Opened,
+    /// The trading sessions or the exchange's clock changed; the bars are the same.
+    Calendar,
 }
 
 /// The order plugins stand in, whatever order they were added in; the same rank keeps the order
@@ -131,6 +132,8 @@ pub mod rank {
     pub const VOLUME_PROFILE: u8 = 20;
     /// Lines of other symbols.
     pub const COMPARE: u8 = 30;
+    /// Indicators.
+    pub const INDICATORS: u8 = 40;
     /// Chart patterns.
     pub const PATTERNS: u8 = 50;
     /// Drawings.
@@ -149,7 +152,7 @@ pub mod rank {
 ///
 /// A plugin gets the whole chart and may call anything on it. It is not in the chart while one of
 /// its own methods that change it runs, so the chart does not find it then.
-pub trait Plugin: Any + Send + Sync {
+pub trait Plugin: Any + Send {
     /// The name its saved state and its events go under.
     fn id(&self) -> &'static str;
 
@@ -234,6 +237,36 @@ pub trait Plugin: Any + Send + Sync {
     fn levels(&self, chart: &Chart, mode: ScaleMode) -> Option<(f64, f64)> {
         let _ = (chart, mode);
         None
+    }
+
+    /// Adds the ids of the panes it has under the price pane, top to bottom. The reader drags
+    /// their heights, which `Chart::pane_share` keeps by id.
+    fn panes<'a>(&'a self, out: &mut Vec<&'a str>) {
+        let _ = out;
+    }
+
+    /// The lowest and highest value over the bars of `span` in one of its panes, which the scale
+    /// of that pane fits; `None` for a pane of another plugin.
+    fn pane_range(&self, pane: &str, span: (usize, usize)) -> Option<(f64, f64)> {
+        let _ = (pane, span);
+        None
+    }
+
+    /// Paints one of its panes, the one at `pane` in `frame.layout.panes`. It is asked for every
+    /// pane, those of other plugins too.
+    fn paint_pane(&self, chart: &Chart, frame: &Frame, pane: usize, p: &mut dyn Painter) {
+        let _ = (chart, frame, pane, p);
+    }
+
+    /// Adds the values to tag on the axis, of the price pane or of the one at `pane`.
+    fn values<'a>(
+        &'a self,
+        chart: &Chart,
+        frame: &Frame,
+        pane: Option<usize>,
+        out: &mut Vec<ValueTag<'a>>,
+    ) {
+        let _ = (chart, frame, pane, out);
     }
 
     /// How many rows it has in the legend of the price pane at most.
@@ -337,6 +370,13 @@ pub trait Plugin: Any + Send + Sync {
         (false, false)
     }
 
+    /// `step` for what glides by its distance on screen: `target` is the frame everything heads
+    /// for.
+    fn glide(&mut self, chart: &mut Chart, target: &Frame, k: f64) -> (bool, bool) {
+        let _ = (chart, target, k);
+        (false, false)
+    }
+
     /// Ends its glides at once, where they head.
     fn land(&mut self, chart: &mut Chart) {
         let _ = chart;
@@ -386,19 +426,20 @@ pub(crate) struct Plugins {
     slots: Vec<Slot>,
     // The hooks of all of them, so what no plugin wants costs one test
     hooks: Hooks,
+    // By the bit of a hook, the slots that want it: a frame asks dozens of times
+    wants: [Vec<usize>; 32],
 }
 
 impl Plugins {
+    // The slots that want `hook`, which is a single one
+    fn wanting(&self, hook: Hooks) -> &[usize] {
+        let bit = hook.0.trailing_zeros() as usize;
+        self.wants.get(bit).map_or(&[], Vec::as_slice)
+    }
+
     fn with(&self, hook: Hooks) -> impl DoubleEndedIterator<Item = &dyn Plugin> {
-        let slots = if self.hooks.has(hook) {
-            self.slots.as_slice()
-        } else {
-            &[]
-        };
-        slots
-            .iter()
-            .filter(move |s| s.hooks.has(hook))
-            .filter_map(|s| s.plugin.as_deref())
+        let slots = self.wanting(hook).iter();
+        slots.filter_map(|at| self.slots.get(*at)?.plugin.as_deref())
     }
 }
 
@@ -416,10 +457,16 @@ impl Plugins {
         self.slots.retain(|s| s.kind != slot.kind);
         let at = self.slots.partition_point(|s| s.rank <= slot.rank);
         self.slots.insert(at, slot);
-        self.hooks = self
-            .slots
-            .iter()
-            .fold(Hooks::default(), |all, s| all | s.hooks);
+        self.hooks = Hooks::default();
+        self.wants = Default::default();
+        for (at, slot) in self.slots.iter().enumerate() {
+            self.hooks = self.hooks | slot.hooks;
+            for (bit, wants) in self.wants.iter_mut().enumerate() {
+                if slot.hooks.0 >> bit & 1 == 1 {
+                    wants.push(at);
+                }
+            }
+        }
     }
 
     fn find(&self, kind: TypeId) -> Option<usize> {
@@ -500,15 +547,13 @@ impl Chart {
         from_top: bool,
         tell: &mut dyn FnMut(&mut dyn Plugin, &mut Self),
     ) {
-        let count = self.plugins.slots.len();
+        let count = self.plugins.wanting(hook).len();
         for i in 0..count {
-            let at = if from_top { count - 1 - i } else { i };
-            let wants = self
-                .plugins
-                .slots
-                .get(at)
-                .is_some_and(|s| s.hooks.has(hook));
-            if let Some(mut held) = wants.then(|| self.lift(at)).flatten() {
+            let nth = if from_top { count - 1 - i } else { i };
+            let Some(at) = self.plugins.wanting(hook).get(nth).copied() else {
+                return;
+            };
+            if let Some(mut held) = self.lift(at) {
                 tell(&mut *held, self);
                 self.put_back(at, held);
             }
@@ -529,6 +574,37 @@ impl Chart {
         self.plugins
             .with(Hooks::LEVELS)
             .fold(None, |r, plugin| joined(r, plugin.levels(self, mode)))
+    }
+
+    pub(crate) fn plugins_panes(&self) -> Vec<&str> {
+        let mut ids = Vec::new();
+        for plugin in self.plugins.with(Hooks::PANES) {
+            plugin.panes(&mut ids);
+        }
+        ids
+    }
+
+    pub(crate) fn plugins_pane_range(
+        &self,
+        pane: &str,
+        span: (usize, usize),
+    ) -> Option<(f64, f64)> {
+        let mut plugins = self.plugins.with(Hooks::PANES);
+        plugins.find_map(|plugin| plugin.pane_range(pane, span))
+    }
+
+    pub(crate) fn paint_pane(&self, frame: &Frame, pane: usize, p: &mut dyn Painter) {
+        for plugin in self.plugins.with(Hooks::PANES) {
+            plugin.paint_pane(self, frame, pane, p);
+        }
+    }
+
+    pub(crate) fn plugins_values(&self, frame: &Frame, pane: Option<usize>) -> Vec<ValueTag<'_>> {
+        let mut values = Vec::new();
+        for plugin in self.plugins.with(Hooks::VALUES) {
+            plugin.values(self, frame, pane, &mut values);
+        }
+        values
     }
 
     pub(crate) fn plugins_legend_rows(&self) -> usize {
@@ -654,6 +730,15 @@ impl Chart {
         out
     }
 
+    pub(crate) fn glide_plugins(&mut self, target: &Frame, k: f64) -> (bool, bool) {
+        let mut out = (false, false);
+        self.tell_plugins(Hooks::MOTION, &mut |plugin, chart| {
+            let (moved, moving) = plugin.glide(chart, target, k);
+            out = (out.0 | moved, out.1 | moving);
+        });
+        out
+    }
+
     pub(crate) fn land_plugins(&mut self) {
         self.tell_plugins(Hooks::MOTION, &mut |plugin, chart| plugin.land(chart));
     }
@@ -664,15 +749,12 @@ impl Chart {
 
     /// The first plugin that holds bars, and whether a later one does too.
     pub(crate) fn holder(&self) -> Option<(usize, bool)> {
-        if !self.plugins.hooks.has(Hooks::DATA) {
-            return None;
-        }
-        let holds = |s: &Slot| {
-            let plugin = s.plugin.as_deref().filter(|_| s.hooks.has(Hooks::DATA));
-            plugin.is_some_and(|p| p.held().is_some())
+        let holds = |at: &usize| {
+            let slot = self.plugins.slots.get(*at)?;
+            slot.plugin.as_deref()?.held().map(|_| *at)
         };
-        let mut holders = (0..).zip(&self.plugins.slots).filter(|(_, s)| holds(s));
-        let (at, _) = holders.next()?;
+        let mut holders = self.plugins.wanting(Hooks::DATA).iter().filter_map(holds);
+        let at = holders.next()?;
         Some((at, holders.next().is_some()))
     }
 

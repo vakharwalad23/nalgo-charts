@@ -3,7 +3,6 @@ use super::*;
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
-const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
 
 fn bar(i: i64) -> Bar {
     let mid = 24_500.0 + (i as f64 * 0.3).sin() * 40.0;
@@ -28,13 +27,6 @@ fn chart(bars: Vec<Bar>) -> Chart {
     c
 }
 
-fn rows(c: &Chart) -> Vec<String> {
-    let (_, ind) = c.indicators().next().unwrap();
-    (0..c.bars().len())
-        .map(|i| format!("{:?}", ind.row(i)))
-        .collect()
-}
-
 fn time_at(c: &Chart, x: f64) -> i64 {
     let index = c.view().index_at(x, c.bars().len(), c.layout().plot.width);
     c.bars().get(index.round() as usize).unwrap().time
@@ -43,20 +35,11 @@ fn time_at(c: &Chart, x: f64) -> i64 {
 #[test]
 fn missed_bars_are_filled_in_and_older_ones_stay() {
     let mut c = chart(span(0, 200));
-    c.set_indicator("ribbon", RIBBON, "").unwrap();
     // The socket dropped at bar 199 and came back in bar 220, which one trade has opened
     c.tick(OPEN + 220 * MIN, 24_600.0, 5.0);
     assert_eq!(c.bars().len(), 201);
     assert!(c.catch_up(span(150, 221), true));
     assert_eq!(c.bars().as_slice(), span(0, 221));
-
-    let mut loaded = chart(span(0, 221));
-    loaded.set_indicator("ribbon", RIBBON, "").unwrap();
-    assert_eq!(
-        rows(&c),
-        rows(&loaded),
-        "indicators ran over the filled bars"
-    );
     c.tick(OPEN + 220 * MIN + 1, 24_900.0, 5.0);
     assert_eq!(c.bars().len(), 221, "the newest bar still forms");
     assert_eq!(c.bars().last().unwrap().close, 24_900.0);

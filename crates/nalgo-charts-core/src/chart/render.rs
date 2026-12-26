@@ -1,4 +1,5 @@
-//! One frame: background, bands, volume, candles, indicators, what plugins draw, axes and the crosshair, in that order.
+//! One frame: background, volume, bars, panes, axes and the crosshair, in that order, with the
+//! places plugins paint at between them.
 
 use super::frame::VOLUME_SHARE;
 use super::{Chart, Frame, Layer};
@@ -61,26 +62,12 @@ impl Chart {
         }
         p.clip(plot);
         self.paint_plugins(frame, Place::UnderVolume, p);
-        for ind in self
-            .indicators
-            .values()
-            .filter(|i| i.visible && i.overlay())
-        {
-            self.draw_backgrounds(p, frame, ind, plot);
-        }
         if self.settings.volume {
             self.draw_volume(p, frame);
         }
         self.paint_plugins(frame, Place::UnderBars, p);
         self.draw_series(p, frame);
         self.paint_plugins(frame, Place::OverBars, p);
-        for ind in self
-            .indicators
-            .values()
-            .filter(|i| i.visible && i.overlay())
-        {
-            self.draw_indicator(p, frame, ind, &frame.price, plot);
-        }
         // Only a single pass draws the layers above the bars here; layered hosts draw them later
         let single = frame.layer.overlay() && frame.layer.top();
         if single {
@@ -88,10 +75,7 @@ impl Chart {
             self.draw_top_lines(p, frame);
         }
         p.unclip();
-        for ((id, rect), scale) in frame.layout.panes.iter().zip(&frame.panes) {
-            let Some(ind) = self.indicators.get(id) else {
-                continue;
-            };
+        for (at, (_, rect)) in frame.layout.panes.iter().enumerate() {
             if base {
                 p.stroke_path(
                     &[Point::new(0.0, rect.y), Point::new(self.width, rect.y)],
@@ -99,8 +83,7 @@ impl Chart {
                 );
             }
             p.clip(*rect);
-            self.draw_backgrounds(p, frame, ind, *rect);
-            self.draw_indicator(p, frame, ind, scale, *rect);
+            self.paint_pane(frame, at, p);
             p.unclip();
         }
         if base {

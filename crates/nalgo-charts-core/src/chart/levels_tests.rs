@@ -99,18 +99,6 @@ fn tags_sit_at_their_price_when_overlap_is_allowed() {
 }
 
 #[test]
-fn indicator_values_and_names_stand_by_the_axis() {
-    let mut c = chart(r#"{"indicator_values":true,"indicator_names":true}"#);
-    let far = "indicator \"Far\"\noverlay\nplot chart.close + 10 \"Far\"";
-    c.set_indicator("far", far, "").unwrap();
-    let found = texts(&c);
-    let axis = 900.0 - PRICE_AXIS_WIDTH;
-    let value = found.iter().find(|(t, at)| t == "114.00" && at.x > axis);
-    let name = found.iter().find(|(t, at)| t == "Far" && at.x < axis);
-    assert_eq!(value.unwrap().1.y, name.unwrap().1.y);
-}
-
-#[test]
 fn a_taken_row_moves_a_tag_to_the_nearest_free_one() {
     let mut taken = Taken::default();
     taken.add(90.0, 110.0);

@@ -103,7 +103,7 @@ impl Plugin for Sessions {
     }
 
     fn bars(&mut self, chart: &mut Chart, change: Change) {
-        if change != Change::Updated {
+        if !matches!(change, Change::Updated | Change::Calendar) {
             self.place(chart);
         }
     }
