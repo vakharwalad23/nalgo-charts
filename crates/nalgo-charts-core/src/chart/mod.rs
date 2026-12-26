@@ -180,8 +180,10 @@ impl Chart {
 
     /// An empty chart whose indicators run in `engine`.
     pub fn with_engine(timeframe: &str, period_ms: i64, engine: Arc<dyn IndicatorEngine>) -> Self {
+        let mut bars = Bars::new(period_ms);
+        bars.set_calendar(timeframe, &Zone::UTC);
         Self {
-            bars: Bars::new(period_ms),
+            bars,
             heikin_ashi: Vec::new(),
             view: View::default(),
             width: 0.0,
@@ -328,9 +330,8 @@ impl Chart {
         self.history_asked = false;
         self.prepended = 0;
         if self.settings.chart_type == ChartType::Renko {
-            let mut source = Bars::new(self.bars.period_ms());
+            let mut source = self.bars.emptied();
             source.load(bars, last_forming);
-            source.set_session_open(self.bars.session_open());
             self.settle_series(Some(source));
             return;
         }

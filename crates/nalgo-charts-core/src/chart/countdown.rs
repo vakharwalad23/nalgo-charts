@@ -17,7 +17,7 @@ impl Chart {
         changed
     }
 
-    /// When the forming bar closes: its open plus the period, cut at the close of the session
+    /// When the forming bar closes: the next one's open, cut at the close of the session
     /// that holds it when the sessions are known. `None` when the last bar is closed.
     pub fn bar_close_ms(&self) -> Option<i64> {
         // A brick closes on price, not on time
@@ -25,7 +25,7 @@ impl Chart {
             return None;
         }
         let open = self.bars.last()?.time;
-        let end = open.saturating_add(self.bars.period_ms());
+        let end = self.bars.end_of(open);
         let session_close = self
             .sessions
             .iter()

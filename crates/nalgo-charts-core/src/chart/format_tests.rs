@@ -78,3 +78,28 @@ fn sessions_begin_where_the_table_says_or_at_the_exchanges_midnight() {
     assert!(!c.new_session(midnight - MIN, midnight));
     assert!(c.new_session(midnight - 7 * HOUR, midnight - 6 * HOUR));
 }
+
+#[test]
+fn a_monthly_bar_closes_with_its_month_and_the_next_ones_are_months() {
+    use crate::bars::Bar;
+    let ny = Zone::new(-14_400, vec![(1_793_512_800_000, -18_000)]).unwrap();
+    let mut c = Chart::new("1mo", 30 * DAY_MS);
+    c.set_zones(ny.clone(), ny.clone());
+    let date = |y, m, d| nalgo_charts_time::Date::new(y, m, d).unwrap();
+    let october = ny.moment(date(2026, 10, 1), 0).ms();
+    let bar = Bar {
+        time: october,
+        open: 10.0,
+        high: 12.0,
+        low: 9.0,
+        close: 11.0,
+        volume: 5.0,
+    };
+    c.load(vec![bar], true);
+    let november = ny.moment(date(2026, 11, 1), 0).ms();
+    assert_eq!(c.bar_close_ms(), Some(november));
+    assert_eq!(c.bars().time_of_index(1), Some(november));
+    assert_eq!(c.crosshair_time(november), "Sun 01 Nov 2026");
+    let march = c.bars().time_of_index(5).unwrap();
+    assert_eq!(c.crosshair_time(march), "Mon 01 Mar 2027");
+}

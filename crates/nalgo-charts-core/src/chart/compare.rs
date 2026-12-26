@@ -92,7 +92,6 @@ impl Chart {
     /// A trade on the compare series `id`: updates its last close inside the bar's period, or
     /// opens the next bar on the same grid. False when nothing changed.
     pub fn compare_tick(&mut self, id: &str, at_ms: i64, close: f64) -> bool {
-        let period = self.bars.period_ms().max(1);
         let Some(series) = self.compares.iter_mut().find(|c| c.id == id) else {
             return false;
         };
@@ -101,9 +100,9 @@ impl Chart {
         }
         match series.points.last_mut() {
             Some(last) if at_ms < last.0 => return false,
-            Some(last) if at_ms < last.0 + period => last.1 = close,
+            Some(last) if at_ms < self.bars.end_of(last.0) => last.1 = close,
             Some(last) => {
-                let open = at_ms - (at_ms - last.0).rem_euclid(period);
+                let open = self.bars.open_on_grid(last.0, at_ms);
                 series.points.push((open, close));
             }
             None => series.points.push((at_ms, close)),

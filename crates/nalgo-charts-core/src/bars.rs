@@ -1,8 +1,11 @@
 //! The chart's bars: loaded history plus the forming bar that live ticks build.
 
+use nalgo_charts_time::Zone;
+
 use serde::{Deserialize, Serialize};
 
 use crate::order::sort_by_key;
+use crate::step::Step;
 
 /// Milliseconds in a day; timeframes this long or longer are not bucketed by ticks.
 pub const DAY_MS: i64 = 86_400_000;
@@ -41,6 +44,7 @@ pub enum TickEffect {
 #[derive(Clone, Debug)]
 pub struct Bars {
     period_ms: i64,
+    step: Step,
     bars: Vec<Bar>,
     // Whether the last bar is still forming
     forming: bool,
@@ -53,10 +57,36 @@ impl Bars {
     pub fn new(period_ms: i64) -> Self {
         Self {
             period_ms: period_ms.max(1),
+            step: Step::Fixed(period_ms.max(1)),
             bars: Vec::new(),
             forming: false,
             session_open: None,
         }
+    }
+
+    /// The same timeframe and session without its bars.
+    pub(crate) fn emptied(&self) -> Self {
+        Self {
+            step: self.step.clone(),
+            session_open: self.session_open,
+            ..Self::new(self.period_ms)
+        }
+    }
+
+    // Lets bars of a day or longer step by the calendar of the exchange
+    pub(crate) fn set_calendar(&mut self, timeframe: &str, zone: &Zone) {
+        self.step = Step::of(timeframe, self.period_ms, zone);
+    }
+
+    /// When the bar that opens at `open` gives way to the next.
+    pub(crate) fn end_of(&self, open: i64) -> i64 {
+        self.step.after(open, 1)
+    }
+
+    /// The open of the bar that holds a later `time`, on the grid of the bar at `open`.
+    pub(crate) fn open_on_grid(&self, open: i64, time: i64) -> i64 {
+        self.step
+            .after(open, self.step.count(open, time).floor() as i64)
     }
 
     /// Timeframe length in milliseconds.
@@ -147,11 +177,6 @@ impl Bars {
     /// Sets the open time of the running session; ticks bucket from it.
     pub fn set_session_open(&mut self, open_ms: Option<i64>) {
         self.session_open = open_ms;
-    }
-
-    /// Open time of the running session, when known.
-    pub(crate) fn session_open(&self) -> Option<i64> {
-        self.session_open
     }
 
     /// Number of bars.
@@ -248,17 +273,17 @@ impl Bars {
         origin + (at_ms - origin).div_euclid(self.period_ms) * self.period_ms
     }
 
-    /// Fractional bar index of a time: whole at bar opens, past the last bar in whole periods.
+    /// Fractional bar index of a time: whole at bar opens, past the last bar in whole bars.
     pub fn index_of_time(&self, time: i64) -> f64 {
         let (Some(first), Some(last)) = (self.bars.first(), self.bars.last()) else {
             return 0.0;
         };
         let n = self.bars.len();
         if time >= last.time {
-            return (n - 1) as f64 + (time - last.time) as f64 / self.period_ms as f64;
+            return (n - 1) as f64 + self.step.count(last.time, time);
         }
         if time <= first.time {
-            return (time - first.time) as f64 / self.period_ms as f64;
+            return self.step.count(first.time, time);
         }
         let i = self.bars.partition_point(|b| b.time <= time);
         // `i` is at least 1 and below `n` here, since first.time < time < last.time
@@ -285,17 +310,17 @@ impl Bars {
         Some(start + ((end - start) as f64 * frac).round() as i64)
     }
 
-    /// The open time of a bar index, extended in whole periods on either side of the bars.
+    /// The open time of a bar index, extended in whole bars on either side of the bars.
     pub fn time_of_index(&self, index: i64) -> Option<i64> {
         let n = i64::try_from(self.bars.len()).ok()?;
         if n == 0 {
             return None;
         }
         if index < 0 {
-            return Some(self.bars.first()?.time + index * self.period_ms);
+            return Some(self.step.after(self.bars.first()?.time, index));
         }
         if index >= n {
-            return Some(self.bars.last()?.time + (index - n + 1) * self.period_ms);
+            return Some(self.step.after(self.bars.last()?.time, index - n + 1));
         }
         self.bars.get(usize::try_from(index).ok()?).map(|b| b.time)
     }

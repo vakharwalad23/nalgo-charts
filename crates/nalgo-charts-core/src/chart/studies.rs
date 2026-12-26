@@ -32,6 +32,10 @@ impl Chart {
         self.touch_view();
         self.zone = shown;
         if self.exchange != exchange {
+            self.bars.set_calendar(&self.timeframe, &exchange);
+            if let Some(renko) = &mut self.renko {
+                renko.source.set_calendar(&self.timeframe, &exchange);
+            }
             self.exchange = exchange;
             self.pass_sessions();
         }

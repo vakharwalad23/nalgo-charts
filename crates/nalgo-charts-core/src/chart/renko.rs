@@ -228,7 +228,7 @@ impl Chart {
             let live = renko.live().unwrap_or_default();
             let forming = !live.is_empty();
             bricks.extend(live);
-            self.bars = Bars::new(renko.source.period_ms());
+            self.bars = renko.source.emptied();
             self.bars.load(bricks, forming);
             self.renko = Some(renko);
         } else if let Some(source) = source {

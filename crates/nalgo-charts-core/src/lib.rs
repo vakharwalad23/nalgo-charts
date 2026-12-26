@@ -15,6 +15,7 @@ pub mod order;
 pub mod paint;
 pub mod patterns;
 pub mod scale;
+mod step;
 pub mod theme;
 pub mod trading;
 pub mod units;
