@@ -30,12 +30,14 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-patterns` | plugin: chart patterns drawn over the bars |
 | `crates/nalgo-charts-volume-profile` | plugin: volume by price of the bars on screen |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
+| `packages/web` | the npm package: painters, input, options, the custom element and the framework wrappers |
 | `bench/` | benchmarks and their saved results |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
 | `docs/importer.md` | what the importer reads, what it leaves out and where rules differ |
 | `docs/provenance.md` | where code, formulas and test data come from |
 | `docs/plugins.md` | the plugins, their order, writing one, and shapes of an app's own |
+| `docs/web.md` | the chart on a web page: first chart, live data, frameworks, content security policy |
 | `docs/builds.md` | builds with a chosen set of plugins and their sizes |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
@@ -48,8 +50,9 @@ A change that adds a top-level folder or a crate adds its row here.
 ```bash
 make setup    # once per clone: toolchain, tools, Git hooks
 make check    # format, lints, licenses, ASCII
-make test     # every test
+make test     # every test, the web package in real browsers too
 make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks the plugins
+make web      # the npm package, in packages/web
 make bench    # frame times and module sizes
 make help     # everything else
 ```

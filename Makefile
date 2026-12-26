@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses test test-rust test-rust-published test-web docs wasm bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web test test-rust test-rust-published test-web test-package docs wasm web bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -8,6 +8,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	rustup toolchain install --no-self-update
 	command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
 	npm --prefix packages/web ci --no-audit --no-fund
+	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
 
 hooks: ## check commit messages, branch names and ASCII before they leave this clone
 	git config core.hooksPath .githooks
@@ -15,8 +16,11 @@ hooks: ## check commit messages, branch names and ASCII before they leave this c
 # The crates that hold or use the language, each with its features as published
 LANGUAGE = -p nalgo-charts-lang -p nalgo-charts-lang-wasm -p nalgo-charts-import -p nalgo-charts-indicators --features nalgo-charts-indicators/lang
 
-check: ## format, lints, licenses and ASCII, all at once
-	@$(MAKE) --no-print-directory -j5 check-text check-format check-lints check-lints-published check-licenses
+LOADER = $(addprefix crates/nalgo-charts-ffi/web/,$(foreach m,nalgo_chart zone locale,$(m).mjs $(m).d.mts))
+BROWSERS = chromium webkit
+
+check: ## format, lints, types, licenses and ASCII, all at once
+	@$(MAKE) --no-print-directory -j6 check-text check-format check-lints check-lints-published check-licenses check-web
 
 check-text:
 	scripts/ascii-check.sh
@@ -35,8 +39,15 @@ check-lints-published:
 check-licenses:
 	cargo deny --log-level error check
 
+# The types of the loader are all it needs of the modules
+check-web:
+	mkdir -p packages/web/wasm
+	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
+	cd packages/web && node_modules/.bin/prettier --log-level warn --check src test '*.json' '*.mjs' '*.md'
+	cd packages/web && node_modules/.bin/ngc -p . --noEmit
+
 test: ## every test
-	@$(MAKE) --no-print-directory -j3 test-rust test-rust-published test-web
+	@$(MAKE) --no-print-directory -j4 test-rust test-rust-published test-web test-package
 
 test-rust:
 	cargo test --workspace --all-features --locked
@@ -46,6 +57,11 @@ test-rust-published:
 
 test-web: wasm
 	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/*.test.mjs
+
+# The npm package in real browsers, Firefox too in CI
+test-package: web
+	cd packages/web && node --test 'test/*.test.mjs'
+	cd packages/web && node_modules/.bin/playwright test
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
@@ -68,7 +84,15 @@ wasm: ## the chart with its plugins, the core alone and the indicator language, 
 	$(WASM_OPT) $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm -o dist/wasm/nalgo_chart.wasm && wait $$core
 	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
-	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs crates/nalgo-charts-ffi/web/locale.mjs dist/wasm/
+	cp $(LOADER) dist/wasm/
+	cargo run -q -p nalgo-charts-indicators --example built_ins --locked > dist/wasm/built_ins.mjs
+	cp crates/nalgo-charts-indicators/examples/built_ins.d.mts dist/wasm/
+
+web: wasm ## the npm package, in packages/web
+	rm -rf packages/web/dist packages/web/wasm
+	cp -R dist/wasm packages/web/wasm
+	cp LICENSE NOTICE packages/web/
+	cd packages/web && node_modules/.bin/ngc -p .
 
 bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench

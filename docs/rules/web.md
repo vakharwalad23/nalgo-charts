@@ -2,8 +2,9 @@
 
 - TypeScript with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any`, no
   non-null `!`, no `@ts-ignore`.
-- The engine package has no runtime dependency. Framework wrappers have only their framework, as a
-  peer dependency.
+- The engine package has no runtime dependency. The framework wrappers are entries of the same package,
+  such as `nalgo-charts/react`, with their framework as an optional peer dependency.
+- A wrapper only passes options on: what more than one needs lives in `mount.ts`.
 - The host is thin: it loads the module, passes input, paints and hands out events.
 - Import without a side effect. The package loads in a server render and touches `window` only once a
   chart is attached.
