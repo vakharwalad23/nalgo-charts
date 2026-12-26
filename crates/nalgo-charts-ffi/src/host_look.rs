@@ -84,11 +84,6 @@ impl ChartHost {
         done.map_or_else(Flags::default, |response| self.respond(&response))
     }
 
-    /// The size of a Renko brick, NaN for any other type.
-    pub fn brick_size(&self) -> f64 {
-        self.chart.brick_size().unwrap_or(f64::NAN)
-    }
-
     /// The highest or lowest price on screen, NaN before bars load.
     pub fn screen_price(&self, top: bool) -> f64 {
         if self.chart.bars().is_empty() {

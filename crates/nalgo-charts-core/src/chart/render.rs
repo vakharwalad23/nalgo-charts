@@ -45,7 +45,7 @@ impl Chart {
         if layer.pointer() {
             self.draw_crosshair(p, &frame);
             self.draw_legend(p, &frame);
-            self.draw_replay_marker(p, &frame);
+            self.paint_plugins(&frame, Place::Pointer, p);
         }
     }
 
@@ -137,11 +137,7 @@ impl Chart {
 
     /// The bars of an index range a layer draws: the base stops before the newest bar, which
     /// the live layer draws alone.
-    pub(crate) fn layer_bars(
-        &self,
-        frame: &Frame,
-        (from, to): (usize, usize),
-    ) -> Option<(usize, usize)> {
+    pub fn layer_bars(&self, frame: &Frame, (from, to): (usize, usize)) -> Option<(usize, usize)> {
         let last = self.bars.len().checked_sub(1)?;
         match frame.layer {
             Layer::Full | Layer::Body => Some((from, to)),
@@ -151,6 +147,8 @@ impl Chart {
         }
     }
 
+    // Out of line, as the candles are
+    #[inline(never)]
     fn draw_volume(&self, p: &mut dyn Painter, frame: &Frame) {
         let Some(visible) = frame.visible else {
             return;
@@ -164,10 +162,10 @@ impl Chart {
         }
         let plot = frame.layout.plot;
         let tall = plot.height * VOLUME_SHARE;
-        let body = self.body_width();
+        let (body, bar_x) = (self.body_width(), self.bar_xs(frame));
         for i in from..=to {
             let Some(b) = self.drawn_bar(i) else { break };
-            let x = self.bar_x(frame, i);
+            let x = bar_x(i);
             let h = (b.volume / most * tall).max(1.0);
             let c = &self.look.colors;
             let color = if b.close >= b.open {

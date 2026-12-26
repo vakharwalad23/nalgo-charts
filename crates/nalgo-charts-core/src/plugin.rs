@@ -5,6 +5,7 @@ use std::any::{Any, TypeId};
 use std::fmt;
 use std::ops::BitOr;
 
+use crate::bars::{Bar, Bars, TickEffect};
 use crate::chart::{Chart, Cursor, Frame, Key, Pointer, Response, Taken};
 use crate::paint::Painter;
 
@@ -16,6 +17,9 @@ pub struct Hooks(u32);
 const FIRST_PLACE: u32 = 16;
 
 impl Hooks {
+    /// `Plugin::held`, `held_mut`, `give_back`, `take`, `ticked`, `prepended` and `catch_up`.
+    pub const DATA: Self = Self(1 << 8);
+
     /// `Plugin::paint` at one place.
     pub const fn paint(place: Place) -> Self {
         Self(1 << (FIRST_PLACE + place as u32))
@@ -31,7 +35,7 @@ impl Hooks {
 
     /// `Plugin::trade`.
     pub const TRADE: Self = Self(1 << 4);
-    /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release` and `let_go`.
+    /// `Plugin::marks`, `hover`, `leave`, `press`, `drag`, `release`, `let_go` and `busy`.
     pub const POINTER: Self = Self(1 << 5);
     /// `Plugin::key`, and `let_go` for Escape.
     pub const KEYS: Self = Self(1 << 6);
@@ -60,6 +64,8 @@ pub enum Place {
     UnderVolume,
     /// Over the volume and under the bars.
     UnderBars,
+    /// The bars themselves, when the chart type is Renko.
+    Bricks,
     /// Over the bars.
     OverBars,
     /// Over the drawings and the last price line.
@@ -67,6 +73,8 @@ pub enum Place {
     /// On the price axis, over the last price tag. Here the plugin that paints on top elsewhere
     /// comes first.
     Tags,
+    /// Over everything, with the crosshair and the legend.
+    Pointer,
 }
 
 /// What became of the bars a chart shows.
@@ -86,12 +94,16 @@ pub enum Change {
 /// they were added in. A later one paints over an earlier one, and is the first to be offered a
 /// press, a hover or a key.
 pub mod rank {
+    /// Bricks in place of bars, the first to get the bars.
+    pub const RENKO: u8 = 0;
     /// Shaded time ranges.
     pub const SESSIONS: u8 = 10;
     /// The volume profile.
     pub const VOLUME_PROFILE: u8 = 20;
     /// Lines of other symbols.
     pub const COMPARE: u8 = 30;
+    /// Bar replay.
+    pub const REPLAY: u8 = 70;
     /// Price alerts.
     pub const ALERTS: u8 = 80;
     /// A plugin that names no place of its own.
@@ -112,6 +124,55 @@ pub trait Plugin: Any + Send + Sync {
     /// Where it stands among the plugins, one of `rank`.
     fn rank(&self) -> u8 {
         rank::LAST
+    }
+
+    /// The bars it keeps aside while it shows others in their place. A plugin that stands between
+    /// the bars and the chart is part of a chain: each gets what the one before it shows, and
+    /// trades, older bars and fresh copies go to the first that holds bars.
+    fn held(&self) -> Option<&Bars> {
+        None
+    }
+
+    /// `held`, to change them.
+    fn held_mut(&mut self) -> Option<&mut Bars> {
+        None
+    }
+
+    /// Stops standing between and gives back the bars it held.
+    fn give_back(&mut self, chart: &mut Chart) -> Option<Bars> {
+        let _ = chart;
+        None
+    }
+
+    /// Takes a whole new series and returns what to show in its place.
+    fn take(&mut self, chart: &mut Chart, bars: Bars) -> Bars {
+        let _ = chart;
+        bars
+    }
+
+    /// A trade changed the bars it holds: shows what comes of it, unless a plugin after it in the
+    /// chain has the chart `covered`. Answers what became of the bars on the chart.
+    fn ticked(&mut self, chart: &mut Chart, effect: TickEffect, covered: bool) -> TickEffect {
+        let _ = (chart, effect, covered);
+        TickEffect::Ignored
+    }
+
+    /// `added` older bars came in front of the bars it holds; answers how many the chart got.
+    fn prepended(&mut self, chart: &mut Chart, added: usize, covered: bool) -> usize {
+        let _ = (chart, added, covered);
+        0
+    }
+
+    /// Takes a fresh copy of the newest bars into the ones it holds, as `Chart::catch_up`.
+    fn catch_up(
+        &mut self,
+        chart: &mut Chart,
+        fresh: Vec<Bar>,
+        last_forming: bool,
+        covered: bool,
+    ) -> bool {
+        let _ = (chart, fresh, last_forming, covered);
+        false
     }
 
     /// Follows the bars on the chart, which have already changed. An `Updated` comes with every
@@ -201,6 +262,12 @@ pub trait Plugin: Any + Send + Sync {
     /// press into a pinch, or Escape was pressed.
     fn let_go(&mut self, chart: &mut Chart) {
         let _ = chart;
+    }
+
+    /// Whether the reader has something of it in hand, such as a tool or a selection, which
+    /// Escape lets go of before it ends a replay.
+    fn busy(&self) -> bool {
+        false
     }
 
     /// A key; `None` leaves it to the plugins under this one and then to the chart.
@@ -464,6 +531,71 @@ impl Chart {
 
     pub(crate) fn plugins_let_go(&mut self) {
         self.tell_from_top(Hooks::POINTER, &mut |plugin, chart| plugin.let_go(chart));
+    }
+
+    pub(crate) fn plugins_busy(&self) -> bool {
+        self.plugins.with(Hooks::POINTER).any(Plugin::busy)
+    }
+
+    /// The first plugin that holds bars, and whether a later one does too.
+    pub(crate) fn holder(&self) -> Option<(usize, bool)> {
+        if !self.plugins.hooks.has(Hooks::DATA) {
+            return None;
+        }
+        let holds = |s: &Slot| s.plugin.as_deref().is_some_and(|p| p.held().is_some());
+        let mut holders = (0..).zip(&self.plugins.slots).filter(|(_, s)| holds(s));
+        let (at, _) = holders.next()?;
+        Some((at, holders.next().is_some()))
+    }
+
+    pub(crate) fn held_bars(&self, at: usize) -> Option<&Bars> {
+        self.plugins.slots.get(at)?.plugin.as_deref()?.held()
+    }
+
+    /// Runs `change` on every series aside.
+    pub(crate) fn each_held(&mut self, change: &mut dyn FnMut(&mut Bars)) {
+        for slot in &mut self.plugins.slots {
+            if let Some(bars) = slot.plugin.as_deref_mut().and_then(|p| p.held_mut()) {
+                change(bars);
+            }
+        }
+    }
+
+    /// Runs `tell` on the plugin at `at` with the bars it holds.
+    pub(crate) fn tell_data<R: Default>(
+        &mut self,
+        at: usize,
+        tell: impl FnOnce(&mut dyn Plugin, &mut Self) -> R,
+    ) -> R {
+        let Some(mut held) = self.lift(at) else {
+            return R::default();
+        };
+        let out = tell(&mut *held, self);
+        self.put_back(at, held);
+        out
+    }
+
+    /// Ends every stand-in; the bars of the first one that held any.
+    pub(crate) fn take_market(&mut self) -> Option<Bars> {
+        let mut market = None;
+        self.tell_plugins(Hooks::DATA, &mut |plugin, chart| {
+            let held = plugin.give_back(chart);
+            market = market.take().or(held);
+        });
+        market
+    }
+
+    /// Passes a whole series through the chain.
+    pub(crate) fn chained(&mut self, bars: Bars) -> Bars {
+        let mut shown = Some(bars);
+        self.tell_plugins(Hooks::DATA, &mut |plugin, chart| {
+            shown = shown.take().map(|bars| plugin.take(chart, bars));
+        });
+        shown.unwrap_or_else(|| Bars::new(1))
+    }
+
+    pub(crate) fn draws_bricks(&self) -> bool {
+        self.plugins.hooks.has(Hooks::paint(Place::Bricks))
     }
 
     /// Runs `tell` on the plugin that holds the press.

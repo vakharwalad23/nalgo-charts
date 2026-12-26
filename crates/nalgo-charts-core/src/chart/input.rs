@@ -114,9 +114,6 @@ impl Chart {
         if let Some(r) = self.press_plugins(frame, p) {
             return Some(r);
         }
-        if self.replay_pick {
-            return Some(self.pick_replay(frame, p.at));
-        }
         if self.tool == Some(DrawingTool::Brush) {
             self.gesture = Gesture::Brush(vec![p.at]);
             return Some(Response::redraw());
@@ -224,7 +221,7 @@ impl Chart {
             Some(None) => {}
             None => self.leave_plugins(),
         }
-        free &= self.tool.is_none() && !self.replay_pick;
+        free &= self.tool.is_none();
         let under = free
             .then(|| self.drawing_at(&frame, p.at, p.device))
             .flatten()

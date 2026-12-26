@@ -231,7 +231,7 @@ impl TradeLines {
 }
 
 /// A decimal price as a float for drawing.
-pub(crate) fn to_f64(d: Decimal) -> f64 {
+pub fn to_f64(d: Decimal) -> f64 {
     number::parse(&d.to_string()).unwrap_or(f64::NAN)
 }
 

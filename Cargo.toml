@@ -21,6 +21,8 @@ nalgo-charts-indicators = { version = "0.1.0", path = "crates/nalgo-charts-indic
 nalgo-charts-lang = { version = "0.1.0", path = "crates/nalgo-charts-lang", default-features = false }
 nalgo-charts-lang-wasm = { version = "0.1.0", path = "crates/nalgo-charts-lang-wasm" }
 nalgo-charts-patterns = { version = "0.1.0", path = "crates/nalgo-charts-patterns" }
+nalgo-charts-renko = { version = "0.1.0", path = "crates/nalgo-charts-renko" }
+nalgo-charts-replay = { version = "0.1.0", path = "crates/nalgo-charts-replay" }
 nalgo-charts-scene = { version = "0.1.0", path = "crates/nalgo-charts-scene" }
 nalgo-charts-sessions = { version = "0.1.0", path = "crates/nalgo-charts-sessions" }
 nalgo-charts-time = { version = "0.1.0", path = "crates/nalgo-charts-time" }

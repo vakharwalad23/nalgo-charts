@@ -44,8 +44,9 @@ impl Flags {
                 ChartEvent::NeedHistory => Self::NEED_HISTORY,
                 ChartEvent::DrawingsChanged => Self::DRAWINGS_CHANGED,
                 ChartEvent::PanesResized => Self::PANES_CHANGED,
-                ChartEvent::ReplayChanged => Self::REPLAY_CHANGED,
-                ChartEvent::LineDropped(_)
+                ChartEvent::Changed("replay") => Self::REPLAY_CHANGED,
+                ChartEvent::Changed(_)
+                | ChartEvent::LineDropped(_)
                 | ChartEvent::LineButton { .. }
                 | ChartEvent::LineLocked { .. }
                 | ChartEvent::TradeAt { .. }
@@ -482,12 +483,18 @@ mod alerts;
 mod compare;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_history.rs"]
+mod history;
 #[path = "host_input.rs"]
 pub mod input;
 #[path = "host_look.rs"]
 mod look;
 #[path = "host_patterns.rs"]
 mod patterns;
+#[cfg(feature = "renko")]
+#[path = "host_renko.rs"]
+mod renko;
+#[cfg(feature = "replay")]
 #[path = "host_replay.rs"]
 mod replay;
 #[path = "host_scenes.rs"]

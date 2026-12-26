@@ -22,7 +22,7 @@ impl Chart {
     // Glides the newest row of each indicator toward the values of the last tick; a hidden one
     // and a replay land at once
     pub(super) fn step_studies(&mut self, target: &Frame, k: f64) -> (bool, bool) {
-        let forming = self.bars.closed() < self.bars.len() && self.replay.is_none();
+        let forming = self.bars.closed() < self.bars.len() && !self.still;
         let last = self.bars.len().checked_sub(1).filter(|_| forming);
         let panes = &target.layout.panes;
         let (mut redraw, mut moving) = (false, false);

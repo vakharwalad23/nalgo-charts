@@ -1,6 +1,6 @@
 //! What sits on the bars: the instrument's terms, trade lines, drawings and the tool in use.
 
-use super::Chart;
+use super::{Chart, ChartType};
 use crate::drawings::{DrawingTool, SavedDrawing};
 use crate::trading::{InstrumentTerms, TradeLine, TradeLines};
 
@@ -10,8 +10,10 @@ impl Chart {
         self.touch();
         let retick = terms.tick_size != self.terms.tick_size;
         self.terms = terms;
-        if retick && self.renko.is_some() && self.replay.is_none() {
-            self.settle_series(None);
+        // Bricks stand on whole ticks
+        let bricks = self.settings.chart_type == ChartType::Renko;
+        if retick && bricks && self.holder().is_some_and(|(_, covered)| !covered) {
+            self.settle_again(None);
         }
     }
 

@@ -1,12 +1,12 @@
-use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
+use nalgo_charts_core::chart::{Modifiers, PointerKind, PointerType};
+use nalgo_charts_core::paint::Recorder;
+
 use super::*;
-use crate::bars::TickEffect;
-use crate::paint::Recorder;
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
-const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
+const RIBBON: &str = include_str!("../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
 
 fn bars(n: i64) -> Vec<Bar> {
     (0..n)
@@ -25,7 +25,7 @@ fn bars(n: i64) -> Vec<Bar> {
 }
 
 fn chart(n: i64) -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Replay::default());
     c.resize(800.0, 500.0);
     c.load(bars(n), true);
     c.set_indicator("ribbon", RIBBON, "").unwrap();
@@ -40,7 +40,7 @@ fn rows(c: &Chart) -> Vec<String> {
 }
 
 fn fresh(n: i64) -> Vec<String> {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Replay::default());
     c.resize(800.0, 500.0);
     c.load(bars(n), false);
     c.set_indicator("ribbon", RIBBON, "").unwrap();
@@ -69,7 +69,11 @@ fn start_shows_closed_bars_up_to_the_time_with_fresh_indicators() {
     assert!(c.view().at_home());
     assert!(c.start_replay(OPEN - MIN));
     assert_eq!(c.replay(), Some((1, 200)));
-    assert!(!Chart::new("1m", MIN).start_replay(OPEN));
+    assert!(
+        !Chart::new("1m", MIN)
+            .with(Replay::default())
+            .start_replay(OPEN)
+    );
 }
 
 #[test]
@@ -152,7 +156,7 @@ fn pick_mode_starts_at_the_bar_under_the_press() {
         device: PointerType::Mouse,
         at: Point::new(x, 200.0),
     });
-    assert!(r.events.contains(&ChartEvent::ReplayChanged));
+    assert!(r.events.contains(&ChartEvent::Changed("replay")));
     assert!(!c.replay_pick());
     assert_eq!(c.replay(), Some((index + 1, 300)));
     let mut rec = Recorder::default();
@@ -175,4 +179,13 @@ fn keys_step_cancel_pick_and_leave_replay() {
     assert_eq!(c.replay(), Some((11, 100)));
     c.key(&key("Escape", false));
     assert_eq!(c.replay(), None);
+}
+
+#[test]
+fn a_chart_without_the_plugin_never_replays() {
+    let mut c = Chart::new("1m", MIN);
+    c.load(bars(10), true);
+    c.set_replay_pick(true);
+    assert!(!c.start_replay(OPEN) && !c.replay_step() && !c.replay_back() && !c.stop_replay());
+    assert!(c.replay().is_none() && !c.replay_pick());
 }

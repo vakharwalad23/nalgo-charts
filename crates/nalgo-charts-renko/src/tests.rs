@@ -1,7 +1,7 @@
+use nalgo_charts_core::trading::InstrumentTerms;
 use rust_decimal::dec;
 
 use super::*;
-use crate::trading::InstrumentTerms;
 
 const MIN: i64 = 60_000;
 const OPEN: i64 = 1_792_122_300_000;
@@ -31,7 +31,7 @@ fn flat_then(closes: &[f64]) -> Vec<Bar> {
 }
 
 fn chart(bars: Vec<Bar>, forming: bool) -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(Renko::default());
     c.resize(900.0, 500.0);
     c.set_terms(InstrumentTerms {
         tick_size: dec!(0.05),
@@ -40,6 +40,10 @@ fn chart(bars: Vec<Bar>, forming: bool) -> Chart {
     c.load(bars, forming);
     c.set_chart_type(ChartType::Renko);
     c
+}
+
+fn bricks(c: &Chart) -> &Bricks {
+    c.plugin::<Renko>().unwrap().bricks.as_ref().unwrap()
 }
 
 fn closes(c: &Chart) -> Vec<f64> {
@@ -65,7 +69,7 @@ fn a_brick_forms_each_time_the_close_moves_its_size() {
 fn ticks_grow_the_last_brick_and_take_it_back() {
     let mut c = chart(flat_then(&[104.0]), true);
     let settled = closes(&c);
-    let at = c.renko.as_ref().unwrap().source.last().unwrap().time;
+    let at = bricks(&c).source.last().unwrap().time;
     assert_eq!(c.tick(at + 1, 105.0, 1.0), TickEffect::Updated);
     assert_eq!(c.bars().last().unwrap().close, 105.0);
     // A whole brick up shows at once and goes again when the price comes back in the same bar
@@ -76,7 +80,7 @@ fn ticks_grow_the_last_brick_and_take_it_back() {
     c.tick(at + 4, 106.5, 1.0);
     // The next bar settles it
     c.tick(at + MIN, 106.4, 1.0);
-    assert_eq!(c.renko.as_ref().unwrap().settled, settled.len() + 1);
+    assert_eq!(bricks(&c).settled, settled.len() + 1);
     assert_eq!(c.bars().as_slice()[settled.len()].close, 106.0);
 }
 
@@ -98,7 +102,7 @@ fn ticking_bar_by_bar_lays_the_bricks_a_load_would() {
         live.tick(at, close + 1.0, 1.0);
         live.tick(at + 30_000, *close, 1.0);
     }
-    let mut whole = Renko::new(live.renko.as_ref().unwrap().source.clone(), 0.05);
+    let mut whole = Bricks::new(bricks(&live).source.clone(), 0.05);
     whole.size = size;
     let built: Vec<f64> = whole.build().iter().map(|b| b.close).collect();
     let shown: Vec<f64> = live.bars().as_slice()[..built.len()]
@@ -121,32 +125,6 @@ fn another_type_brings_the_real_bars_back() {
 }
 
 #[test]
-fn older_bars_and_replay_work_on_bricks() {
-    let mut c = chart(flat_then(&[104.0, 108.0]), true);
-    let count = c.bars().len();
-    let older: Vec<Bar> = (1..=60)
-        .map(|i| Bar {
-            time: OPEN - i * MIN,
-            open: 90.0,
-            high: 91.0,
-            low: 89.0,
-            close: if i % 20 < 10 { 90.0 } else { 100.0 },
-            volume: 1.0,
-        })
-        .collect();
-    let added = c.prepend(older);
-    assert!(added > 5);
-    assert_eq!(c.bars().len(), count + added);
-    let time = c.bars().get(3).unwrap().time;
-    assert!(c.start_replay(time));
-    let at = c.renko.as_ref().unwrap().source.last().unwrap().time;
-    assert_eq!(c.tick(at + 1, 109.0, 1.0), TickEffect::Ignored);
-    assert_eq!(c.bars().len(), 4);
-    c.stop_replay();
-    assert_eq!(c.bars().last().unwrap().close, 109.0);
-}
-
-#[test]
 fn a_wild_series_takes_larger_bricks_instead_of_too_many() {
     let mut closes = vec![100.0; 40];
     closes.extend((0..200).map(|i| if i % 2 == 0 { 5_000.0 } else { 100.0 }));
@@ -164,6 +142,14 @@ fn an_empty_or_single_bar_chart_draws_no_bricks_yet() {
     assert_eq!(c.bars().len(), 1);
     let c = chart(bars(&[100.0]), true);
     assert_eq!(c.bars().closed(), 0);
-    let mut r = crate::paint::Recorder::default();
+    let mut r = nalgo_charts_core::paint::Recorder::default();
     c.render(&mut r);
+}
+
+#[test]
+fn renko_needs_its_plugin() {
+    let mut c = Chart::new("1m", MIN);
+    assert!(!c.set_chart_type(ChartType::Renko));
+    assert_eq!(c.settings.chart_type, ChartType::Candles);
+    assert_eq!(c.brick_size(), None);
 }

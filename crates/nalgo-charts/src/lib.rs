@@ -19,6 +19,10 @@ pub use nalgo_charts_import as import;
 pub use nalgo_charts_indicators as built_in_indicators;
 #[cfg(feature = "lang")]
 pub use nalgo_charts_lang as lang;
+#[cfg(feature = "renko")]
+pub use nalgo_charts_renko as renko;
+#[cfg(feature = "replay")]
+pub use nalgo_charts_replay as replay;
 #[cfg(feature = "scene")]
 pub use nalgo_charts_scene as scene;
 #[cfg(feature = "sessions")]
@@ -35,6 +39,10 @@ pub fn with_plugins(chart: Chart) -> Chart {
     let chart = chart.with(compare::Compares::default());
     #[cfg(feature = "alerts")]
     let chart = chart.with(alerts::Alerts::default());
+    #[cfg(feature = "renko")]
+    let chart = chart.with(renko::Renko::default());
+    #[cfg(feature = "replay")]
+    let chart = chart.with(replay::Replay::default());
     #[cfg(feature = "volume-profile")]
     let chart = chart.with(volume_profile::VolumeProfile::default());
     chart

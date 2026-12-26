@@ -52,8 +52,16 @@ impl Chart {
     }
 
     /// Center x of the bar at `i` for shapes with vertical edges, on the device pixel grid.
-    pub(crate) fn bar_x(&self, frame: &Frame, i: usize) -> f64 {
-        self.origin(frame) - (self.offset(i as f64) * self.pixel).round() / self.pixel
+    pub fn bar_x(&self, frame: &Frame, i: usize) -> f64 {
+        self.bar_xs(frame)(i)
+    }
+
+    /// `bar_x` for a loop over many bars.
+    #[inline]
+    pub fn bar_xs(&self, frame: &Frame) -> impl Fn(usize) -> f64 {
+        let (origin, pixel) = (self.origin(frame), self.pixel);
+        let (newest, space) = (self.bars.len() as f64 - 1.0, self.view.bar_space());
+        move |i| origin - ((newest - i as f64) * space * pixel).round() / pixel
     }
 
     /// Center x of a fractional bar index for lines, fills and drawings: exact within the
@@ -69,7 +77,7 @@ impl Chart {
     }
 
     /// Nearest whole bar index under x, which may lie outside the bars.
-    pub(crate) fn bar_at(&self, frame: &Frame, x: f64) -> i64 {
+    pub fn bar_at(&self, frame: &Frame, x: f64) -> i64 {
         self.index_at(frame, x).round() as i64
     }
 }

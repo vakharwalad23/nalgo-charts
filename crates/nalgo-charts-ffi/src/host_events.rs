@@ -58,19 +58,22 @@ fn id_and_price(id: &str, price: String) -> Json {
     Json::object([("id", id.into()), ("price", price.into())])
 }
 
+fn named(plugin: &str, name: &str, data: Json) -> (EventKind, Json) {
+    let fields = [
+        ("plugin", plugin.into()),
+        ("name", name.into()),
+        ("data", data),
+    ];
+    (NAMED, Json::object(fields))
+}
+
 fn encode(event: &ChartEvent) -> Option<(EventKind, Json)> {
     Some(match event {
         ChartEvent::Plugin(event) => match event.code() {
-            0 => (
-                NAMED,
-                Json::object([
-                    ("plugin", event.plugin().into()),
-                    ("name", event.name().into()),
-                    ("data", event.data()),
-                ]),
-            ),
+            0 => named(event.plugin(), event.name(), event.data()),
             code => (code, event.data()),
         },
+        ChartEvent::Changed(plugin) if *plugin != "replay" => named(plugin, "changed", Json::Null),
         ChartEvent::LineDropped(drop) => (
             LINE_DROPPED,
             Json::object([
@@ -122,7 +125,7 @@ fn encode(event: &ChartEvent) -> Option<(EventKind, Json)> {
         ),
         ChartEvent::DrawingsChanged
         | ChartEvent::PanesResized
-        | ChartEvent::ReplayChanged
+        | ChartEvent::Changed(_)
         | ChartEvent::NeedHistory => return None,
     })
 }

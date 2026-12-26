@@ -50,12 +50,6 @@ pub extern "C" fn nalgo_chart_edit_drawings(handle: *mut ChartHost, text_len: u3
     with(handle, 0, |h| h.edit_drawings(len(text_len)).0)
 }
 
-/// The size of a Renko brick, NaN for any other type.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_brick_size(handle: *mut ChartHost) -> f64 {
-    with(handle, f64::NAN, |h| h.brick_size())
-}
-
 /// The highest price on screen, or the lowest when `top` is 0; NaN before bars load.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_screen_price(handle: *mut ChartHost, top: u32) -> f64 {
@@ -97,7 +91,7 @@ mod tests {
         assert_eq!(nalgo_chart_quote(h, 104.0, f64::NAN, 0.0), 0);
         host.render();
         assert!(String::from_utf8_lossy(&host.frame().text).contains("104.00"));
-        assert!(nalgo_chart_brick_size(h).is_nan());
+        assert!(unsafe { &*h }.brick_size().is_nan());
         for mode in [2, 0] {
             nalgo_chart_set_scale_mode(h, mode);
             let (low, high) = (
@@ -108,7 +102,7 @@ mod tests {
             assert!((109.0..120.0).contains(&high), "{high}");
         }
         nalgo_chart_set_chart_type(h, 8);
-        assert!(nalgo_chart_brick_size(h) > 0.0);
+        assert!(unsafe { &*h }.brick_size() > 0.0);
         nalgo_chart_set_scale_mode(h, 3);
         assert!(host.render() > 0);
         host.text_input(2).copy_from_slice(b"5m");
@@ -149,7 +143,6 @@ mod tests {
         assert_eq!(nalgo_chart_edit_drawings(h, 4), 0);
         assert_eq!(nalgo_chart_look(h, 4), 0);
         assert_eq!(nalgo_chart_quote(h, 1.0, 2.0, 3.0), 0);
-        assert!(nalgo_chart_brick_size(h).is_nan());
         assert!(nalgo_chart_screen_price(h, 1).is_nan());
         nalgo_chart_set_scale_mode(h, 1);
         nalgo_chart_set_chart_type(h, 1);

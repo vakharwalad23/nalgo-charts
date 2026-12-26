@@ -8,6 +8,7 @@ use nalgo_charts::chart::*;
 use nalgo_charts::compare::CompareChart;
 use nalgo_charts::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use nalgo_charts::paint::{Op, Point, Recorder};
+use nalgo_charts::replay::ReplayChart;
 use nalgo_charts::sessions::SessionsChart;
 use nalgo_charts::volume_profile::VolumeProfileChart;
 use rust_decimal::dec;

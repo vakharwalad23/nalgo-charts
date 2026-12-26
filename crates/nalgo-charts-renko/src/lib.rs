@@ -1,12 +1,24 @@
 //! Renko: bricks of one size in place of time bars. A brick is added each time the close moves
 //! a whole brick past the last one, two when it turns, so only price movement takes room. The
 //! real bars stay aside and the bricks stand in the chart's bars, so indicators, drawings and
-//! the view work on them as on any series.
+//! the view work on them as on any series. A plugin of nalgo-charts.
+//!
+//! ```
+//! use nalgo_charts_core::Chart;
+//! use nalgo_charts_core::chart::ChartType;
+//! use nalgo_charts_renko::{Renko, RenkoChart};
+//!
+//! let mut chart = Chart::new("1m", 60_000).with(Renko::default());
+//! assert!(chart.set_chart_type(ChartType::Renko));
+//! chart.tick(0, 100.0, 1.0);
+//! assert!(chart.brick_size().is_some());
+//! ```
 
-use super::{Chart, ChartType};
-use crate::bars::{Bar, Bars, TickEffect};
-use crate::paint::{Painter, Point, Rect, Stroke};
-use crate::plugin::Change;
+use nalgo_charts_core::bars::{Bar, Bars, TickEffect};
+use nalgo_charts_core::chart::{Chart, ChartType, Frame, outline};
+use nalgo_charts_core::paint::{Painter, Rect, Stroke};
+use nalgo_charts_core::plugin::{Hooks, Place, Plugin, rank};
+use nalgo_charts_core::trading::to_f64;
 
 /// Bars the average true range behind the brick size covers.
 const ATR_BARS: usize = 14;
@@ -19,8 +31,8 @@ const BRICK_GAP_PX: f64 = 1.0;
 
 /// The real bars behind a Renko series and where its bricks stand.
 #[derive(Clone, Debug)]
-pub(crate) struct Renko {
-    pub(super) source: Bars,
+struct Bricks {
+    source: Bars,
     size: f64,
     // The last brick of the closed bars, which the forming bar's bricks go on from
     base: Option<Edge>,
@@ -128,7 +140,7 @@ fn unfinished(edge: &Edge, bar: &Bar, time: i64) -> Bar {
     }
 }
 
-impl Renko {
+impl Bricks {
     fn new(source: Bars, tick: f64) -> Self {
         let closed = source.as_slice().get(..source.closed()).unwrap_or_default();
         let size = brick_size(closed, tick);
@@ -208,140 +220,158 @@ impl Renko {
     }
 }
 
-impl Chart {
-    /// Sets how the price series is drawn. Renko swaps the bars for bricks and any other type
-    /// puts the real ones back.
-    pub fn set_chart_type(&mut self, kind: ChartType) {
-        if self.settings.chart_type == kind {
-            return;
+/// The Renko plugin: draws `ChartType::Renko`.
+#[derive(Clone, Debug, Default)]
+pub struct Renko {
+    bricks: Option<Bricks>,
+}
+
+/// What a chart with bricks can do.
+pub trait RenkoChart {
+    /// The size of a brick, while the series is Renko.
+    fn brick_size(&self) -> Option<f64>;
+}
+
+impl RenkoChart for Chart {
+    fn brick_size(&self) -> Option<f64> {
+        let bricks = self.plugin::<Renko>()?.bricks.as_ref()?;
+        Some(bricks.size)
+    }
+}
+
+impl Renko {
+    // Lays the whole series in bricks of a size of its own
+    fn lay(&mut self, chart: &Chart, source: Bars) -> Bars {
+        let mut bricks = Bricks::new(source, to_f64(chart.terms().tick_size));
+        let mut all = bricks.build();
+        let live = bricks.live().unwrap_or_default();
+        let forming = !live.is_empty();
+        all.extend(live);
+        let mut bars = bricks.source.bricks();
+        bars.load(all, forming);
+        self.bricks = Some(bricks);
+        bars
+    }
+
+    fn lay_again(&mut self, chart: &mut Chart) {
+        if let Some(bricks) = self.bricks.take() {
+            let bars = self.lay(chart, bricks.source);
+            chart.show(bars);
+            chart.land_view();
         }
-        let was = self.settings.chart_type == ChartType::Renko;
-        self.settings.chart_type = kind;
-        let now = kind == ChartType::Renko;
-        if was != now {
-            self.stop_replay();
-            self.settle_series(None);
+    }
+}
+
+impl Plugin for Renko {
+    fn id(&self) -> &'static str {
+        "renko"
+    }
+
+    fn hooks(&self) -> Hooks {
+        Hooks::DATA | Hooks::paint(Place::Bricks)
+    }
+
+    fn rank(&self) -> u8 {
+        rank::RENKO
+    }
+
+    fn held(&self) -> Option<&Bars> {
+        self.bricks.as_ref().map(|b| &b.source)
+    }
+
+    fn held_mut(&mut self) -> Option<&mut Bars> {
+        self.bricks.as_mut().map(|b| &mut b.source)
+    }
+
+    fn give_back(&mut self, _: &mut Chart) -> Option<Bars> {
+        self.bricks.take().map(|b| b.source)
+    }
+
+    fn take(&mut self, chart: &mut Chart, bars: Bars) -> Bars {
+        if chart.settings.chart_type == ChartType::Renko {
+            self.lay(chart, bars)
+        } else {
+            bars
         }
     }
 
-    /// The size of a Renko brick, while the series is Renko.
-    pub fn brick_size(&self) -> Option<f64> {
-        self.renko.as_ref().map(|r| r.size)
-    }
-
-    // Takes real bars (the ones aside when `None`) and shows them as the chart type has it
-    pub(super) fn settle_series(&mut self, bars: Option<Bars>) {
-        self.touch();
-        let aside = self.renko.take().map(|r| r.source);
-        let source = bars.or(aside);
-        if self.settings.chart_type == ChartType::Renko {
-            let source = source.unwrap_or_else(|| self.bars.clone());
-            let tick = crate::trading::to_f64(self.terms.tick_size);
-            let mut renko = Renko::new(source, tick);
-            let mut bricks = renko.build();
-            let live = renko.live().unwrap_or_default();
-            let forming = !live.is_empty();
-            bricks.extend(live);
-            self.bars = renko.source.bricks();
-            self.bars.load(bricks, forming);
-            self.renko = Some(renko);
-        } else if let Some(source) = source {
-            self.bars = source;
-        }
-        self.heikin_ashi = crate::heikin_ashi::heikin_ashi(self.bars.as_slice());
-        self.rerun();
-        self.land_view();
-    }
-
-    /// Applies a trade to the bars behind the bricks and the bricks it adds or takes back.
-    pub(super) fn tick_renko(&mut self, at_ms: i64, price: f64, volume: f64) -> TickEffect {
-        let Some(renko) = &mut self.renko else {
+    // Adds the bricks of a trade or takes them back
+    fn ticked(&mut self, chart: &mut Chart, effect: TickEffect, covered: bool) -> TickEffect {
+        let Some(bricks) = &mut self.bricks else {
             return TickEffect::Ignored;
         };
-        let before = renko.source.last().map(|b| b.close);
-        let effect = renko.source.tick(at_ms, price, volume);
-        if effect == TickEffect::Ignored {
-            return effect;
-        }
-        let kept = renko.settled;
+        let kept = bricks.settled;
         let made = if effect == TickEffect::Opened {
-            renko.close_bar()
+            bricks.close_bar()
         } else {
             Vec::new()
         };
-        let live = renko.live().unwrap_or_default();
-        if let Some(before) = before {
-            self.trade_passed(before, price);
-        }
-        // Replay shows past bricks; the new ones wait behind it
-        if self.replay.is_some() {
+        // A replay shows past bricks; the new ones wait behind it
+        if covered {
             return TickEffect::Ignored;
         }
-        let shown = self.bars.as_slice().get(kept..).unwrap_or_default();
-        let (Some((bar, whole)), Some((_, shown))) = (live.split_last(), shown.split_last()) else {
-            self.settle_series(None);
+        let live = bricks.live().unwrap_or_default();
+        let bars = chart.bars().as_slice();
+        let shown = bars.get(kept..).unwrap_or_default();
+        let (Some((bar, whole)), Some((last, shown))) = (live.split_last(), shown.split_last())
+        else {
+            self.lay_again(chart);
             return TickEffect::Opened;
         };
         if made.is_empty() && whole == shown {
             // A real bar that opens without a brick gives the last one its time, which places
             // everything drawn after it
-            if self.bars.last().is_some_and(|b| b.time != bar.time) {
-                self.touch_view();
+            if last.time != bar.time {
+                chart.touch_view();
             }
-            self.bars.replace_last(*bar);
-            crate::heikin_ashi::sync(&mut self.heikin_ashi, self.bars.as_slice());
-            self.revision = self.revision.wrapping_add(1);
-            self.bars_changed(Change::Updated);
+            chart.show_last(*bar);
             return TickEffect::Updated;
         }
-        let (home, count) = (self.view.at_home(), self.bars.len());
-        let mut bricks = self
-            .bars
-            .as_slice()
-            .get(..kept)
-            .unwrap_or_default()
-            .to_vec();
-        bricks.extend(made);
-        bricks.extend(live);
-        self.touch_view();
-        self.bars.load(bricks, true);
-        self.heikin_ashi = crate::heikin_ashi::heikin_ashi(self.bars.as_slice());
-        for _ in count..self.bars.len() {
-            self.view.on_bar_added();
-            self.motion_on_open(home);
-        }
-        self.rerun();
+        let mut all = bars.get(..kept).unwrap_or_default().to_vec();
+        all.extend(made);
+        all.extend(live);
+        chart.show_grown(all);
         TickEffect::Opened
     }
 
-    /// Adds older real bars behind the bricks; returns the bricks they made.
-    pub(super) fn prepend_renko(&mut self, older: Vec<Bar>) -> usize {
-        let Some(renko) = &mut self.renko else {
+    fn prepended(&mut self, chart: &mut Chart, added: usize, covered: bool) -> usize {
+        let Some(bricks) = self.bricks.as_mut().filter(|_| added > 0 && !covered) else {
             return 0;
         };
-        if renko.source.prepend(older) == 0 || self.replay.is_some() {
-            return 0;
-        }
-        let before = self.bars.len();
         // The size stays, so the bricks on screen keep their shape
-        let mut bricks = renko.build();
-        bricks.extend(renko.live().unwrap_or_default());
-        self.bars.load(bricks, true);
-        self.heikin_ashi = crate::heikin_ashi::heikin_ashi(self.bars.as_slice());
-        self.rerun();
-        self.bars.len().saturating_sub(before)
+        let mut all = bricks.build();
+        all.extend(bricks.live().unwrap_or_default());
+        chart.show_older(all)
     }
 
-    pub(super) fn draw_bricks(&self, p: &mut dyn Painter, frame: &super::Frame) {
-        let Some((from, to)) = frame.visible.and_then(|v| self.layer_bars(frame, v)) else {
+    fn catch_up(
+        &mut self,
+        chart: &mut Chart,
+        fresh: Vec<Bar>,
+        last_forming: bool,
+        covered: bool,
+    ) -> bool {
+        let caught = |bars: &mut Bars| bars.catch_up(fresh, last_forming);
+        if !self.held_mut().is_some_and(caught) {
+            return false;
+        }
+        if !covered {
+            chart.stay(|chart| self.lay_again(chart));
+        }
+        true
+    }
+
+    fn paint(&self, chart: &Chart, frame: &Frame, _: Place, p: &mut dyn Painter) {
+        let Some((from, to)) = frame.visible.and_then(|v| chart.layer_bars(frame, v)) else {
             return;
         };
-        let wide = (self.view.bar_space() - BRICK_GAP_PX).max(1.0);
-        let settled = self.bars.closed();
+        let wide = (chart.view().bar_space() - BRICK_GAP_PX).max(1.0);
+        let settled = chart.bars().closed();
+        let bar_x = chart.bar_xs(frame);
         for i in from..=to {
-            let Some(b) = self.drawn_bar(i) else { break };
-            let ink = self.candle_ink(&b);
-            let x = self.bar_x(frame, i) - wide / 2.0;
+            let Some(b) = chart.drawn_bar(i) else { break };
+            let ink = chart.candle_ink(&b);
+            let x = bar_x(i) - wide / 2.0;
             let (yo, yc) = (frame.price.y_of(b.open), frame.price.y_of(b.close));
             let (top, tall) = (yo.min(yc), (yo - yc).abs().max(1.0));
             if i < settled {
@@ -357,17 +387,5 @@ impl Chart {
     }
 }
 
-/// The closed outline of a rectangle.
-pub(super) fn outline(x: f64, y: f64, w: f64, h: f64) -> [Point; 5] {
-    [
-        Point::new(x, y),
-        Point::new(x + w, y),
-        Point::new(x + w, y + h),
-        Point::new(x, y + h),
-        Point::new(x, y),
-    ]
-}
-
 #[cfg(test)]
-#[path = "renko_tests.rs"]
 mod tests;

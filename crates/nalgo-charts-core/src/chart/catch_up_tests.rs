@@ -120,26 +120,3 @@ fn a_copy_that_starts_after_the_bars_held_is_refused() {
     assert_eq!(c.bars().as_slice(), span(0, 100));
     assert!(!chart(Vec::new()).catch_up(span(0, 10), true));
 }
-
-#[test]
-fn replay_stays_on_its_bar_and_shows_the_filled_bars_after_it() {
-    let mut c = chart([span(0, 100), span(120, 200)].concat());
-    assert!(c.start_replay(OPEN + 150 * MIN));
-    let shown = c.bars().last().unwrap().time;
-    assert!(c.catch_up(span(90, 230), true));
-    assert_eq!(c.bars().last().unwrap().time, shown);
-    assert_eq!(c.replay(), Some((151, 230)));
-    assert_eq!(c.bars().as_slice(), span(0, 151));
-    assert!(c.stop_replay());
-    assert_eq!(c.bars().as_slice(), span(0, 230));
-}
-
-#[test]
-fn renko_builds_its_bricks_from_the_filled_bars() {
-    let mut c = chart(span(0, 200));
-    c.set_chart_type(ChartType::Renko);
-    assert!(c.catch_up(span(150, 260), true));
-    let mut loaded = chart(span(0, 260));
-    loaded.set_chart_type(ChartType::Renko);
-    assert_eq!(c.bars().as_slice(), loaded.bars().as_slice());
-}

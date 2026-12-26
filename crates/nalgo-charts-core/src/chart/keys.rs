@@ -9,6 +9,14 @@ const KEY_PAN: f64 = 0.1;
 const KEY_ZOOM: f64 = 1.25;
 
 impl Chart {
+    /// Whether the reader has a tool or something selected, which Escape lets go of first.
+    pub fn busy(&self) -> bool {
+        self.tool.is_some()
+            || self.selected.is_some()
+            || self.selected_pattern().is_some()
+            || self.plugins_busy()
+    }
+
     /// Handles a key press.
     pub fn key(&mut self, key: &Key) -> Response {
         self.touch_view();
@@ -22,14 +30,6 @@ impl Chart {
         match key.code.as_str() {
             "KeyR" if m.alt && !m.ctrl && !m.meta && !m.shift && !key.repeat => {
                 self.reset_view();
-                Response::redraw()
-            }
-            "ArrowRight" if self.replay.is_some() && m.shift && !m.alt && !m.ctrl && !m.meta => {
-                self.replay_step();
-                Response::redraw()
-            }
-            "ArrowLeft" if self.replay.is_some() && m.shift && !m.alt && !m.ctrl && !m.meta => {
-                self.replay_back();
                 Response::redraw()
             }
             "KeyZ" if (m.ctrl || m.meta) && !m.alt && !m.shift => {
@@ -51,19 +51,6 @@ impl Chart {
             "Enter" | "NumpadEnter" if plain && self.placing_path() => self.finish_path(),
             "Backspace" if plain && self.placing_path() => {
                 self.unplace();
-                Response::redraw()
-            }
-            "Escape" if self.replay_pick => {
-                self.replay_pick = false;
-                Response::redraw()
-            }
-            "Escape"
-                if self.tool.is_none()
-                    && self.selected.is_none()
-                    && self.selected_pattern().is_none()
-                    && self.replay.is_some() =>
-            {
-                self.stop_replay();
                 Response::redraw()
             }
             "Escape" => {

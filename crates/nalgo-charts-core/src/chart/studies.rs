@@ -48,11 +48,9 @@ impl Chart {
         }
         self.touch_view();
         self.calendar = Arc::new(calendar);
-        let aside = self.renko.as_mut().map(|r| &mut r.source);
-        let full = self.replay.as_mut().map(|r| &mut r.full);
-        for bars in [Some(&mut self.bars), aside, full].into_iter().flatten() {
-            bars.set_calendar(&self.timeframe, &self.calendar);
-        }
+        self.bars.set_calendar(&self.timeframe, &self.calendar);
+        let (timeframe, calendar) = (self.timeframe.clone(), Arc::clone(&self.calendar));
+        self.each_held(&mut |bars| bars.set_calendar(&timeframe, &calendar));
         for indicator in self.indicators.values_mut() {
             indicator.set_sessions(self.calendar.sessions(), &self.calendar.zone);
         }
@@ -129,7 +127,7 @@ impl Chart {
     /// Runs the indicators again after `added` older bars arrived or the sessions changed. A long
     /// chart that steps its frames spreads the work over them, so nothing on screen halts.
     pub(super) fn refresh_indicators(&mut self, added: usize) {
-        let sliced = self.motion.on() && self.replay.is_none() && self.bars.len() > SLICE_BARS;
+        let sliced = self.motion.on() && !self.still && self.bars.len() > SLICE_BARS;
         for indicator in self.indicators.values_mut() {
             if sliced {
                 indicator.rebuild(&self.bars, added);

@@ -1,7 +1,7 @@
 use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
-use super::super::{Cursor, Layer, TickEffect};
+use super::super::{Cursor, Layer};
 use super::*;
-use crate::bars::Bar;
+use crate::bars::{Bar, TickEffect};
 use crate::paint::{Op, Recorder};
 use crate::trading::{InstrumentTerms, Side};
 
@@ -216,22 +216,6 @@ fn a_focused_pattern_comes_on_screen_whatever_its_quality() {
 }
 
 #[test]
-fn older_bars_and_replay_scan_again() {
-    let all = forming();
-    let mut c = chart(all[10..].to_vec(), false);
-    c.set_patterns(&MEDIUM, 1);
-    c.prepend(all[..10].to_vec());
-    assert_eq!(c.patterns.scan.as_ref().unwrap().taken(), all.len());
-    let at = label_center(&c);
-    tap(&mut c, at);
-    c.start_replay(OPEN + 30 * MIN);
-    assert_eq!(c.take_pattern_change(), Some(None), "not there yet");
-    assert!(!names_a_top(&texts(&c, Layer::Full)));
-    c.stop_replay();
-    assert!(names_a_top(&texts(&c, Layer::Full)));
-}
-
-#[test]
 fn a_copied_pattern_becomes_drawings_that_undo_together() {
     let mut c = chart(forming(), false);
     c.set_patterns(&MEDIUM, 1);
@@ -269,21 +253,6 @@ fn labels_never_cover_each_other_or_leave_the_plot() {
         assert!(taken.iter().all(|t| r.y >= t.bottom() || r.bottom() <= t.y));
         taken.push(r);
     }
-}
-
-#[test]
-fn bricks_hide_the_patterns_until_time_bars_return() {
-    let mut c = chart(forming(), false);
-    c.set_patterns(&MEDIUM, 1);
-    let at = label_center(&c);
-    tap(&mut c, at);
-    let id = c.selected_pattern().unwrap().id;
-    c.set_chart_type(ChartType::Renko);
-    assert!(c.placed_patterns(&c.frame()).is_empty());
-    assert_eq!(c.selected_pattern(), None);
-    assert!(!c.focus_pattern(id));
-    c.set_chart_type(ChartType::Candles);
-    assert!(c.focus_pattern(id));
 }
 
 #[test]

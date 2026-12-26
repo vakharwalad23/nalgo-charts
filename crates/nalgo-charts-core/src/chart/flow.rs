@@ -173,7 +173,7 @@ impl Chart {
     }
 
     /// Puts the view and the price scale where a reset does, at once.
-    pub(crate) fn land_view(&mut self) {
+    pub fn land_view(&mut self) {
         self.touch();
         self.stop_flow();
         let plot = self.layout().plot.width;

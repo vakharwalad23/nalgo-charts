@@ -30,9 +30,10 @@ pub struct Bar {
 }
 
 /// What a tick did to the bars.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TickEffect {
     /// Older than the forming bar, or not a price; nothing changed.
+    #[default]
     Ignored,
     /// The forming bar moved.
     Updated,
@@ -71,7 +72,7 @@ impl Bars {
     }
 
     /// The same timeframe and session without its bars, which may share an open time.
-    pub(crate) fn bricks(&self) -> Self {
+    pub fn bricks(&self) -> Self {
         Self {
             shared: true,
             ..self.emptied()
@@ -109,7 +110,7 @@ impl Bars {
     }
 
     /// Most ms a mark inside a bar may lie after its open without reaching the next bar.
-    pub(crate) fn room(&self) -> i64 {
+    pub fn room(&self) -> i64 {
         match self.step {
             Step::Trades(..) => 0,
             _ => self.period_ms - 1,
@@ -229,7 +230,7 @@ impl Bars {
     }
 
     /// Puts `bar` in the newest bar's place, for a series built from other bars.
-    pub(crate) fn replace_last(&mut self, bar: Bar) {
+    pub fn replace_last(&mut self, bar: Bar) {
         if let Some(last) = self.bars.last_mut().filter(|_| valid(&bar)) {
             *last = bar;
         }

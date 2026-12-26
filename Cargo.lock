@@ -219,6 +219,8 @@ dependencies = [
  "nalgo-charts-import",
  "nalgo-charts-indicators",
  "nalgo-charts-lang",
+ "nalgo-charts-renko",
+ "nalgo-charts-replay",
  "nalgo-charts-scene",
  "nalgo-charts-sessions",
  "nalgo-charts-time",
@@ -306,6 +308,21 @@ name = "nalgo-charts-patterns"
 version = "0.1.0"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "nalgo-charts-renko"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-replay"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
 ]
 
 [[package]]

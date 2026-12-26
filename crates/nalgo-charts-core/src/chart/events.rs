@@ -114,8 +114,9 @@ pub enum ChartEvent {
     PatternSelected(Option<super::patterns::PatternPick>),
     /// A divider drag changed pane heights; read them with `Chart::pane_share` to save them.
     PanesResized,
-    /// Replay started from a press in pick mode; read `Chart::replay` for the bars shown.
-    ReplayChanged,
+    /// The state of the plugin with this id changed by itself, as when a press started a replay:
+    /// read it, or save it.
+    Changed(&'static str),
     /// Something a plugin reports.
     Plugin(PluginEvent),
     /// The view nears the oldest bar; load older bars and `prepend` them.

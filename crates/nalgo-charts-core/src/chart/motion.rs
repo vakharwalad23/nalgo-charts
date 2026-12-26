@@ -260,7 +260,7 @@ impl Chart {
     // Glides the forming bar's shown fields toward its real ones; a new forming bar starts
     // where it is
     fn step_bar(&mut self, target: &super::Frame, k: f64) -> (bool, bool) {
-        let forming = self.bars.closed() < self.bars.len() && self.replay.is_none();
+        let forming = self.bars.closed() < self.bars.len() && !self.still;
         let last = self.bars.len().checked_sub(1);
         let real = last.and_then(|i| Some((i, *self.bars.get(i)?, *self.series_bar(i)?)));
         let Some((index, real, series)) = real.filter(|_| forming) else {
@@ -344,7 +344,7 @@ impl Chart {
     }
 
     /// The real bar at `i` as drawn: the newest bar's shown fields while it glides.
-    pub(crate) fn drawn_bar(&self, i: usize) -> Option<Bar> {
+    pub fn drawn_bar(&self, i: usize) -> Option<Bar> {
         let b = *self.bars.get(i)?;
         Some(match self.shown_fields(i) {
             Some(&[open, high, low, close, volume, ..]) => Bar {
