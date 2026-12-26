@@ -1,35 +1,30 @@
-//! Market declarations: instruments and selectors, expiries, strikes, universes and series.
+//! Market declarations: instruments and selectors, expiries, strikes and universes.
 
-use super::decls::{parse_date, valid_key};
+use super::decls::parse_date;
 use super::{Compiler, Scope, Symbol};
 use crate::diag::Span;
 use crate::ir::{
-    InstrumentDef, InstrumentKind, SeriesDef, SeriesSource, StrikeIr, Ty, UniverseDef,
-    UniverseSourceIr, Value,
+    InstrumentDef, InstrumentKind, SeriesSource, StrikeIr, Ty, UniverseDef, UniverseSourceIr, Value,
 };
-use crate::tree::{Expiry, Item, Strike, Timeframe, UniverseSource};
+use crate::tree::{Expiry, Item, Strike, UniverseSource};
+
+/// Whether `key` looks like an instrument key.
+fn valid_key(key: &str) -> bool {
+    !key.is_empty() && key.len() <= 128 && key.chars().all(|c| c.is_ascii_graphic())
+}
 
 impl Compiler<'_> {
-    /// Instruments, selectors, universes and series, in declaration order.
+    /// Instruments, selectors and universes, in declaration order.
     pub(crate) fn declare_markets(&mut self) {
         let tree = self.tree;
         let items = &tree.items;
         if self.is_indicator() {
             // The chart's instrument is whatever the chart shows; it has no key or name to read
-            self.instruments.push(InstrumentDef {
+            self.strategy.instruments.push(InstrumentDef {
                 name: super::CHART.to_owned(),
                 kind: InstrumentKind::Fixed { key: String::new() },
                 span: tree.span,
             });
-            self.series.push(SeriesDef {
-                name: super::CHART.to_owned(),
-                source: SeriesSource::Instrument(0),
-                timeframe: self.chart_timeframe,
-                keep: 1,
-                warmup: 0,
-                span: tree.span,
-            });
-            self.series_universe.push(None);
         }
         for (index, item) in items.iter().enumerate() {
             self.push(format!("items[{index}]"));
@@ -94,29 +89,24 @@ impl Compiler<'_> {
                 }
                 Item::Universe { name, source, span } => {
                     let source = self.universe_source(source, *span);
-                    self.universes.push(UniverseDef {
+                    self.strategy.universes.push(UniverseDef {
                         name: name.clone(),
                         source,
                         span: *span,
                     });
                 }
-                Item::Series {
-                    name,
-                    source,
-                    timeframe,
-                    span,
-                } => self.declare_series(name, source, *timeframe, *span),
                 _ => {}
             }
             self.pop();
         }
-        for index in 0..self.instruments.len() {
-            let underlying = match &self.instruments[index].kind {
+        for index in 0..self.strategy.instruments.len() {
+            let underlying = match &self.strategy.instruments[index].kind {
                 InstrumentKind::Future { underlying, .. }
                 | InstrumentKind::Option { underlying, .. } => *underlying,
                 InstrumentKind::Fixed { .. } => continue,
             };
             let fixed = self
+                .strategy
                 .instruments
                 .get(underlying)
                 .is_some_and(|d| matches!(d.kind, InstrumentKind::Fixed { .. }));
@@ -127,8 +117,8 @@ impl Compiler<'_> {
                     .any(|s| *s == Symbol::Instrument(underlying))
             {
                 let (name, span) = (
-                    self.instruments[index].name.clone(),
-                    self.instruments[index].span,
+                    self.strategy.instruments[index].name.clone(),
+                    self.strategy.instruments[index].span,
                 );
                 self.error(
                     "not_an_underlying",
@@ -139,8 +129,28 @@ impl Compiler<'_> {
         }
     }
 
+    /// What a strategy's series is built from, and the universe it is kept per member of.
+    pub(super) fn series_source(
+        &mut self,
+        source: &str,
+        span: Span,
+    ) -> (SeriesSource, Option<usize>) {
+        match self.symbols.get(source) {
+            Some(Symbol::Instrument(i)) => (SeriesSource::Instrument(*i), None),
+            Some(Symbol::Universe(u)) => (SeriesSource::Universe(*u), Some(*u)),
+            Some(other) => {
+                self.error("not_a_source", format!("a series is built from an instrument, selector or universe; `{source}` is {}", other.kind()), span);
+                (SeriesSource::Instrument(0), None)
+            }
+            None => {
+                self.unknown_name(source, span);
+                (SeriesSource::Instrument(0), None)
+            }
+        }
+    }
+
     fn add_instrument(&mut self, name: &str, kind: InstrumentKind, span: Span) {
-        self.instruments.push(InstrumentDef {
+        self.strategy.instruments.push(InstrumentDef {
             name: name.to_owned(),
             kind,
             span,
@@ -281,49 +291,5 @@ impl Compiler<'_> {
                 UniverseSourceIr::List(keys.clone())
             }
         }
-    }
-
-    fn declare_series(&mut self, name: &str, source: &str, timeframe: Timeframe, span: Span) {
-        if !timeframe.is_valid() {
-            self.error(
-                "invalid_timeframe",
-                format!("a timeframe is {}", Timeframe::WRITTEN),
-                span,
-            );
-        }
-        self.used.insert(source.to_owned());
-        let (source, universe) = match self.symbols.get(source) {
-            Some(Symbol::Series(0)) if self.is_indicator() && source == super::CHART => {
-                self.check_chart_timeframe(timeframe, span);
-                (SeriesSource::Instrument(0), None)
-            }
-            _ if self.is_indicator() => {
-                self.error(
-                    "not_a_source",
-                    format!("an indicator builds series from its chart only: `series {name} = chart every 1h`"),
-                    span,
-                );
-                (SeriesSource::Instrument(0), None)
-            }
-            Some(Symbol::Instrument(i)) => (SeriesSource::Instrument(*i), None),
-            Some(Symbol::Universe(u)) => (SeriesSource::Universe(*u), Some(*u)),
-            Some(other) => {
-                self.error("not_a_source", format!("a series is built from an instrument, selector or universe; `{source}` is {}", other.kind()), span);
-                (SeriesSource::Instrument(0), None)
-            }
-            None => {
-                self.unknown_name(source, span);
-                (SeriesSource::Instrument(0), None)
-            }
-        };
-        self.series.push(SeriesDef {
-            name: name.to_owned(),
-            source,
-            timeframe,
-            keep: 1,
-            warmup: 0,
-            span,
-        });
-        self.series_universe.push(universe);
     }
 }

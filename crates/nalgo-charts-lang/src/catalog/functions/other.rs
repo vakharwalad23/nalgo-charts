@@ -1,12 +1,19 @@
-//! Series operations, math, time, market, options, position and universe functions.
+//! Series operations, math and time functions.
 
-use super::{B, I, LEG, N, NONE, PCT, R, SAME, X, def, f, opt, req, variadic};
-use crate::catalog::Category::{Market, Math, Options, Positions, SeriesOps, Time, Universes};
+use super::{B, N, NONE, PCT, R, SAME, X, def, f, req, variadic};
+use crate::catalog::Category::{Math, SeriesOps, Time};
 use crate::catalog::FnSpec;
-use crate::catalog::ParamKind::{
-    Any, Bool, Constant, Group, Instrument, LegOrGroup, Length, Numeric, Universe,
-};
+use crate::catalog::ParamKind::{Any, Bool, Constant, Length, Numeric};
 use crate::catalog::{Func, Returns};
+
+// The market a session time is of; an indicator has only its chart's
+#[cfg(feature = "strategy")]
+const MARKET: &[super::Param] = &[super::opt(
+    "instrument",
+    crate::catalog::ParamKind::Instrument,
+)];
+#[cfg(not(feature = "strategy"))]
+const MARKET: &[super::Param] = &[];
 
 /// The functions after the indicators, in catalog order.
 #[rustfmt::skip]
@@ -55,9 +62,9 @@ pub(super) static OTHER: &[FnSpec] = &[
     variadic(f("min", Func::Min, Math, &[req("a", Numeric), req("b", Numeric)], SAME, false, NONE,
       "Smallest of the values; na when any is na.", "min(bars.low, ema(bars.close, 20))")),
     variadic(f("max", Func::Max, Math, &[req("a", Numeric), req("b", Numeric)], SAME, false, NONE,
-      "Largest of the values; na when any is na.", "max(peak, mtm())")),
+      "Largest of the values; na when any is na.", "max(peak, bars.high)")),
     f("round", Func::Round, Math, &[X, def("digits", Constant, 0.0)], SAME, false, NONE,
-      "Rounds half away from zero to the given decimal digits.", "round(ltp(stock), 1)"),
+      "Rounds half away from zero to the given decimal digits.", "round(bars.close, 1)"),
     f("floor", Func::Floor, Math, &[X], SAME, false, NONE, "Largest whole number at or below x.", "floor(x / 50)"),
     f("ceil", Func::Ceil, Math, &[X], SAME, false, NONE, "Smallest whole number at or above x.", "ceil(x / 50)"),
     f("sqrt", Func::Sqrt, Math, &[X], R, false, NONE, "Square root; na below zero.", "sqrt(n)"),
@@ -70,37 +77,6 @@ pub(super) static OTHER: &[FnSpec] = &[
     f("sign", Func::Sign, Math, &[X], R, false, NONE, "1, 0 or -1 by the sign of x.", "sign(change(bars.close))"),
     f("is_na", Func::IsNa, Math, &[req("value", Any)], B, false, NONE,
       "Whether the value is missing.", "is_na(ema(bars.close, 200))"),
-    f("round_to_tick", Func::RoundToTick, Math, &[req("price", Numeric), I], R, false, NONE,
-      "Price rounded to the instrument's nearest tick.", "round_to_tick(ltp(stock) * 1.01, stock)"),
-    // Market
-    f("ltp", Func::Ltp, Market, &[I], R, false, NONE, "Last traded price.", "ltp(index)"),
-    f("bid", Func::Bid, Market, &[I], R, false, NONE, "Best bid price.", "bid(stock)"),
-    f("ask", Func::Ask, Market, &[I], R, false, NONE, "Best ask price.", "ask(stock)"),
-    f("bid_qty", Func::BidQty, Market, &[I], R, false, NONE, "Quantity at the best bid.", "bid_qty(stock)"),
-    f("ask_qty", Func::AskQty, Market, &[I], R, false, NONE, "Quantity at the best ask.", "ask_qty(stock)"),
-    f("spread", Func::Spread, Market, &[I], R, false, NONE, "Best ask minus best bid.", "spread(stock)"),
-    f("day_open", Func::DayOpen, Market, &[I], R, false, NONE, "Today's open.", "day_open(stock)"),
-    f("day_high", Func::DayHigh, Market, &[I], R, false, NONE, "Today's high so far.", "day_high(stock)"),
-    f("day_low", Func::DayLow, Market, &[I], R, false, NONE, "Today's low so far.", "day_low(stock)"),
-    f("prev_close", Func::PrevClose, Market, &[I], R, false, NONE, "Previous session's close.", "prev_close(stock)"),
-    f("day_volume", Func::DayVolume, Market, &[I], R, false, NONE, "Quantity traded today.", "day_volume(stock)"),
-    f("day_change_pct", Func::DayChangePct, Market, &[I], PCT, false, NONE,
-      "Last price against the previous close, as a percent.", "day_change_pct(stock)"),
-    f("oi", Func::Oi, Market, &[I], R, false, NONE, "Open interest of a derivative.", "oi(fut)"),
-    // Options and contracts
-    f("iv", Func::Iv, Options, &[I], PCT, false, NONE, "Implied volatility of an option.", "iv(ce)"),
-    f("delta", Func::Delta, Options, &[I], R, false, NONE, "Delta of an option, from -1 to 1.", "delta(ce)"),
-    f("gamma", Func::Gamma, Options, &[I], R, false, NONE, "Gamma of an option.", "gamma(ce)"),
-    f("theta", Func::Theta, Options, &[I], R, false, NONE, "Theta of an option, in money per day.", "theta(ce)"),
-    f("vega", Func::Vega, Options, &[I], R, false, NONE, "Vega of an option, per volatility point.", "vega(ce)"),
-    f("strike", Func::StrikeOf, Options, &[I], R, false, NONE, "Strike of an option.", "strike(instrument_of(ce_leg))"),
-    f("expiry", Func::Expiry, Options, &[I], Returns::Date, false, NONE, "Expiry date of a derivative.", "expiry(fut)"),
-    f("days_to_expiry", Func::DaysToExpiry, Options, &[I], R, false, NONE,
-      "Calendar days from today to the expiry; 0 on the expiry day.", "days_to_expiry(fut)"),
-    f("lot_size", Func::LotSize, Options, &[I], R, false, NONE, "Units per lot.", "lot_size(fut)"),
-    f("tick_size", Func::TickSize, Options, &[I], R, false, NONE, "Smallest price step.", "tick_size(stock)"),
-    f("is_call", Func::IsCall, Options, &[I], B, false, NONE, "Whether the instrument is a call.", "is_call(ce)"),
-    f("is_put", Func::IsPut, Options, &[I], B, false, NONE, "Whether the instrument is a put.", "is_put(pe)"),
     // Time and calendar
     f("now", Func::Now, Time, &[], Returns::Time, false, NONE, "Exchange time of day now.", "now()"),
     f("today", Func::Today, Time, &[], Returns::Date, false, NONE, "Exchange date today.", "today()"),
@@ -108,80 +84,13 @@ pub(super) static OTHER: &[FnSpec] = &[
       "Weekday today, Monday 1 to Sunday 7; compare with mon to sun.", "day_of_week()"),
     f("day_of_month", Func::DayOfMonth, Time, &[], R, false, NONE, "Day of the month, from 1.", "day_of_month()"),
     f("month", Func::Month, Time, &[], R, false, NONE, "Month, January 1 to December 12.", "month()"),
-    f("minutes_since_open", Func::MinutesSinceOpen, Time, &[opt("instrument", Instrument)], R, false, NONE,
-      "Minutes since today's session open of the instrument's market (the strategy's first market when left out).",
+    f("minutes_since_open", Func::MinutesSinceOpen, Time, MARKET, R, false, NONE,
+      "Minutes since today's session open.",
       "minutes_since_open()"),
-    f("minutes_to_close", Func::MinutesToClose, Time, &[opt("instrument", Instrument)], R, false, NONE,
+    f("minutes_to_close", Func::MinutesToClose, Time, MARKET, R, false, NONE,
       "Minutes until today's session close.", "minutes_to_close()"),
-    f("open", Func::Open, Time, &[opt("instrument", Instrument)], Returns::Time, false, NONE,
+    f("open", Func::Open, Time, MARKET, Returns::Time, false, NONE,
       "Today's session open time; special sessions included.", "open()"),
-    f("close", Func::Close, Time, &[opt("instrument", Instrument)], Returns::Time, false, NONE,
+    f("close", Func::Close, Time, MARKET, Returns::Time, false, NONE,
       "Today's session close time.", "close()"),
-    f("is_expiry_day", Func::IsExpiryDay, Time, &[I], B, false, NONE,
-      "Whether today is an expiry day: of the contract, of the selector's next contract, or of the nearest contract of an underlying.",
-      "is_expiry_day(index)"),
-    f("is_month_end", Func::IsMonthEnd, Time, &[], B, false, NONE,
-      "Whether today is the last trading day of the month.", "is_month_end()"),
-    f("is_week_end", Func::IsWeekEnd, Time, &[], B, false, NONE,
-      "Whether today is the last trading day of the week.", "is_week_end()"),
-    // Positions
-    f("position", Func::Position, Positions, &[I], R, false, NONE,
-      "Signed units this strategy holds in the instrument (long positive).", "position(stock)"),
-    f("is_flat", Func::IsFlat, Positions, &[I], B, false, NONE,
-      "Whether this strategy holds none of the instrument and has no entry working in it.", "is_flat(stock)"),
-    f("is_long", Func::IsLong, Positions, &[I], B, false, NONE, "Whether this strategy is long the instrument.", "is_long(stock)"),
-    f("is_short", Func::IsShort, Positions, &[I], B, false, NONE, "Whether this strategy is short the instrument.", "is_short(stock)"),
-    f("avg_price", Func::AvgPrice, Positions, &[I], R, false, NONE,
-      "Average entry price of this strategy's open position in the instrument.", "avg_price(stock)"),
-    f("is_open", Func::IsOpen, Positions, &[req("leg", LegOrGroup)], B, false, NONE,
-      "Whether the leg (or any leg of the group) holds a position.", "is_open(long)"),
-    f("is_pending", Func::IsPending, Positions, &[LEG], B, false, NONE,
-      "Whether the leg has an entry order working.", "is_pending(long)"),
-    f("qty", Func::Qty, Positions, &[LEG], R, false, NONE, "Units the leg holds.", "qty(long)"),
-    f("entry_price", Func::EntryPrice, Positions, &[LEG], R, false, NONE,
-      "Average entry price of the leg (the last trade's while it is closed).", "entry_price(long)"),
-    f("exit_price", Func::ExitPrice, Positions, &[LEG], R, false, NONE,
-      "Average exit price of the leg's last close.", "exit_price(long)"),
-    f("pnl", Func::Pnl, Positions, &[req("leg", LegOrGroup)], R, false, NONE,
-      "Profit or loss in money of the leg or group's current trade, marked to the last price.", "pnl(straddle)"),
-    f("pnl_pct", Func::PnlPct, Positions, &[LEG], PCT, false, NONE,
-      "The leg's profit or loss as a percent of its entry value.", "pnl_pct(long)"),
-    f("entries_today", Func::EntriesToday, Positions, &[LEG], R, false, NONE,
-      "How many times the leg was entered today.", "entries_today(ce_leg)"),
-    f("minutes_since_entry", Func::MinutesSinceEntry, Positions, &[LEG], R, false, NONE,
-      "Minutes since the leg's first fill.", "minutes_since_entry(long)"),
-    f("instrument_of", Func::InstrumentOf, Positions, &[LEG], Returns::Instrument, false, NONE,
-      "The contract the leg traded, to re-enter the same strike.", "instrument_of(ce_leg)"),
-    f("stop_price", Func::StopPrice, Positions, &[LEG], R, false, NONE,
-      "The leg's current stop price (its trailing stop when tighter).", "stop_price(long)"),
-    f("target_price", Func::TargetPrice, Positions, &[LEG], R, false, NONE,
-      "The leg's next target price.", "target_price(long)"),
-    f("open_legs", Func::OpenLegs, Positions, &[], R, false, NONE, "Legs holding a position now.", "open_legs()"),
-    f("trades_today", Func::TradesToday, Positions, &[], R, false, NONE, "Entries made today.", "trades_today()"),
-    f("mtm", Func::Mtm, Positions, &[], R, false, NONE,
-      "Today's profit or loss of the strategy: realized today plus open legs marked to the last price.", "mtm()"),
-    f("total_pnl", Func::TotalPnl, Positions, &[], R, false, NONE,
-      "Profit or loss since the run started.", "total_pnl()"),
-    f("realized_pnl", Func::RealizedPnl, Positions, &[], R, false, NONE,
-      "Profit or loss of today's closed trades.", "realized_pnl()"),
-    f("strategy_capital", Func::StrategyCapital, Positions, &[], R, false, NONE,
-      "The capital line of the strategy.", "strategy_capital()"),
-    f("consecutive_losses", Func::ConsecutiveLosses, Positions, &[], R, false, NONE,
-      "Losing exits in a row.", "consecutive_losses()"),
-    f("net_delta", Func::NetDelta, Positions, &[opt("group", Group)], R, false, NONE,
-      "Sum of delta times signed units over the open legs (of the group when given); a future counts 1 per unit.",
-      "net_delta(straddle)"),
-    // Universes
-    f("top", Func::Top, Universes, &[N, req("universe", Universe), req("by", Numeric)], Returns::Universe, false, NONE,
-      "The n members with the highest `by` value, best first; members whose value is na are left out.",
-      "top(5, stocks, by: change_pct(daily.close, 20))"),
-    f("bottom", Func::Bottom, Universes, &[N, req("universe", Universe), req("by", Numeric)], Returns::Universe, false, NONE,
-      "The n members with the lowest `by` value, lowest first.", "bottom(5, stocks, by: rsi(daily.close))"),
-    f("held", Func::Held, Universes, &[req("universe", Universe)], Returns::Universe, false, NONE,
-      "Members this strategy holds or has an entry working in.", "held(stocks)"),
-    f("size", Func::Size, Universes, &[req("universe", Universe)], R, false, NONE,
-      "How many members.", "size(held(stocks))"),
-    f("member", Func::Member, Universes, &[], Returns::Instrument, false, NONE,
-      "The member whose bar or leg started this rule, in rules on a universe series or a per-member leg.",
-      "member()"),
 ];

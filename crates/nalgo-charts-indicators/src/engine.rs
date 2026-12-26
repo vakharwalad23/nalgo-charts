@@ -21,8 +21,8 @@ pub enum IndicatorError {
     /// The inputs are not a JSON object.
     #[error("the indicator inputs are not readable")]
     Inputs,
-    /// The text is a strategy.
-    #[error("the text is a strategy, not an indicator")]
+    /// The text is not an indicator.
+    #[error("the text is not an indicator")]
     NotAnIndicator,
     /// No engine is loaded, or the loaded one failed.
     #[error("the indicator engine is not available")]

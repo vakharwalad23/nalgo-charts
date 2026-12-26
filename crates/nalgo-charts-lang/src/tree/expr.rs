@@ -29,6 +29,7 @@ impl Expr {
 /// What an expression is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "expr", rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum ExprKind {
     /// A number.
     Number {
@@ -108,6 +109,7 @@ pub enum ExprKind {
         named: Vec<NamedArg>,
     },
     /// `target.name(args)`: reads a plot or marker of a used indicator.
+    #[cfg(feature = "strategy")]
     Method {
         /// What it is called on.
         target: Box<Expr>,
@@ -167,6 +169,7 @@ pub enum UnaryOp {
 /// A binary operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum BinaryOp {
     /// `+`.
     Add,
@@ -195,6 +198,7 @@ pub enum BinaryOp {
     /// `??`.
     Coalesce,
     /// `in`.
+    #[cfg(feature = "strategy")]
     In,
 }
 
@@ -215,6 +219,7 @@ impl BinaryOp {
             Self::And => "and",
             Self::Or => "or",
             Self::Coalesce => "??",
+            #[cfg(feature = "strategy")]
             Self::In => "in",
         }
     }
@@ -225,7 +230,9 @@ impl BinaryOp {
             Self::Coalesce => 1,
             Self::Or => 2,
             Self::And => 3,
-            Self::Eq | Self::Ne | Self::Lt | Self::Le | Self::Gt | Self::Ge | Self::In => 5,
+            Self::Eq | Self::Ne | Self::Lt | Self::Le | Self::Gt | Self::Ge => 5,
+            #[cfg(feature = "strategy")]
+            Self::In => 5,
             Self::Add | Self::Sub => 6,
             Self::Mul | Self::Div => 7,
         }

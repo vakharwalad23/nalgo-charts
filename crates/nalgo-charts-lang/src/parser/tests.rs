@@ -1,11 +1,8 @@
-use crate::print;
-use crate::tree::{
-    BinaryOp, Event, ExitKind, ExprKind, Item, Price, SizeKind, Stmt, Strategy, Strike,
-};
-
 use super::parse;
+use crate::print;
+use crate::tree::{BinaryOp, ExprKind, Item, Script, Stmt};
 
-fn ok(text: &str) -> Strategy {
+fn ok(text: &str) -> Script {
     let parsed = parse(text);
     assert!(
         !parsed.diagnostics.has_errors(),
@@ -28,154 +25,71 @@ fn round_trip(text: &str) {
     let tree = ok(text);
     let printed = print(&tree);
     let mut again = ok(&printed);
-    // The printer writes the default product a strategy leaves out; the rest is the same tree
-    if !tree.items.iter().any(|i| matches!(i, Item::Product { .. })) {
-        let written = again
-            .items
-            .iter()
-            .position(|i| matches!(i, Item::Product { .. }))
-            .expect("the printer writes the default product");
-        again.items.remove(written);
+    // The printer writes the default placement an indicator leaves out; the rest is the same tree
+    let placed = |i: &Item| matches!(i, Item::Placement { .. });
+    if !tree.items.iter().any(placed) {
+        again.items.retain(|i| !placed(i));
     }
     assert_eq!(
         serde_json::to_value(&tree).unwrap(),
         serde_json::to_value(&again).unwrap(),
         "printed:\n{printed}"
     );
-    let again = ok(&printed);
-    assert_eq!(print(&again), printed, "the layout is stable");
+    assert_eq!(print(&ok(&printed)), printed, "the layout is stable");
     let json = serde_json::to_string(&tree).unwrap();
-    let back: Strategy = serde_json::from_str(&json).unwrap();
+    let back: Script = serde_json::from_str(&json).unwrap();
     assert_eq!(print(&back), printed, "json round trip");
 }
 
 #[test]
-fn templates_round_trip() {
-    for text in [
-        include_str!("../samples/crossover.nsl"),
-        include_str!("../samples/pair.nsl"),
-        include_str!("../samples/rotation.nsl"),
-    ] {
-        round_trip(text);
-    }
-}
-
-#[test]
-fn parses_every_declaration() {
-    let tree = ok(r#"
-strategy "All of it"
+fn parses_every_item() {
+    let text = r#"
+indicator "All of it"
 description "d"
-capital 100000
-product delivery
+overlay
 input fast = 9 min 2 max 100 step 1
 input mode = "a" choices "a", "b"
-instrument index = "INDEX.X"
-future fut = index expiry monthly 0
-option ce = index expiry weekly 1 strike atm + 2 call
-option pe = index expiry date 2026-10-27 strike atm - 1 put
-option d = index expiry nearest 0 strike delta 0.3 call
-option p = index expiry weekly 0 strike premium below 100 put
-option k = index expiry weekly 0 strike 22000 call
-universe u = members "INDEX.X"
-universe l = "A.X", "B.X"
-series bars = index every 5m
-series daily = u every 1d
-series t = ce every tick
-let mid = (bars.high + bars.low) / 2
+input up = #26a65b
+series hour = chart every 1h
+let mid = (chart.high + chart.low) / 2
 define z(x, n) = (x - sma(x, n)) / stdev(x, n)
 var level: number = na daily
-var hits = 0 per u
-"#);
-    assert_eq!(tree.items.len(), 21);
-    let Item::Option { strike, .. } = &tree.items[8] else {
-        panic!("option")
-    };
-    assert!(matches!(strike, Strike::Atm { .. }));
-    round_trip(&print(&tree));
-}
-
-#[test]
-fn parses_rules_and_statements() {
-    let text = r#"
-strategy "Rules"
-on bar bars
-  when x > 1
-  buy stock 2 lots limit bars.close - 1
-    as long
-    group g all_or_none
-    product intraday
-    validity ioc
-    after hedge filled
-    cancel_after 2m
-    stop_loss 20 points
-    target 2% qty 50%
-    target at 105 follow
-    trail 10 points step 2 points after 20 inr
-    exit_at 15:00
-    on_close bars
-    tag "t"
-  sell x risk 1% stop 99 limit 98
-    stop_loss 1000 inr
-  exit long limit 101 qty 1 lots
-  exit all
-  cancel long
-  modify long
-    stop_loss at entry_price(long)
-    limit 100
-  protect g
-    stop_loss 3000 inr
-    target 10%
-  resolve ce
-  set n = n + 1
-  notify "filled {qty(long)}"
-  stop_entries
-  stop_strategy
-  if a then
-    exit long
-  elif b then
-    exit short
+var hits = 0
+on bar chart when mid > 1
+  set hits = hits + 1
+  if hits > 3 then
+    set level = mid
+  elif hits > 2 then
+    set level = na
   else
-    stop_entries
+    set level = 0
   end
-  for s in top(5, u, by: change_pct(daily.close, 20))
-    buy s value 10000
+  for i in 0 to fast
+    set level = level + chart.close[i]
   end
 end
-on time 09:20 grace 5m
-end
-on every 5m
-end
-on exit any reason stop
-end
-on fill g
-end
+plot mid "Mid" color up width 2 style step
+hline 70 "Top" style dashed
+fill "Mid", "Top" opacity 20%
+marker mid > 3 "Hi" shape circle at above
+background mid > 2 color red opacity 5%
 "#;
     let tree = ok(text);
-    let Item::Rule(rule) = &tree.items[0] else {
+    assert_eq!(tree.items.len(), 16);
+    let Some(Item::Rule(rule)) = tree.items.iter().find(|i| matches!(i, Item::Rule(_))) else {
         panic!("rule")
     };
     assert!(rule.when.is_some());
-    let Stmt::Order(order) = &rule.body[0] else {
-        panic!("order")
-    };
-    assert_eq!(order.size.kind, SizeKind::Lots);
-    assert!(matches!(order.price, Price::Limit { .. }));
-    assert_eq!(order.targets.len(), 2);
-    assert_eq!(order.after.as_deref(), Some("hedge"));
-    assert!(order.all_or_none);
-    let trail = order.trail.as_ref().unwrap();
-    assert_eq!(trail.after.as_ref().unwrap().kind, ExitKind::Inr);
-    assert_eq!(rule.body.len(), 14);
-    let Item::Rule(rule) = &tree.items[1] else {
-        panic!("rule")
-    };
-    assert!(matches!(rule.event, Event::Time { grace: Some(_), .. }));
+    assert!(matches!(
+        rule.body.as_slice(),
+        [Stmt::Set { .. }, Stmt::If { .. }, Stmt::Count { .. }]
+    ));
     round_trip(text);
 }
 
 #[test]
 fn precedence_and_parentheses() {
-    let tree = ok("strategy \"p\"\nlet x = a + b * c - (d - e) and not f > g or h ?? 1\n");
+    let tree = ok("indicator \"p\"\nlet x = a + b * c - (d - e) and not f > g or h ?? 1\n");
     let Item::Let { value, .. } = &tree.items[0] else {
         panic!("let")
     };
@@ -189,22 +103,20 @@ fn precedence_and_parentheses() {
         "{printed}"
     );
     round_trip(
-        "strategy \"p\"\nlet y = -(a + b) * -c\nlet z = (a - b) - c\nlet w = a - (b - c)\nlet v = if a then 1 else 2\nlet u = 3 + (if a then 1 else 2)\n",
+        "indicator \"p\"\nlet y = -(a + b) * -c\nlet z = (a - b) - c\nlet w = a - (b - c)\nlet v = if a then 1 else 2\nlet u = 3 + (if a then 1 else 2)\n",
     );
 }
 
 #[test]
 fn keeps_comments() {
-    let text = "# top\nstrategy \"c\"\n# about x\nlet x = 1 # trailing\n\non start\n  # inside\n  set x = 2\n  # last\nend\nschedule\n  # in schedule\n  square_off 15:15\nend\n# tail\n";
-    let tree = ok(text);
-    let printed = print(&tree);
+    let text = "# top\nindicator \"c\"\n# about x\nlet x = 1 # trailing\n\nvar v = 0\non bar chart\n  # inside\n  set v = 2\n  # last\nend\n# tail\n";
+    let printed = print(&ok(text));
     for needle in [
         "# top",
         "# about x",
         "# trailing",
         "# inside",
         "# last",
-        "# in schedule",
         "# tail",
     ] {
         assert!(printed.contains(needle), "{needle} in\n{printed}");
@@ -214,14 +126,16 @@ fn keeps_comments() {
 
 #[test]
 fn reports_errors_with_positions_and_recovers() {
-    let parsed = parse("strategy \"e\"\nlet x = (1 +\nlet y = 2\non bar b\n  buy x 1\nend\n");
+    let parsed = parse(
+        "indicator \"e\"\nlet x = (1 +\nlet y = 2\non bar chart\n  set 1\n  set y = 2\nend\n",
+    );
     let codes: Vec<_> = parsed
         .diagnostics
         .0
         .iter()
-        .map(|d| d.code.clone())
+        .map(|d| d.code.as_str())
         .collect();
-    assert_eq!(codes, vec!["unexpected_token", "unexpected_token"]);
+    assert_eq!(codes, ["unexpected_token", "unexpected_token"]);
     let first = parsed.diagnostics.0[0].span.unwrap();
     assert_eq!((first.line, first.column), (3, 1));
     let tree = parsed.tree.unwrap();
@@ -230,58 +144,33 @@ fn reports_errors_with_positions_and_recovers() {
             .iter()
             .any(|i| matches!(i, Item::Let { name, .. } if name == "y"))
     );
+    let Some(Item::Rule(rule)) = tree.items.last() else {
+        panic!("rule")
+    };
+    assert_eq!(rule.body.len(), 1);
 }
 
 #[test]
 fn specific_errors() {
-    assert_eq!(codes("let x = 1"), vec!["unexpected_token"]);
-    assert_eq!(
-        codes("strategy \"a\"\nlet end = 1\n"),
-        vec!["reserved_word"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\nlet x = a < b < c\n"),
-        vec!["chained_comparison"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\nseries s = x every 0h\n"),
-        vec!["invalid_timeframe"]
-    );
-    assert_eq!(codes("strategy \"a\"\non start\n"), vec!["unexpected_end"]);
-    assert_eq!(
-        codes("strategy \"a\"\non start\non day_start\nend\n"),
-        vec!["unclosed_block"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\non start\n  buy x 1 lots as a as b\nend\n"),
-        vec!["duplicate_option"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\non soon\nend\n"),
-        vec!["unknown_event"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\nlet x = f(a: 1, 2)\n"),
-        vec!["positional_after_named"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\nstrategy \"b\"\n"),
-        vec!["duplicate_strategy"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\non start\n  jump\nend\n"),
-        vec!["unknown_statement"]
-    );
-    assert_eq!(
-        codes("strategy \"a\"\nschedule\n  days mon, funday\nend\n"),
-        vec!["unknown_weekday"]
-    );
+    let body = |text: &str| codes(&format!("indicator \"a\"\n{text}"));
+    assert_eq!(codes("let x = 1"), ["unexpected_token"]);
+    assert_eq!(body("jump\n"), ["unexpected_token"]);
+    assert_eq!(body("let end = 1\n"), ["reserved_word"]);
+    assert_eq!(body("let x = a < b < c\n"), ["chained_comparison"]);
+    assert_eq!(body("series s = x every 0h\n"), ["invalid_timeframe"]);
+    assert_eq!(body("on bar chart\n"), ["unexpected_end"]);
+    assert_eq!(body("on bar chart\non bar x\nend\n"), ["unclosed_block"]);
+    assert_eq!(body("on soon\nend\n"), ["unknown_event"]);
+    assert_eq!(body("let x = f(a: 1, 2)\n"), ["positional_after_named"]);
+    assert_eq!(body("indicator \"b\"\n"), ["duplicate_first_line"]);
+    assert_eq!(body("var v: nope = 0\n"), ["unknown_type"]);
+    assert_eq!(body("on bar chart\n  jump\nend\n"), ["unknown_statement"]);
 }
 
 #[test]
 fn deep_nesting_is_refused_not_overflowed() {
     let text = format!(
-        "strategy \"d\"\nlet x = {}1{}\n",
+        "indicator \"d\"\nlet x = {}1{}\n",
         "(".repeat(500),
         ")".repeat(500)
     );
@@ -290,6 +179,37 @@ fn deep_nesting_is_refused_not_overflowed() {
 
 #[test]
 fn json_rejects_unknown_fields() {
-    let bad = r#"{"language":"nalgo-strategy/1","name":"x","items":[],"extra":1}"#;
-    assert!(serde_json::from_str::<Strategy>(bad).is_err());
+    let good = r#"{"language":"nalgo-strategy/2","form":"indicator","name":"x","items":[]}"#;
+    assert!(serde_json::from_str::<Script>(good).is_ok());
+    let bad = good.replace("\"items\":[]", "\"items\":[],\"extra\":1");
+    assert!(serde_json::from_str::<Script>(&bad).is_err());
+}
+
+#[cfg(not(feature = "strategy"))]
+#[test]
+fn a_strategy_is_refused_at_its_first_word() {
+    let parsed = parse("strategy \"s\"\ncapital 1000\non start\n  buy x 1 lots\nend\n");
+    assert!(parsed.tree.is_none());
+    let [only] = parsed.diagnostics.0.as_slice() else {
+        panic!("{:#?}", parsed.diagnostics.0)
+    };
+    assert_eq!(only.code, "unexpected_token");
+    assert!(only.message.contains("`indicator`"), "{}", only.message);
+    assert!(only.message.contains("`strategy`"), "{}", only.message);
+    let stored = r#"{"language":"nalgo-strategy/2","name":"x","items":[]}"#;
+    assert!(serde_json::from_str::<Script>(stored).is_err());
+    // Its items, events, statements and functions are unknown inside an indicator
+    for (text, code) in [
+        ("capital 1000\n", "unexpected_token"),
+        ("use indicator \"x\" version 1 as y\n", "unexpected_token"),
+        ("on start\nend\n", "unknown_event"),
+        ("on bar chart\n  notify \"x\"\nend\n", "unknown_statement"),
+        (
+            "on bar chart\n  for x in y\n  end\nend\n",
+            "unexpected_token",
+        ),
+    ] {
+        let found = codes(&format!("indicator \"i\"\n{text}"));
+        assert_eq!(found.first().map(String::as_str), Some(code), "{text}");
+    }
 }

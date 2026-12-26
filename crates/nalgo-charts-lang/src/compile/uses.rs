@@ -77,7 +77,8 @@ impl Compiler<'_> {
             );
             return Lowered::any();
         };
-        let found = super::super::uses::call_key(target).and_then(|k| self.instances.get(&k));
+        let found =
+            super::super::uses::call_key(target).and_then(|k| self.strategy.instances.get(&k));
         let instance = match found {
             Some(Ok(instance)) => instance,
             Some(Err((code, message))) => {

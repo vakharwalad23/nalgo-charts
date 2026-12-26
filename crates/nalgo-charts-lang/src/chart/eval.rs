@@ -60,6 +60,7 @@ impl Eval<'_> {
                     self.eval(b)
                 }
             }
+            #[cfg(feature = "strategy")]
             Ex::Instrument(_) => Value::Inst(CHART_INST),
             Ex::Loop(slot) => self
                 .slots
@@ -67,6 +68,7 @@ impl Eval<'_> {
                 .rev()
                 .find(|(s, _)| s == slot)
                 .map_or(Value::Na, |(_, v)| v.clone()),
+            #[cfg(feature = "strategy")]
             Ex::VarOf(..) | Ex::Members { .. } => Value::Na,
         }
     }
@@ -77,6 +79,7 @@ impl Eval<'_> {
             BinOp::And if !left.truthy() => return Value::Bool(false),
             BinOp::Or if left.truthy() => return Value::Bool(true),
             BinOp::Coalesce if !left.is_na() => return left,
+            #[cfg(feature = "strategy")]
             BinOp::In => return Value::Bool(false),
             _ => {}
         }
@@ -172,6 +175,7 @@ pub(crate) fn exec(state: &mut State, at: Moment, body: &[St], slots: &[(usize, 
                     i += step;
                 }
             }
+            #[cfg(feature = "strategy")]
             _ => {}
         }
     }

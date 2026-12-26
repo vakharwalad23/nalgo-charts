@@ -13,6 +13,7 @@ pub(crate) struct Clock {
     /// Reads state that changes between bars (positions, quotes, vars, the time).
     pub dynamic: bool,
     /// Universes whose current member it reads.
+    #[cfg(feature = "strategy")]
     pub universes: BTreeSet<usize>,
 }
 
@@ -26,6 +27,7 @@ impl Clock {
 
     pub(crate) fn merge(&mut self, other: &Clock) {
         self.series.extend(other.series.iter().copied());
+        #[cfg(feature = "strategy")]
         self.universes.extend(other.universes.iter().copied());
         self.dynamic |= other.dynamic;
     }
@@ -89,26 +91,39 @@ impl Lowered {
 pub(crate) enum Binding {
     /// A function parameter bound to a value.
     Value(Lowered),
-    /// A function parameter bound to a named thing (a series, leg, group or universe).
+    /// A function parameter bound to a named thing, such as a series.
     Alias(Symbol),
     /// A loop variable over the members of a universe.
+    #[cfg(feature = "strategy")]
     Loop { slot: usize, universe: usize },
     /// The number of a counted loop.
     Counter { slot: usize },
 }
 
-/// Names and members visible where an expression is lowered.
+/// Names visible where an expression is lowered.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Scope {
     /// Local names, innermost last.
     pub locals: Vec<(String, Binding)>,
     /// Universes with a current member (loops, rankings, member events).
+    #[cfg(feature = "strategy")]
     pub bound: Vec<usize>,
     /// The universe whose member started the rule, for `member()`.
+    #[cfg(feature = "strategy")]
     pub member: Option<usize>,
 }
 
 impl Scope {
+    /// The scope of a rule started by a member of a universe.
+    #[cfg(feature = "strategy")]
+    pub(crate) fn of_member(universe: Option<usize>) -> Self {
+        Self {
+            locals: Vec::new(),
+            bound: universe.into_iter().collect(),
+            member: universe,
+        }
+    }
+
     pub(crate) fn lookup(&self, name: &str) -> Option<&Binding> {
         self.locals
             .iter()
@@ -117,10 +132,12 @@ impl Scope {
             .map(|(_, b)| b)
     }
 
+    #[cfg(feature = "strategy")]
     pub(crate) fn binds(&self, universe: usize) -> bool {
         self.bound.contains(&universe)
     }
 
+    #[cfg(feature = "strategy")]
     pub(crate) fn with_member(&self, universe: usize) -> Scope {
         let mut scope = self.clone();
         scope.bound.push(universe);
@@ -131,7 +148,9 @@ impl Scope {
     pub(crate) fn top_level(&self) -> Scope {
         Scope {
             locals: Vec::new(),
+            #[cfg(feature = "strategy")]
             bound: self.bound.clone(),
+            #[cfg(feature = "strategy")]
             member: self.member,
         }
     }

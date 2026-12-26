@@ -1,27 +1,19 @@
-//! The last pass: unused names, whole-strategy warnings, series warm-up, and the program.
+//! The last pass: unused names, series warm-up, and the program.
 
-use super::{Compiled, Compiler, Requirements, Scope};
+#[cfg(feature = "strategy")]
+use super::Requirements;
+use super::{Compiled, Compiler, Scope};
 use crate::diag::Diagnostics;
-use crate::ir::{InstrumentKind, Program};
+#[cfg(feature = "strategy")]
+use crate::ir::InstrumentKind;
+use crate::ir::Program;
 use crate::tree::Item;
 
 impl Compiler<'_> {
     pub(crate) fn finish(mut self) -> Compiled {
         self.check_unused();
-        if self.rules.is_empty() && !self.is_indicator() {
-            self.warn(
-                "no_rules",
-                "the strategy has no rules, so it never trades",
-                self.tree.span,
-            );
-        }
-        if self.intraday_orders > 0 && self.schedule.square_off.is_none() {
-            self.warn(
-                "no_square_off",
-                "intraday orders without a square_off time are closed by the broker on its own schedule; add square_off to the schedule",
-                self.tree.span,
-            );
-        }
+        #[cfg(feature = "strategy")]
+        self.check_strategy();
         for node in &self.nodes {
             for t in &node.triggers {
                 if let Some(series) = self.series.get_mut(*t) {
@@ -32,33 +24,47 @@ impl Compiler<'_> {
         for series in &mut self.series {
             series.warmup = series.warmup.max(series.keep);
         }
+        #[cfg(feature = "strategy")]
         let primary = self
+            .strategy
             .instruments
             .iter()
             .position(|i| matches!(i.kind, InstrumentKind::Fixed { .. }));
         let program = (!self.diags.has_errors()).then(|| Program {
             name: self.tree.name.clone(),
-            capital: self.capital,
-            product: self.product,
+            #[cfg(feature = "strategy")]
+            capital: self.strategy.capital,
+            #[cfg(feature = "strategy")]
+            product: self.strategy.product,
             inputs: std::mem::take(&mut self.inputs),
-            instruments: std::mem::take(&mut self.instruments),
-            universes: std::mem::take(&mut self.universes),
+            #[cfg(feature = "strategy")]
+            instruments: std::mem::take(&mut self.strategy.instruments),
+            #[cfg(feature = "strategy")]
+            universes: std::mem::take(&mut self.strategy.universes),
             series: std::mem::take(&mut self.series),
             nodes: std::mem::take(&mut self.nodes),
             vars: std::mem::take(&mut self.vars),
-            legs: std::mem::take(&mut self.legs),
-            groups: std::mem::take(&mut self.groups),
+            #[cfg(feature = "strategy")]
+            legs: std::mem::take(&mut self.strategy.legs),
+            #[cfg(feature = "strategy")]
+            groups: std::mem::take(&mut self.strategy.groups),
             rules: std::mem::take(&mut self.rules),
-            schedule: std::mem::take(&mut self.schedule),
-            risk: std::mem::take(&mut self.risk),
+            #[cfg(feature = "strategy")]
+            schedule: std::mem::take(&mut self.strategy.schedule),
+            #[cfg(feature = "strategy")]
+            risk: std::mem::take(&mut self.strategy.risk),
             loop_slots: self.loop_slots,
+            #[cfg(feature = "strategy")]
             primary,
+            #[cfg(feature = "strategy")]
             max_orders: self.limits.orders_per_evaluation,
             chart: self.chart.take(),
         });
+        #[cfg(feature = "strategy")]
         let requirements = program.as_ref().map(Requirements::of);
         Compiled {
             program,
+            #[cfg(feature = "strategy")]
             requirements,
             diagnostics: Diagnostics(self.diags.sorted()),
         }
@@ -66,13 +72,20 @@ impl Compiler<'_> {
 
     fn check_unused(&mut self) {
         let tree = self.tree;
-        for (index, item) in tree.items.iter().enumerate().skip(self.copied) {
+        #[cfg(feature = "strategy")]
+        let copied = self.strategy.copied;
+        #[cfg(not(feature = "strategy"))]
+        let copied = 0;
+        for (index, item) in tree.items.iter().enumerate().skip(copied) {
             let (name, span, what) = match item {
                 Item::Input(i) => (&i.name, i.span, "input"),
+                #[cfg(feature = "strategy")]
                 Item::Instrument { name, span, .. } => (name, *span, "instrument"),
+                #[cfg(feature = "strategy")]
                 Item::Future { name, span, .. } | Item::Option { name, span, .. } => {
                     (name, *span, "selector")
                 }
+                #[cfg(feature = "strategy")]
                 Item::Universe { name, span, .. } => (name, *span, "universe"),
                 Item::Series { name, span, .. } => (name, *span, "series"),
                 Item::Var(v) => (&v.name, v.span, "var"),
@@ -123,8 +136,10 @@ impl Compiler<'_> {
         let keeps: Vec<usize> = self.series.iter().map(|s| s.keep).collect();
         let scope = Scope {
             locals: Vec::new(),
-            bound: (0..self.universes.len()).collect(),
-            member: (!self.universes.is_empty()).then_some(0),
+            #[cfg(feature = "strategy")]
+            bound: (0..self.strategy.universes.len()).collect(),
+            #[cfg(feature = "strategy")]
+            member: (!self.strategy.universes.is_empty()).then_some(0),
         };
         self.lower(value, &scope);
         self.nodes.truncate(nodes);

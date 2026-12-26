@@ -1,48 +1,25 @@
 //! Expressions, call arguments and stateful nodes.
 
 use super::{BarField, BinOp, UnOp, Value};
+#[cfg(feature = "strategy")]
+use super::{GroupRef, LegRef, Pick};
 use crate::catalog::Func;
 use crate::diag::Span;
 
-/// Which member of a per-member leg, group or var.
-#[derive(Clone, Debug, PartialEq)]
-pub enum MemberSel {
-    /// Not a per-member item, or every member of one where that makes sense (exits, cancels).
-    None,
-    /// The member of the current loop, ranking or event.
-    Current,
-    /// The member this instrument expression names.
-    Of(Box<Ex>),
-}
-
-/// A leg reference.
-#[derive(Clone, Debug, PartialEq)]
-pub struct LegRef {
-    /// Leg index.
-    pub leg: usize,
-    /// Which member.
-    pub member: MemberSel,
-}
-
-/// A group reference.
-#[derive(Clone, Debug, PartialEq)]
-pub struct GroupRef {
-    /// Group index.
-    pub group: usize,
-    /// Which member.
-    pub member: MemberSel,
-}
-
 /// An argument of a function call.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Arg {
     /// A value.
     Value(Ex),
     /// A leg.
+    #[cfg(feature = "strategy")]
     Leg(LegRef),
     /// A group.
+    #[cfg(feature = "strategy")]
     Group(GroupRef),
     /// A universe index.
+    #[cfg(feature = "strategy")]
     Universe(usize),
     /// Left out (an optional parameter without a default).
     Absent,
@@ -50,12 +27,14 @@ pub enum Arg {
 
 /// A compiled expression.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Ex {
     /// A constant.
     Const(Value),
     /// A var; a per-member var reads the current member of its universe.
     Var(usize),
     /// A per-member var of the member this instrument expression names.
+    #[cfg(feature = "strategy")]
     VarOf(usize, Box<Ex>),
     /// A field of a series bar `back` bars ago (0 is the last closed bar).
     Field {
@@ -96,33 +75,17 @@ pub enum Ex {
     /// Conditional value.
     If(Box<Ex>, Box<Ex>, Box<Ex>),
     /// An instrument or selector by index.
+    #[cfg(feature = "strategy")]
     Instrument(usize),
     /// A loop variable by slot.
     Loop(usize),
     /// A ranked or filtered set of members.
+    #[cfg(feature = "strategy")]
     Members {
         /// Universe index.
         universe: usize,
         /// Which members.
         pick: Pick,
-    },
-}
-
-/// How a member set is built.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Pick {
-    /// Every member, in universe order.
-    All,
-    /// Members held or with an entry working.
-    Held,
-    /// The `n` highest (`top`) or lowest (`bottom`) by an expression evaluated per member.
-    Rank {
-        /// How many.
-        n: Box<Ex>,
-        /// Ranked by.
-        by: Box<Ex>,
-        /// Highest first when true.
-        highest: bool,
     },
 }
 
@@ -144,6 +107,7 @@ pub enum NodeKind {
 
 /// A stateful call site.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub struct NodeDef {
     /// What it computes.
     pub kind: NodeKind,
@@ -154,6 +118,7 @@ pub struct NodeDef {
     /// Series whose bar close updates it.
     pub triggers: Vec<usize>,
     /// The universe it is kept per member of.
+    #[cfg(feature = "strategy")]
     pub universe: Option<usize>,
     /// Number of outputs.
     pub outputs: usize,

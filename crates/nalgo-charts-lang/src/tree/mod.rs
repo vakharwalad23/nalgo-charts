@@ -1,54 +1,67 @@
-//! The canonical strategy tree. Its JSON form is what is stored; the text form parses to it and
+//! The canonical tree of a script. Its JSON form is what is stored; the text form parses to it and
 //! prints from it. Spans are kept in memory for diagnostics and never serialized.
 
+#[cfg(feature = "strategy")]
 mod blocks;
 mod chart;
 mod decl;
 mod expr;
+#[cfg(feature = "strategy")]
+mod market;
+#[cfg(feature = "strategy")]
 mod order;
 mod rule;
+mod time;
 
-pub use blocks::{BreachAction, Duration, RiskEntry, RiskLimit, ScheduleEntry, Weekday};
+#[cfg(feature = "strategy")]
+pub use blocks::{BreachAction, RiskEntry, RiskLimit, ScheduleEntry};
 pub use chart::{
     Background, Fill, Form, Hline, LineStyle, Marker, MarkerAt, MarkerShape, Placement, Plot,
     PlotStyle,
 };
-pub use decl::{
-    Expiry, Input, PremiumSide, Product, Right, Strike, Timeframe, TypeName, UniverseSource, Var,
-};
+pub use decl::{Input, Timeframe, TypeName, Var};
 pub use expr::{BinaryOp, Expr, ExprKind, NEG_PRECEDENCE, NOT_PRECEDENCE, NamedArg, UnaryOp};
+#[cfg(feature = "strategy")]
+pub use market::{Expiry, PremiumSide, Product, Right, Strike, UniverseSource};
+#[cfg(feature = "strategy")]
 pub use order::{
-    Change, ExitKind, ExitSpec, ExitTarget, Order, Price, Quantity, QuantityKind, Side, Size,
-    SizeKind, Target, Trail, Validity,
+    Change, ExitKind, ExitReason, ExitSpec, ExitTarget, Order, Price, Quantity, QuantityKind, Side,
+    Size, SizeKind, Target, Trail, Validity,
 };
-pub use rule::{Branch, Event, ExitReason, Rule, Stmt};
+pub use rule::{Branch, Event, Rule, Stmt};
+pub use time::{Duration, Weekday};
 
 use serde::{Deserialize, Serialize};
 
 use crate::diag::Span;
 
 /// Language version written in every tree.
+// The name is part of stored trees, so it stays
 pub const LANGUAGE: &str = "nalgo-strategy/2";
 
-/// A whole strategy or chart indicator.
+/// A whole script: an indicator, or a strategy with the `strategy` feature.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Strategy {
+pub struct Script {
     /// Language version, `nalgo-strategy/2`.
     pub language: String,
-    /// Strategy or indicator; a stored tree without it is a strategy.
-    #[serde(default, skip_serializing_if = "Form::is_strategy")]
+    /// Which form it has; a stored tree without it is a strategy.
+    #[cfg_attr(
+        feature = "strategy",
+        serde(default, skip_serializing_if = "Form::is_strategy")
+    )]
     pub form: Form,
-    /// Name from the `strategy` or `indicator` line.
+    /// Name from the first line.
     pub name: String,
     /// Declarations, blocks, rules and comments in the order written.
     pub items: Vec<Item>,
-    /// Where the `strategy` line is.
+    /// Where the first line is.
     #[serde(skip)]
     pub span: Span,
 }
 
-impl Strategy {
+#[cfg(feature = "strategy")]
+impl Script {
     /// The same strategy working with another capital, as a run that names its own gives it.
     #[must_use]
     pub fn with_capital(mut self, amount: f64) -> Self {
@@ -71,6 +84,7 @@ impl Strategy {
 /// A top-level item.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Item {
     /// A comment line.
     Comment {
@@ -86,14 +100,16 @@ pub enum Item {
         span: Span,
     },
     /// `capital 500000`.
+    #[cfg(feature = "strategy")]
     Capital {
-        /// Rupees.
+        /// Money.
         value: Expr,
         /// Where it is.
         #[serde(skip)]
         span: Span,
     },
     /// `product intraday`.
+    #[cfg(feature = "strategy")]
     Product {
         /// Default product of orders.
         product: Product,
@@ -104,6 +120,7 @@ pub enum Item {
     /// `input name = default ...`.
     Input(Input),
     /// `instrument name = "KEY"`.
+    #[cfg(feature = "strategy")]
     Instrument {
         /// Name.
         name: String,
@@ -114,6 +131,7 @@ pub enum Item {
         span: Span,
     },
     /// `future name = underlying expiry ...`.
+    #[cfg(feature = "strategy")]
     Future {
         /// Name.
         name: String,
@@ -126,6 +144,7 @@ pub enum Item {
         span: Span,
     },
     /// `option name = underlying expiry ... strike ... call|put`.
+    #[cfg(feature = "strategy")]
     Option {
         /// Name.
         name: String,
@@ -142,6 +161,7 @@ pub enum Item {
         span: Span,
     },
     /// `universe name = members "KEY"` or a list of keys.
+    #[cfg(feature = "strategy")]
     Universe {
         /// Name.
         name: String,
@@ -155,7 +175,7 @@ pub enum Item {
     Series {
         /// Name.
         name: String,
-        /// Instrument, selector or universe name.
+        /// `chart`; in a strategy an instrument, selector or universe name.
         source: String,
         /// Bar length.
         timeframe: Timeframe,
@@ -185,9 +205,10 @@ pub enum Item {
         #[serde(skip)]
         span: Span,
     },
-    /// `var name [: type] = initial [daily] [per universe]`.
+    /// `var name [: type] = initial [daily]`.
     Var(Var),
     /// `schedule ... end`.
+    #[cfg(feature = "strategy")]
     Schedule {
         /// Entries in order.
         entries: Vec<ScheduleEntry>,
@@ -196,6 +217,7 @@ pub enum Item {
         span: Span,
     },
     /// `risk ... end`.
+    #[cfg(feature = "strategy")]
     Risk {
         /// Entries in order.
         entries: Vec<RiskEntry>,
@@ -224,6 +246,7 @@ pub enum Item {
     /// `background ...`.
     Background(Background),
     /// `use indicator "NAME" version N as ALIAS`.
+    #[cfg(feature = "strategy")]
     UseIndicator {
         /// The saved indicator's name.
         name: String,

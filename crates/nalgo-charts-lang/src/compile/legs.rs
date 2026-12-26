@@ -41,7 +41,9 @@ impl Compiler<'_> {
     pub(crate) fn rule_member(&self, rule: &Rule) -> Option<Option<usize>> {
         match &rule.event {
             Event::Bar { series } => match self.symbols.get(series) {
-                Some(Symbol::Series(s)) => Some(self.series_universe.get(*s).copied().flatten()),
+                Some(Symbol::Series(s)) => {
+                    Some(self.strategy.series_universe.get(*s).copied().flatten())
+                }
                 _ => Some(None),
             },
             Event::Fill { leg }
@@ -52,8 +54,10 @@ impl Compiler<'_> {
                     return Some(None);
                 }
                 match self.symbols.get(leg) {
-                    Some(Symbol::Leg(l)) => Some(self.legs.get(*l).and_then(|d| d.per)),
-                    Some(Symbol::Group(g)) => Some(self.groups.get(*g).and_then(|d| d.per)),
+                    Some(Symbol::Leg(l)) => Some(self.strategy.legs.get(*l).and_then(|d| d.per)),
+                    Some(Symbol::Group(g)) => {
+                        Some(self.strategy.groups.get(*g).and_then(|d| d.per))
+                    }
                     Some(_) => Some(None),
                     None => None,
                 }
@@ -146,18 +150,18 @@ impl Compiler<'_> {
             Some(name) => self.register_leg(name, per, order.span),
             None => {
                 let name = format!("rule{number}.order{ordinal}");
-                self.legs.push(LegDef {
+                self.strategy.legs.push(LegDef {
                     name,
                     per,
                     span: order.span,
                 });
-                Some(self.legs.len() - 1)
+                Some(self.strategy.legs.len() - 1)
             }
         };
         if let Some(leg) = leg
             && order.leg.is_none()
         {
-            self.unnamed_legs.insert((item, ordinal), leg);
+            self.strategy.unnamed_legs.insert((item, ordinal), leg);
         }
         if let Some(group) = &order.group {
             self.register_group(group, per, order.span);
@@ -168,7 +172,7 @@ impl Compiler<'_> {
         match self.symbols.get(name) {
             Some(Symbol::Leg(l)) => {
                 let l = *l;
-                if self.legs.get(l).is_some_and(|d| d.per != per) {
+                if self.strategy.legs.get(l).is_some_and(|d| d.per != per) {
                     self.error(
                         "leg_scope_conflict",
                         format!("`{name}` is opened both inside and outside a loop over a universe (or over two universes); one leg name serves one kind of place"),
@@ -182,13 +186,13 @@ impl Compiler<'_> {
                 None
             }
             None => {
-                self.legs.push(LegDef {
+                self.strategy.legs.push(LegDef {
                     name: name.to_owned(),
                     per,
                     span,
                 });
-                self.declare(name, Symbol::Leg(self.legs.len() - 1), span);
-                Some(self.legs.len() - 1)
+                self.declare(name, Symbol::Leg(self.strategy.legs.len() - 1), span);
+                Some(self.strategy.legs.len() - 1)
             }
         }
     }
@@ -196,17 +200,17 @@ impl Compiler<'_> {
     fn register_group(&mut self, name: &str, per: Option<usize>, span: Span) {
         match self.symbols.get(name) {
             Some(Symbol::Group(g)) => {
-                if self.groups.get(*g).is_some_and(|d| d.per != per) {
+                if self.strategy.groups.get(*g).is_some_and(|d| d.per != per) {
                     self.error("group_scope_conflict", format!("the legs of group `{name}` must all be kept per member of the same universe, or none"), span);
                 }
             }
             Some(_) => self.declare(name, Symbol::Group(usize::MAX), span),
             None => {
-                self.groups.push(GroupDef {
+                self.strategy.groups.push(GroupDef {
                     name: name.to_owned(),
                     per,
                 });
-                self.declare(name, Symbol::Group(self.groups.len() - 1), span);
+                self.declare(name, Symbol::Group(self.strategy.groups.len() - 1), span);
             }
         }
     }

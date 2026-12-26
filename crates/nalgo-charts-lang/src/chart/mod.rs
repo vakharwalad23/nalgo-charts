@@ -19,7 +19,7 @@ pub use summary::{
 
 use crate::bars::{Aggregator, BaseBar, SessionInfo};
 use crate::indicators::{Bar, Input};
-use crate::ir::{ChartIr, EdgeIr, EventIr, MarkerAtIr, Program, SeriesSource, Value};
+use crate::ir::{ChartIr, EdgeIr, EventIr, MarkerAtIr, Program, Value};
 use crate::store::{Store, StoredBar};
 use crate::tree::Timeframe;
 use eval::{CHART_INST, Eval, Moment, exec};
@@ -44,8 +44,8 @@ pub struct ChartBar {
 /// Why a program cannot run on a chart.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ChartError {
-    /// The program is a strategy.
-    #[error("the program is a strategy, not an indicator")]
+    /// The program draws nothing on a chart.
+    #[error("the program is not an indicator")]
     NotAnIndicator,
 }
 
@@ -102,7 +102,6 @@ impl ChartRunner {
             .iter()
             .enumerate()
             .skip(1)
-            .filter(|(_, s)| s.source == SeriesSource::Instrument(0))
             .map(|(i, s)| Higher {
                 series: i,
                 timeframe: s.timeframe,

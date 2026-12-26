@@ -1,11 +1,13 @@
 //! Static types, constant values, bar fields and operators.
 
+#[cfg(feature = "strategy")]
 use crate::ids::InstrumentId;
 use nalgo_charts_time::Date;
 use serde::{Deserialize, Serialize};
 
 /// A static type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Ty {
     /// Number.
     Number,
@@ -22,10 +24,12 @@ pub enum Ty {
     /// Text.
     Text,
     /// Instrument.
+    #[cfg(feature = "strategy")]
     Instrument,
     /// A color `0xRRGGBB`.
     Color,
     /// A set of members of the universe with this index.
+    #[cfg(feature = "strategy")]
     Members(usize),
     /// A node's several outputs, read by field.
     Record,
@@ -44,11 +48,23 @@ impl Ty {
             Self::Duration => "a duration",
             Self::Date => "a date",
             Self::Text => "a text",
+            #[cfg(feature = "strategy")]
             Self::Instrument => "an instrument",
             Self::Color => "a color",
+            #[cfg(feature = "strategy")]
             Self::Members(_) => "a set of universe members",
             Self::Record => "several values (pick one with a field)",
             Self::Any => "any value",
+        }
+    }
+
+    /// Whether it is one value, not a record or a set.
+    pub(crate) const fn is_single(self) -> bool {
+        match self {
+            Self::Record => false,
+            #[cfg(feature = "strategy")]
+            Self::Members(_) => false,
+            _ => true,
         }
     }
 
@@ -61,6 +77,7 @@ impl Ty {
 /// A value known at compile time or computed at run time.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Value {
     /// Missing.
     Na,
@@ -77,8 +94,10 @@ pub enum Value {
     /// A text.
     Text(String),
     /// An instrument by its id.
+    #[cfg(feature = "strategy")]
     Inst(InstrumentId),
     /// Members of a universe, in order.
+    #[cfg(feature = "strategy")]
     Members(Vec<InstrumentId>),
     /// A color `0xRRGGBB`.
     Color(u32),
@@ -163,6 +182,7 @@ pub enum UnOp {
 
 /// Binary operators.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum BinOp {
     /// Addition (numbers, percents, time plus duration).
     Add,
@@ -191,5 +211,6 @@ pub enum BinOp {
     /// First value unless it is missing.
     Coalesce,
     /// Instrument in a member set.
+    #[cfg(feature = "strategy")]
     In,
 }

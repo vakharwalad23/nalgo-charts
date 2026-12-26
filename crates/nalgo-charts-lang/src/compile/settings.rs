@@ -1,32 +1,22 @@
-//! Settings declarations: capital, product and vars.
+//! Vars and the settings of a script.
 
 use super::decls::ty_of;
-use super::{Compiler, Scope, Symbol};
+use super::{Compiler, Scope};
 use crate::ir::{Ty, Value, VarDef};
 use crate::tree::{Item, Var};
 
 impl Compiler<'_> {
-    /// Capital, product and vars.
+    /// Vars and settings.
     pub(crate) fn declare_settings(&mut self) {
         let tree = self.tree;
         let items = &tree.items;
         for (index, item) in items.iter().enumerate() {
             self.push(format!("items[{index}]"));
             match item {
-                Item::Capital { value, span } => {
-                    let l = self.lower(value, &Scope::default());
-                    match (l.ty, l.value()) {
-                        (Ty::Number, Some(Value::Num(n))) if *n > 0.0 => self.capital = Some(*n),
-                        (Ty::Any, _) => {}
-                        _ => self.error(
-                            "capital_not_positive",
-                            "capital must be a fixed amount above zero",
-                            *span,
-                        ),
-                    }
-                }
-                Item::Product { product, .. } => self.product = *product,
                 Item::Var(var) => self.declare_var(var),
+                #[cfg(feature = "strategy")]
+                _ => self.strategy_setting(item),
+                #[cfg(not(feature = "strategy"))]
                 _ => {}
             }
             self.pop();
@@ -34,20 +24,8 @@ impl Compiler<'_> {
     }
 
     fn declare_var(&mut self, var: &Var) {
-        let per = var.per.as_ref().and_then(|name| {
-            self.used.insert(name.clone());
-            match self.symbols.get(name) {
-                Some(Symbol::Universe(u)) => Some(*u),
-                _ => {
-                    self.error(
-                        "not_a_universe",
-                        format!("`per` names a universe; `{name}` is not one"),
-                        var.span,
-                    );
-                    None
-                }
-            }
-        });
+        #[cfg(feature = "strategy")]
+        let per = self.var_universe(var);
         let l = self.lower(&var.initial, &Scope::default());
         let initial = match l.value() {
             Some(v) => v.clone(),
@@ -90,7 +68,7 @@ impl Compiler<'_> {
             }
             (None, found) => found,
         };
-        if matches!(ty, Ty::Members(_) | Ty::Record) {
+        if !ty.is_single() {
             self.error("type_mismatch", "a var holds a single value", var.span);
         }
         self.vars.push(VarDef {
@@ -98,6 +76,7 @@ impl Compiler<'_> {
             ty,
             initial,
             daily: var.daily,
+            #[cfg(feature = "strategy")]
             per,
         });
     }

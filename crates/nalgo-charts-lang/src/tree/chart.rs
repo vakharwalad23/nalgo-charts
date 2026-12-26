@@ -5,11 +5,14 @@ use serde::{Deserialize, Serialize};
 use super::Expr;
 use crate::diag::Span;
 
-/// Whether a text is a strategy or a chart indicator.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Which form a script has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strategy", derive(Default))]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Form {
     /// A strategy that trades.
+    #[cfg(feature = "strategy")]
     #[default]
     Strategy,
     /// An indicator drawn on a chart.
@@ -20,12 +23,14 @@ impl Form {
     /// Keyword of the first line.
     pub const fn word(self) -> &'static str {
         match self {
+            #[cfg(feature = "strategy")]
             Self::Strategy => "strategy",
             Self::Indicator => "indicator",
         }
     }
 
     /// Whether it is a strategy, the form the stored tree leaves unnamed.
+    #[cfg(feature = "strategy")]
     pub fn is_strategy(&self) -> bool {
         *self == Self::Strategy
     }

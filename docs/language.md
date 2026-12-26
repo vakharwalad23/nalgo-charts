@@ -156,11 +156,11 @@ The bounds of a loop are constants or inputs, so no loop can run away.
 
 | Form | Meaning |
 |---|---|
-| `description "TEXT"` | What the strategy does, shown with it. |
+| `description "TEXT"` | What the script does, shown with it. |
 | `input NAME = DEFAULT [min A] [max B] [step C] [choices "a", "b"]` | A value a run can change. |
 | `let NAME = EXPR` | A named value, recomputed when used. |
 | `define NAME(A, B) = EXPR` | A function of your own. |
-| `var NAME [: TYPE] = INITIAL [daily] [per UNIVERSE]` | A value remembered between rules; daily resets at each open. |
+| `var NAME [: TYPE] = INITIAL [daily]` | A value remembered between rules; daily resets at each open. |
 | `on EVENT [when CONDITION] ... end` | A rule: statements run when the event happens and the guard holds. |
 
 ### Events
@@ -181,7 +181,7 @@ The bounds of a loop are constants or inputs, so no loop can run away.
 
 | Form | Meaning |
 |---|---|
-| `indicator "NAME"` | First line of an indicator: a chart drawing instead of a strategy; `chart` is the chart's series. |
+| `indicator "NAME"` | First line of an indicator; `chart` is the chart's series. |
 | `overlay \| pane` | Draw on the price pane or in a pane of its own (pane when absent). |
 | `series NAME = chart every TIMEFRAME` | Bars of the chart's instrument at a longer timeframe, a whole multiple of the chart's. |
 | `input NAME = #rrggbb` | A color the user can change. |
@@ -209,9 +209,9 @@ The bounds of a loop are constants or inputs, so no loop can run away.
 
 ### Words
 
-Reserved words (not usable as names): `strategy`, `description`, `capital`, `product`, `input`, `instrument`, `future`, `option`, `universe`, `series`, `let`, `define`, `var`, `schedule`, `risk`, `end`, `on`, `when`, `if`, `then`, `elif`, `else`, `for`, `in`, `buy`, `sell`, `exit`, `cancel`, `modify`, `protect`, `resolve`, `set`, `notify`, `stop_entries`, `stop_strategy`, `and`, `or`, `not`, `true`, `false`, `na`, `all`, `any`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`, `as`, `group`, `all_or_none`, `validity`, `after`, `cancel_after`, `stop_loss`, `target`, `trail`, `exit_at`, `on_close`, `tag`, `lots`, `units`, `value`, `market`, `limit`, `stop`, `points`, `inr`, `at`, `follow`.
+Reserved words (not usable as names): `strategy`, `description`, `capital`, `product`, `input`, `instrument`, `future`, `option`, `universe`, `series`, `let`, `define`, `var`, `schedule`, `risk`, `end`, `on`, `when`, `if`, `then`, `elif`, `else`, `for`, `in`, `buy`, `sell`, `exit`, `cancel`, `modify`, `protect`, `resolve`, `set`, `notify`, `stop_entries`, `stop_strategy`, `and`, `or`, `not`, `true`, `false`, `na`, `all`, `any`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`, `as`, `group`, `all_or_none`, `validity`, `after`, `cancel_after`, `stop_loss`, `target`, `trail`, `exit_at`, `on_close`, `tag`, `lots`, `units`, `value`, `market`, `limit`, `stop`, `points`, `at`, `follow`.
 
-Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `instrument`.
+Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`.
 
 ### Functions
 
@@ -355,8 +355,8 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 |---|---|---|---|---|---|
 | `abs(x)` | x: number | same as the first argument | - | Absolute value. | `abs(change(bars.close))` |
 | `min(a, b, ...)` | a: number; b: number | same as the first argument | - | Smallest of the values; na when any is na. | `min(bars.low, ema(bars.close, 20))` |
-| `max(a, b, ...)` | a: number; b: number | same as the first argument | - | Largest of the values; na when any is na. | `max(peak, mtm())` |
-| `round(x, [digits])` | x: number; digits: constant = 0 | same as the first argument | - | Rounds half away from zero to the given decimal digits. | `round(ltp(stock), 1)` |
+| `max(a, b, ...)` | a: number; b: number | same as the first argument | - | Largest of the values; na when any is na. | `max(peak, bars.high)` |
+| `round(x, [digits])` | x: number; digits: constant = 0 | same as the first argument | - | Rounds half away from zero to the given decimal digits. | `round(bars.close, 1)` |
 | `floor(x)` | x: number | same as the first argument | - | Largest whole number at or below x. | `floor(x / 50)` |
 | `ceil(x)` | x: number | same as the first argument | - | Smallest whole number at or above x. | `ceil(x / 50)` |
 | `sqrt(x)` | x: number | number | - | Square root; na below zero. | `sqrt(n)` |
@@ -377,10 +377,10 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `day_of_week()` | none | number | - | Weekday today, Monday 1 to Sunday 7; compare with mon to sun. | `day_of_week()` |
 | `day_of_month()` | none | number | - | Day of the month, from 1. | `day_of_month()` |
 | `month()` | none | number | - | Month, January 1 to December 12. | `month()` |
-| `minutes_since_open([instrument])` | instrument: instrument | number | - | Minutes since today's session open of the instrument's market (the strategy's first market when left out). | `minutes_since_open()` |
-| `minutes_to_close([instrument])` | instrument: instrument | number | - | Minutes until today's session close. | `minutes_to_close()` |
-| `open([instrument])` | instrument: instrument | time | - | Today's session open time; special sessions included. | `open()` |
-| `close([instrument])` | instrument: instrument | time | - | Today's session close time. | `close()` |
+| `minutes_since_open()` | none | number | - | Minutes since today's session open. | `minutes_since_open()` |
+| `minutes_to_close()` | none | number | - | Minutes until today's session close. | `minutes_to_close()` |
+| `open()` | none | time | - | Today's session open time; special sessions included. | `open()` |
+| `close()` | none | time | - | Today's session close time. | `close()` |
 
 ### Diagnostics
 
@@ -389,7 +389,10 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `chained_comparison` | error | Comparisons are chained, such as `a < b < c`; join them with `and`. |
 | `cyclic_definition` | error | A let is defined in terms of itself. |
 | `duplicate_argument` | error | A named argument is given twice. |
+| `duplicate_first_line` | error | A second `indicator` or `strategy` line. |
 | `duplicate_name` | error | A name is declared twice. |
+| `duplicate_option` | error | An option is given twice. |
+| `duplicate_setting` | error | A setting is given twice. |
 | `duplicate_title` | error | Two plots or lines of an indicator share a title. |
 | `input_bound` | error | An input's min, max or step is not a literal of its type. |
 | `input_not_a_choice` | error | A run gives an input a value outside its choices. |
@@ -407,33 +410,33 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `loop_too_long` | error | A counted loop runs more times than the limit allows. |
 | `missing_argument` | error | A required argument is missing. |
 | `needs_field` | error | A series or record is used where a value is expected; read a field. |
+| `needs_intraday_series` | error | A session function on a day, week or month series. |
 | `needs_series` | error | History or an indicator on a value that does not come from a series. |
 | `needs_series_name` | error | A series name is expected here. |
 | `no_plots` | warning | An indicator that draws nothing. |
 | `not_a_function` | error | A name that is not a function is called. |
-| `not_a_source` | error | A series is built from something that is not an instrument, selector or universe. |
-| `not_a_value` | error | A function, leg or group is used as a value. |
+| `not_a_source` | error | A series is built from something that is not a source of bars. |
+| `not_a_value` | error | A function is used as a value. |
 | `not_a_var` | error | `set` names something that is not a var. |
 | `not_constant` | error | A value that must be fixed for the run (a length, a choice) depends on the market. |
-| `not_in_indicator` | error | A declaration, event, statement or function that only strategies can use. |
 | `out_of_range` | error | A value outside what the setting accepts. |
 | `percent_vs_number` | error | A percent and a number are mixed where the unit matters. |
 | `positional_after_named` | error | A positional argument after a named one. |
 | `recursive_define` | error | A function calls itself. |
 | `reserved_word` | error | A keyword is used as a name. |
 | `shadows_builtin` | error | A name hides a built-in function. |
-| `targets_over_100` | error | The targets close more than the whole leg. |
 | `timeframe_below_chart` | error | A series of the chart with a timeframe shorter than the chart's. |
 | `timeframe_not_multiple` | error | A series of the chart whose timeframe is not a whole multiple of the chart's. |
-| `too_complex` | error | The strategy has more tree nodes than allowed. |
+| `too_complex` | error | Nested lets and functions expand to more expressions than allowed. |
 | `too_deep` | error | Expressions or blocks are nested deeper than allowed. |
 | `too_large` | error | A history length or count above the limit. |
 | `too_long` | error | The text is longer than allowed. |
-| `too_many` | error | More rules, instruments, series, members, inputs or vars than allowed. |
+| `too_many` | error | More rules, series, inputs, vars or drawings than allowed. |
 | `too_many_arguments` | error | More arguments than the function takes. |
 | `type_mismatch` | error | A value of the wrong type. |
 | `unclosed_block` | error | A block without its `end`. |
 | `unclosed_string` | error | A string without its closing quote. |
+| `uneven_clocks` | warning | A rule compares series of different timeframes; the slower one is read at its last close. |
 | `unexpected_character` | error | A character the language does not use. |
 | `unexpected_token` | error | Something unexpected at this place. |
 | `unknown_argument` | error | A named argument the function does not take. |
@@ -441,9 +444,10 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `unknown_event` | error | A word after `on` that is not an event. |
 | `unknown_field` | error | A field a series or record does not have. |
 | `unknown_function` | error | A call to a function that does not exist. |
-| `unknown_input` | error | A run gives a value for an input the strategy does not declare. |
+| `unknown_input` | error | A run gives a value for an input the script does not declare. |
 | `unknown_name` | error | A name that is not declared. |
 | `unknown_option` | error | An option word a drawing item does not take. |
+| `unknown_plot` | error | A plot or line title that nothing draws. |
 | `unknown_series` | error | A series name that is not declared. |
 | `unknown_statement` | error | A line that does not start a statement. |
 | `unknown_type` | error | A var type that does not exist. |

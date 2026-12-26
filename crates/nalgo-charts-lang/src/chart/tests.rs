@@ -138,6 +138,7 @@ fn daily_vars_reset_at_each_session_and_time_reads_the_bar() {
 }
 
 #[test]
+#[cfg(feature = "strategy")]
 fn strategies_do_not_run_on_charts() {
     let p = crate::compile::check_text(
         "strategy \"s\"\ninstrument a = \"A.X\"\nseries b = a every 5m\non bar b\n  notify \"x\"\nend\n",

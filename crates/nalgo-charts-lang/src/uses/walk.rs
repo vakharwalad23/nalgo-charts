@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use crate::tree::{Expr, Strategy};
+use crate::tree::{Expr, Script};
 
 /// A call of a used indicator and the titles read from it.
 pub(super) struct Call {
@@ -15,7 +15,7 @@ pub(super) struct Call {
 
 // Calls are found in the stored form, which reaches every expression without a walker per
 // statement kind
-pub(super) fn find_calls(tree: &Strategy, aliases: &HashSet<String>) -> HashMap<String, Call> {
+pub(super) fn find_calls(tree: &Script, aliases: &HashSet<String>) -> HashMap<String, Call> {
     let mut calls = HashMap::new();
     if let Ok(json) = serde_json::to_value(tree) {
         walk(&json, aliases, &mut calls);

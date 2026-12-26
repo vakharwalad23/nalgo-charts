@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::compile::{Context, InputValues, Limits};
 use crate::diag::{Diagnostics, Span};
 use crate::parser::parse;
-use crate::tree::{Expr, ExprKind, Form, Item, Strategy, Timeframe};
+use crate::tree::{Expr, ExprKind, Form, Item, Script, Timeframe};
 use copy::Copier;
 use walk::{Call, find_calls, mentioned};
 
@@ -32,7 +32,7 @@ pub struct UsedIndicator {
 }
 
 /// The indicators a strategy uses, by name and version, in the order written.
-pub fn used_indicators(tree: &Strategy) -> Vec<(String, u32)> {
+pub fn used_indicators(tree: &Script) -> Vec<(String, u32)> {
     tree.items
         .iter()
         .filter_map(|item| match item {
@@ -64,7 +64,7 @@ pub(crate) fn call_key(target: &Expr) -> Option<String> {
 
 /// A strategy with its used indicators copied in.
 pub(crate) struct Expanded {
-    pub tree: Strategy,
+    pub tree: Script,
     pub instances: Instances,
     /// The item of the original tree each copied item came from, by copied item.
     pub origin: Vec<usize>,
@@ -72,7 +72,7 @@ pub(crate) struct Expanded {
 }
 
 struct Loaded {
-    tree: Strategy,
+    tree: Script,
     text: String,
     item: usize,
     span: Span,
@@ -97,7 +97,7 @@ fn first_error(text: &str, limits: &Limits, timeframe: Option<Timeframe>) -> Opt
 }
 
 fn load(
-    tree: &Strategy,
+    tree: &Script,
     used: &[UsedIndicator],
     limits: &Limits,
     diagnostics: &mut Diagnostics,
@@ -157,7 +157,7 @@ fn load(
 }
 
 /// Expands every call of a used indicator into the tree.
-pub(crate) fn expand(tree: &Strategy, used: &[UsedIndicator], limits: &Limits) -> Expanded {
+pub(crate) fn expand(tree: &Script, used: &[UsedIndicator], limits: &Limits) -> Expanded {
     let mut diagnostics = Diagnostics::default();
     let loaded = load(tree, used, limits, &mut diagnostics);
     let aliases: HashSet<String> = tree
@@ -226,7 +226,7 @@ pub(crate) fn expand(tree: &Strategy, used: &[UsedIndicator], limits: &Limits) -
 
 /// Compiles a tree with the texts of the indicators it uses.
 pub fn compile_with(
-    tree: &Strategy,
+    tree: &Script,
     inputs: &InputValues,
     limits: &Limits,
     used: &[UsedIndicator],
@@ -251,7 +251,7 @@ pub fn check_text_with(
     inputs: &InputValues,
     limits: &Limits,
     used: &[UsedIndicator],
-) -> (Option<Strategy>, crate::Compiled) {
+) -> (Option<Script>, crate::Compiled) {
     crate::compile::check_text_by(text, limits, |tree| {
         compile_with(tree, inputs, limits, used)
     })

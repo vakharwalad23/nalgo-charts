@@ -43,6 +43,7 @@ pub fn binary(op: BinOp, left: &Value, right: &Value) -> Option<Value> {
                 left.clone()
             }
         }
+        #[cfg(feature = "strategy")]
         BinOp::In => return None,
         BinOp::Add => match (left, right) {
             (Num(a), Num(b)) => number(a + b),
@@ -92,6 +93,7 @@ pub fn binary(op: BinOp, left: &Value, right: &Value) -> Option<Value> {
                 (Date(a), Date(b)) => Some(a.cmp(b)),
                 (Bool(a), Bool(b)) => Some(a.cmp(b)),
                 (Text(a), Text(b)) => Some(a.cmp(b)),
+                #[cfg(feature = "strategy")]
                 (Value::Inst(a), Value::Inst(b)) => Some(a.cmp(b)),
                 _ => None,
             };
@@ -237,7 +239,7 @@ mod tests {
             Some(Value::Na)
         );
         assert_eq!(math(Func::IsNa, &[Value::Na]), Some(Value::Bool(true)));
-        assert_eq!(math(Func::Ltp, &[]), None);
+        assert_eq!(math(Func::Now, &[]), None);
     }
 
     #[test]

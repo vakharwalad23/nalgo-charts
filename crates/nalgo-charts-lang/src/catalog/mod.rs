@@ -1,19 +1,25 @@
 //! Every built-in function with its signature, documentation and example. The checker reads the
-//! signatures, the runtime dispatches on [`Func`], and the API serves the table to editors.
+//! signatures, a runner dispatches on [`Func`], and editors read the table.
 
 mod candles;
 mod codes;
 mod functions;
 mod language;
 mod reference;
+#[cfg(feature = "strategy")]
+mod strategy;
 
 pub use candles::{CANDLE_PATTERNS, CandleDirection, CandlePattern, CandleSignal, candle_pattern};
+#[cfg(feature = "strategy")]
+pub use codes::STRATEGY_DIAGNOSTICS;
 pub use codes::{DIAGNOSTICS, DiagnosticCode};
 pub use functions::FUNCTIONS;
-pub use language::{
-    FunctionView, LanguageCatalog, ParamView, SyntaxEntry, indicator_language, language,
-};
+#[cfg(feature = "strategy")]
+pub use functions::STRATEGY_FUNCTIONS;
+pub use language::{FunctionView, LanguageCatalog, ParamView, SyntaxEntry, indicator_language};
 pub use reference::{REFERENCE_END, REFERENCE_START, reference_markdown};
+#[cfg(feature = "strategy")]
+pub use strategy::language;
 
 use serde::Serialize;
 
@@ -21,6 +27,7 @@ use serde::Serialize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[allow(missing_docs)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Func {
     // Moving averages
     Sma,
@@ -139,33 +146,59 @@ pub enum Func {
     Clamp,
     Sign,
     IsNa,
+    #[cfg(feature = "strategy")]
     RoundToTick,
     // Market
+    #[cfg(feature = "strategy")]
     Ltp,
+    #[cfg(feature = "strategy")]
     Bid,
+    #[cfg(feature = "strategy")]
     Ask,
+    #[cfg(feature = "strategy")]
     BidQty,
+    #[cfg(feature = "strategy")]
     AskQty,
+    #[cfg(feature = "strategy")]
     Spread,
+    #[cfg(feature = "strategy")]
     DayOpen,
+    #[cfg(feature = "strategy")]
     DayHigh,
+    #[cfg(feature = "strategy")]
     DayLow,
+    #[cfg(feature = "strategy")]
     PrevClose,
+    #[cfg(feature = "strategy")]
     DayVolume,
+    #[cfg(feature = "strategy")]
     DayChangePct,
+    #[cfg(feature = "strategy")]
     Oi,
     // Options and contracts
+    #[cfg(feature = "strategy")]
     Iv,
+    #[cfg(feature = "strategy")]
     Delta,
+    #[cfg(feature = "strategy")]
     Gamma,
+    #[cfg(feature = "strategy")]
     Theta,
+    #[cfg(feature = "strategy")]
     Vega,
+    #[cfg(feature = "strategy")]
     StrikeOf,
+    #[cfg(feature = "strategy")]
     Expiry,
+    #[cfg(feature = "strategy")]
     DaysToExpiry,
+    #[cfg(feature = "strategy")]
     LotSize,
+    #[cfg(feature = "strategy")]
     TickSize,
+    #[cfg(feature = "strategy")]
     IsCall,
+    #[cfg(feature = "strategy")]
     IsPut,
     // Time and calendar
     Now,
@@ -177,46 +210,80 @@ pub enum Func {
     MinutesToClose,
     Open,
     Close,
+    #[cfg(feature = "strategy")]
     IsExpiryDay,
+    #[cfg(feature = "strategy")]
     IsMonthEnd,
+    #[cfg(feature = "strategy")]
     IsWeekEnd,
     // Positions, legs and the strategy
+    #[cfg(feature = "strategy")]
     Position,
+    #[cfg(feature = "strategy")]
     IsFlat,
+    #[cfg(feature = "strategy")]
     IsLong,
+    #[cfg(feature = "strategy")]
     IsShort,
+    #[cfg(feature = "strategy")]
     AvgPrice,
+    #[cfg(feature = "strategy")]
     IsOpen,
+    #[cfg(feature = "strategy")]
     IsPending,
+    #[cfg(feature = "strategy")]
     Qty,
+    #[cfg(feature = "strategy")]
     EntryPrice,
+    #[cfg(feature = "strategy")]
     ExitPrice,
+    #[cfg(feature = "strategy")]
     Pnl,
+    #[cfg(feature = "strategy")]
     PnlPct,
+    #[cfg(feature = "strategy")]
     EntriesToday,
+    #[cfg(feature = "strategy")]
     MinutesSinceEntry,
+    #[cfg(feature = "strategy")]
     InstrumentOf,
+    #[cfg(feature = "strategy")]
     StopPrice,
+    #[cfg(feature = "strategy")]
     TargetPrice,
+    #[cfg(feature = "strategy")]
     OpenLegs,
+    #[cfg(feature = "strategy")]
     TradesToday,
+    #[cfg(feature = "strategy")]
     Mtm,
+    #[cfg(feature = "strategy")]
     TotalPnl,
+    #[cfg(feature = "strategy")]
     RealizedPnl,
+    #[cfg(feature = "strategy")]
     StrategyCapital,
+    #[cfg(feature = "strategy")]
     ConsecutiveLosses,
+    #[cfg(feature = "strategy")]
     NetDelta,
     // Universes
+    #[cfg(feature = "strategy")]
     Top,
+    #[cfg(feature = "strategy")]
     Bottom,
+    #[cfg(feature = "strategy")]
     Held,
+    #[cfg(feature = "strategy")]
     Size,
+    #[cfg(feature = "strategy")]
     Member,
 }
 
 /// What a parameter accepts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum ParamKind {
     /// A number or percent; a series expression for stateful functions.
     Numeric,
@@ -233,14 +300,19 @@ pub enum ParamKind {
     /// A series name.
     Series,
     /// An instrument, selector or loop variable.
+    #[cfg(feature = "strategy")]
     Instrument,
     /// A leg name.
+    #[cfg(feature = "strategy")]
     Leg,
     /// A leg or group name.
+    #[cfg(feature = "strategy")]
     LegOrGroup,
     /// A group name.
+    #[cfg(feature = "strategy")]
     Group,
     /// A universe or a ranked part of one.
+    #[cfg(feature = "strategy")]
     Universe,
     /// Any value.
     Any,
@@ -249,6 +321,7 @@ pub enum ParamKind {
 /// What a function returns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Returns {
     /// A number.
     Number,
@@ -261,10 +334,12 @@ pub enum Returns {
     /// A date.
     Date,
     /// An instrument.
+    #[cfg(feature = "strategy")]
     Instrument,
     /// The type of the first argument.
     SameAsFirst,
     /// The universe of the argument named `universe`.
+    #[cfg(feature = "strategy")]
     Universe,
     /// Several numbers read by field.
     Record(&'static [&'static str]),
@@ -300,6 +375,7 @@ impl Param {
 /// A function's group in the catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Category {
     /// Moving averages.
     MovingAverages,
@@ -320,15 +396,31 @@ pub enum Category {
     /// Arithmetic.
     Math,
     /// Quotes of the day.
+    #[cfg(feature = "strategy")]
     Market,
     /// Options and contract facts.
+    #[cfg(feature = "strategy")]
     Options,
     /// Time and the trading calendar.
     Time,
     /// Positions, legs and strategy P&L.
+    #[cfg(feature = "strategy")]
     Positions,
     /// Universes and ranking.
+    #[cfg(feature = "strategy")]
     Universes,
+}
+
+impl Category {
+    /// Whether its functions read what changes between bars, such as the time.
+    pub(crate) const fn changes_between_bars(self) -> bool {
+        match self {
+            Self::Time => true,
+            #[cfg(feature = "strategy")]
+            Self::Market | Self::Options | Self::Positions => true,
+            _ => false,
+        }
+    }
 }
 
 /// A built-in function's signature and documentation.
@@ -336,7 +428,7 @@ pub enum Category {
 pub struct FnSpec {
     /// Name as called.
     pub name: &'static str,
-    /// Runtime dispatch key.
+    /// Dispatch key.
     #[serde(skip)]
     pub func: Func,
     /// Catalog group.
@@ -433,7 +525,7 @@ mod tests {
     #[test]
     fn examples_parse() {
         for f in FUNCTIONS.iter() {
-            let text = format!("strategy \"x\"\nlet v = {}\n", f.example);
+            let text = format!("indicator \"x\"\nlet v = {}\n", f.example);
             let parsed = crate::parse(&text);
             assert!(
                 !parsed.diagnostics.has_errors(),

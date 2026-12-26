@@ -51,6 +51,7 @@ fn expr_at(e: &Expr, need: u8) -> String {
         ExprKind::Weekday { day } => day.word().to_owned(),
         ExprKind::Color { value } => value.clone(),
         ExprKind::Name { name } => name.clone(),
+        #[cfg(feature = "strategy")]
         ExprKind::Method { target, name, args } => {
             let parts: Vec<String> = args.iter().map(expr).collect();
             format!("{}.{name}({})", expr_at(target, PRIMARY), parts.join(", "))

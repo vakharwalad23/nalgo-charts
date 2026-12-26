@@ -1,5 +1,4 @@
-//! Items of the indicator form: placement, plots, lines, fills, markers and backgrounds, and
-//! `use indicator` in strategies.
+//! Items of the indicator form: placement, plots, lines, fills, markers and backgrounds.
 
 use super::{Bail, PResult, Parser};
 use crate::diag::Span;
@@ -23,8 +22,7 @@ impl Parser {
             "hline" => self.hline(start),
             "fill" => self.fill(start),
             "marker" => self.marker(start),
-            "background" => self.background(start),
-            _ => self.use_indicator(start),
+            _ => self.background(start),
         }
     }
 
@@ -216,20 +214,5 @@ impl Parser {
             }
         }
         Ok(Item::Background(background))
-    }
-
-    fn use_indicator(&mut self, start: Span) -> PResult<Item> {
-        self.expect_word("indicator")?;
-        let (name, _) = self.string("the indicator name in quotes")?;
-        self.expect_word("version")?;
-        let version = self.count("the version number")?;
-        self.expect_word("as")?;
-        let (alias, _) = self.name("the name to call it by")?;
-        Ok(Item::UseIndicator {
-            name,
-            version,
-            alias,
-            span: start,
-        })
     }
 }

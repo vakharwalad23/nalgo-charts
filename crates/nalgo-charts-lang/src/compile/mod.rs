@@ -1,31 +1,47 @@
-//! Checks a tree and compiles it into a [`Program`]: names, types, units, series clocks, legs,
-//! schedule, risk and limits, with every finding at its span and tree path.
+//! Checks a tree and compiles it into a [`Program`]: names, types, units, series clocks
+//! and limits, with every finding at its span and tree path.
 
+#[cfg(feature = "strategy")]
+mod actions;
+#[cfg(feature = "strategy")]
 mod blocks;
 mod calls;
 mod chart;
 mod decls;
+mod defines;
 mod expr;
 mod finish;
+#[cfg(feature = "strategy")]
 mod form;
 mod inputs;
+#[cfg(feature = "strategy")]
 mod legs;
 mod loops;
 mod lowered;
+#[cfg(feature = "strategy")]
 mod markets;
 mod names;
 mod nodes;
+#[cfg(feature = "strategy")]
 mod order;
+#[cfg(feature = "strategy")]
 mod requirements;
+mod rules;
+mod series;
+#[cfg(feature = "strategy")]
 mod sets;
 mod settings;
 mod stmt;
+#[cfg(feature = "strategy")]
+mod strategy;
 mod types;
+#[cfg(feature = "strategy")]
 mod uses;
 mod warmup;
 
+#[cfg(feature = "strategy")]
 #[cfg(test)]
-mod chart_tests;
+mod strategy_tests;
 #[cfg(test)]
 mod tests;
 
@@ -35,21 +51,22 @@ use serde::{Deserialize, Serialize};
 
 use crate::diag::{Diagnostics, Span};
 use crate::ir::{
-    ChartIr, GroupDef, InputDef, InputSpec, InstrumentDef, LegDef, NodeDef, Program, RiskIr,
-    RuleIr, ScheduleIr, SeriesDef, Ty, UniverseDef, Value, VarDef,
+    ChartIr, InputDef, InputSpec, NodeDef, Program, RuleIr, SeriesDef, Ty, Value, VarDef,
 };
 use crate::parser::parse;
-use crate::tree::{Form, Strategy, Timeframe};
+use crate::tree::{Form, Script, Timeframe};
 
 pub use chart::{CHART, PALETTE, color_text, parse_color};
+#[cfg(feature = "strategy")]
 pub use requirements::{Requirements, SeriesNeed};
 
-pub(crate) use form::in_indicator;
 pub(crate) use lowered::{Binding, Clock, Lowered, Scope};
+#[cfg(feature = "strategy")]
+pub(crate) use strategy::{StrategyState, compile_expanded};
 #[cfg(test)]
 pub(crate) use warmup::own as warmup_of;
 
-/// Bounds the checker enforces so a strategy stays cheap to run.
+/// Bounds the checker enforces so a script stays cheap to run.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     /// Longest source text in bytes.
@@ -57,10 +74,12 @@ pub struct Limits {
     /// Most rules.
     pub rules: usize,
     /// Most instruments and selectors.
+    #[cfg(feature = "strategy")]
     pub instruments: usize,
     /// Most series.
     pub series: usize,
     /// Most members of one list universe.
+    #[cfg(feature = "strategy")]
     pub members: usize,
     /// Most bars of history one expression may read or warm up.
     pub history: usize,
@@ -71,6 +90,7 @@ pub struct Limits {
     /// Most vars.
     pub vars: usize,
     /// Most orders one evaluation may send.
+    #[cfg(feature = "strategy")]
     pub orders_per_evaluation: usize,
     /// Most plot, hline, fill, marker and background statements of an indicator.
     pub plots: usize,
@@ -83,13 +103,16 @@ impl Default for Limits {
         Self {
             source_bytes: 64 * 1024,
             rules: 100,
+            #[cfg(feature = "strategy")]
             instruments: 30,
             series: 20,
+            #[cfg(feature = "strategy")]
             members: 200,
             history: 5_000,
             tree_nodes: 5_000,
             inputs: 50,
             vars: 100,
+            #[cfg(feature = "strategy")]
             orders_per_evaluation: 50,
             plots: 32,
             loop_iterations: 500,
@@ -106,6 +129,7 @@ pub struct Compiled {
     /// The program; `None` when any error was found.
     pub program: Option<Program>,
     /// What the program needs from an engine.
+    #[cfg(feature = "strategy")]
     pub requirements: Option<Requirements>,
     /// Errors and warnings, sorted by position.
     pub diagnostics: Diagnostics,
@@ -123,11 +147,7 @@ pub struct Context {
 }
 
 /// Parses and checks a text.
-pub fn check_text(
-    text: &str,
-    inputs: &InputValues,
-    limits: &Limits,
-) -> (Option<Strategy>, Compiled) {
+pub fn check_text(text: &str, inputs: &InputValues, limits: &Limits) -> (Option<Script>, Compiled) {
     check_text_in(text, inputs, limits, &Context::default())
 }
 
@@ -137,7 +157,7 @@ pub fn check_text_in(
     inputs: &InputValues,
     limits: &Limits,
     context: &Context,
-) -> (Option<Strategy>, Compiled) {
+) -> (Option<Script>, Compiled) {
     check_text_by(text, limits, |tree| {
         compile_in(tree, inputs, limits, context)
     })
@@ -147,8 +167,8 @@ pub fn check_text_in(
 pub(crate) fn check_text_by(
     text: &str,
     limits: &Limits,
-    check: impl FnOnce(&Strategy) -> Compiled,
-) -> (Option<Strategy>, Compiled) {
+    check: impl FnOnce(&Script) -> Compiled,
+) -> (Option<Script>, Compiled) {
     if text.len() > limits.source_bytes {
         let mut diagnostics = Diagnostics::default();
         diagnostics.error(
@@ -159,6 +179,7 @@ pub(crate) fn check_text_by(
         );
         let compiled = Compiled {
             program: None,
+            #[cfg(feature = "strategy")]
             requirements: None,
             diagnostics,
         };
@@ -168,6 +189,7 @@ pub(crate) fn check_text_by(
     let Some(tree) = parsed.tree else {
         let compiled = Compiled {
             program: None,
+            #[cfg(feature = "strategy")]
             requirements: None,
             diagnostics: Diagnostics(parsed.diagnostics.sorted()),
         };
@@ -179,7 +201,10 @@ pub(crate) fn check_text_by(
     let mut all = parsed.diagnostics;
     if all.has_errors() {
         compiled.program = None;
-        compiled.requirements = None;
+        #[cfg(feature = "strategy")]
+        {
+            compiled.requirements = None;
+        }
     }
     all.0.append(&mut compiled.diagnostics.0);
     compiled.diagnostics = Diagnostics(all.sorted());
@@ -187,13 +212,13 @@ pub(crate) fn check_text_by(
 }
 
 /// Checks a tree and compiles it with the given input values.
-pub fn compile(tree: &Strategy, inputs: &InputValues, limits: &Limits) -> Compiled {
+pub fn compile(tree: &Script, inputs: &InputValues, limits: &Limits) -> Compiled {
     compile_in(tree, inputs, limits, &Context::default())
 }
 
 /// Checks a tree and compiles it with the given input values, in a context.
 pub fn compile_in(
-    tree: &Strategy,
+    tree: &Script,
     inputs: &InputValues,
     limits: &Limits,
     context: &Context,
@@ -203,69 +228,54 @@ pub fn compile_in(
     compiler.finish()
 }
 
-/// Compiles a tree with its used indicators copied in, reporting copied findings at the
-/// `use indicator` line that brought them.
-pub(crate) fn compile_expanded(
-    expanded: &crate::uses::Expanded,
-    inputs: &InputValues,
-    limits: &Limits,
-) -> Compiled {
-    let mut compiler = Compiler::new(&expanded.tree, limits, &Context::default());
-    compiler.instances = expanded.instances.clone();
-    compiler.copied = expanded.origin.len();
-    compiler.run(inputs);
-    let mut compiled = compiler.finish();
-    for d in &mut compiled.diagnostics.0 {
-        d.path = own_path(&d.path, &expanded.origin);
-    }
-    compiled
-}
-
-// `items[N]...` of the expanded tree as a path of the tree the user wrote
-fn own_path(path: &str, origin: &[usize]) -> String {
-    let Some(rest) = path.strip_prefix("items[") else {
-        return path.to_owned();
-    };
-    let Some((number, tail)) = rest.split_once(']') else {
-        return path.to_owned();
-    };
-    let Ok(n) = number.parse::<usize>() else {
-        return path.to_owned();
-    };
-    match origin.get(n) {
-        Some(item) => format!("items[{item}]"),
-        None => format!("items[{}]{tail}", n - origin.len()),
-    }
-}
-
 /// What a name refers to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Symbol {
     Input(usize),
+    #[cfg(feature = "strategy")]
     Instrument(usize),
+    #[cfg(feature = "strategy")]
     Universe(usize),
     Series(usize),
     Let(usize),
     Define(usize),
     Var(usize),
+    #[cfg(feature = "strategy")]
     Leg(usize),
+    #[cfg(feature = "strategy")]
     Group(usize),
     /// A used indicator by the item index of its `use indicator` line.
+    #[cfg(feature = "strategy")]
     Indicator(usize),
 }
 
 impl Symbol {
+    /// Whether a function parameter given this name stands for the thing itself, not its value.
+    pub(crate) const fn is_passed_by_name(self) -> bool {
+        match self {
+            Self::Series(_) => true,
+            #[cfg(feature = "strategy")]
+            Self::Leg(_) | Self::Group(_) | Self::Universe(_) => true,
+            _ => false,
+        }
+    }
+
     pub(crate) const fn kind(self) -> &'static str {
         match self {
             Self::Input(_) => "an input",
+            #[cfg(feature = "strategy")]
             Self::Instrument(_) => "an instrument",
+            #[cfg(feature = "strategy")]
             Self::Universe(_) => "a universe",
             Self::Series(_) => "a series",
             Self::Let(_) => "a let",
             Self::Define(_) => "a function",
             Self::Var(_) => "a var",
+            #[cfg(feature = "strategy")]
             Self::Leg(_) => "a leg",
+            #[cfg(feature = "strategy")]
             Self::Group(_) => "a group",
+            #[cfg(feature = "strategy")]
             Self::Indicator(_) => "a used indicator",
         }
     }
@@ -273,7 +283,7 @@ impl Symbol {
 
 /// Compile state; one per check.
 pub(crate) struct Compiler<'a> {
-    pub(crate) tree: &'a Strategy,
+    pub(crate) tree: &'a Script,
     pub(crate) limits: &'a Limits,
     pub(crate) diags: Diagnostics,
     pub(crate) path: Vec<String>,
@@ -282,44 +292,28 @@ pub(crate) struct Compiler<'a> {
     pub(crate) inputs: Vec<InputDef>,
     pub(crate) input_specs: Vec<InputSpec>,
     pub(crate) input_values: Vec<(Value, Ty)>,
-    pub(crate) instruments: Vec<InstrumentDef>,
-    pub(crate) universes: Vec<UniverseDef>,
     pub(crate) series: Vec<SeriesDef>,
-    pub(crate) series_universe: Vec<Option<usize>>,
     pub(crate) nodes: Vec<NodeDef>,
     pub(crate) node_keys: HashMap<String, usize>,
     pub(crate) node_ready: Vec<(usize, usize)>,
     pub(crate) vars: Vec<VarDef>,
-    pub(crate) legs: Vec<LegDef>,
-    pub(crate) groups: Vec<GroupDef>,
-    pub(crate) unnamed_legs: HashMap<(usize, usize), usize>,
-    pub(crate) rule_item: usize,
-    pub(crate) rule_orders: usize,
     pub(crate) let_stack: Vec<String>,
     pub(crate) define_stack: Vec<String>,
     pub(crate) budget: usize,
     pub(crate) loop_slots: usize,
-    pub(crate) capital: Option<f64>,
-    pub(crate) product: crate::tree::Product,
     pub(crate) uneven_warned: HashSet<String>,
-    pub(crate) orders: usize,
-    pub(crate) intraday_orders: usize,
     pub(crate) rules: Vec<RuleIr>,
-    pub(crate) schedule: ScheduleIr,
-    pub(crate) risk: RiskIr,
     pub(crate) form: Form,
     pub(crate) chart_timeframe: Timeframe,
     pub(crate) chart: Option<ChartIr>,
     /// Ranges of the counted loops being lowered, by slot.
     pub(crate) loop_ranges: Vec<(usize, i64, i64)>,
-    /// Calls of used indicators and the copies they read.
-    pub(crate) instances: crate::uses::Instances,
-    /// Leading items copied from used indicators, which the user did not write.
-    pub(crate) copied: usize,
+    #[cfg(feature = "strategy")]
+    pub(crate) strategy: StrategyState,
 }
 
 impl<'a> Compiler<'a> {
-    fn new(tree: &'a Strategy, limits: &'a Limits, context: &Context) -> Self {
+    fn new(tree: &'a Script, limits: &'a Limits, context: &Context) -> Self {
         Self {
             tree,
             limits,
@@ -330,39 +324,25 @@ impl<'a> Compiler<'a> {
             inputs: Vec::new(),
             input_specs: Vec::new(),
             input_values: Vec::new(),
-            instruments: Vec::new(),
-            universes: Vec::new(),
             series: Vec::new(),
-            series_universe: Vec::new(),
             nodes: Vec::new(),
             node_keys: HashMap::new(),
             node_ready: Vec::new(),
             vars: Vec::new(),
-            legs: Vec::new(),
-            groups: Vec::new(),
-            unnamed_legs: HashMap::new(),
-            rule_item: 0,
-            rule_orders: 0,
             let_stack: Vec::new(),
             define_stack: Vec::new(),
             budget: LOWERING_BUDGET,
             loop_slots: 0,
-            capital: None,
-            product: crate::tree::Product::Intraday,
             uneven_warned: HashSet::new(),
-            orders: 0,
-            intraday_orders: 0,
             rules: Vec::new(),
-            schedule: ScheduleIr::default(),
-            risk: RiskIr::default(),
             form: tree.form,
             chart_timeframe: context
                 .chart_timeframe
                 .unwrap_or(Timeframe::Minutes { n: 1 }),
             chart: None,
             loop_ranges: Vec::new(),
-            instances: crate::uses::Instances::new(),
-            copied: 0,
+            #[cfg(feature = "strategy")]
+            strategy: StrategyState::default(),
         }
     }
 
@@ -374,8 +354,11 @@ impl<'a> Compiler<'a> {
         self.check_size();
         self.declare_names();
         self.declare_inputs(inputs);
+        #[cfg(feature = "strategy")]
         self.declare_markets();
+        self.declare_all_series();
         self.declare_settings();
+        #[cfg(feature = "strategy")]
         self.collect_legs();
         self.compile_blocks();
         self.compile_chart();
@@ -419,7 +402,7 @@ impl<'a> Compiler<'a> {
             self.error(
                 "too_large",
                 format!(
-                    "the strategy has {nodes} parts; at most {} are allowed",
+                    "the script has {nodes} parts; at most {} are allowed",
                     self.limits.tree_nodes
                 ),
                 self.tree.span,
