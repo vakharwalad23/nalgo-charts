@@ -73,7 +73,9 @@ PLUGINS = plugins
 # Only what every browser with WebGL2 can run
 WASM_OPT = packages/web/node_modules/.bin/wasm-opt -O3 --enable-bulk-memory --enable-multivalue \
 	--enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext
-WASM_CHART = cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
+# Sources are fetched first, since the flags name their folder
+WASM_FLAGS = cargo fetch --locked --quiet && export RUSTFLAGS="$$(scripts/rust-flags.sh)"
+WASM_CHART = $(WASM_FLAGS) && cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
 
 wasm: ## the chart with its plugins, the core alone and the indicator language, in dist/wasm
 	mkdir -p dist/wasm
@@ -82,7 +84,7 @@ wasm: ## the chart with its plugins, the core alone and the indicator language, 
 	$(WASM_CHART) --features "$(PLUGINS)"
 	$(WASM_OPT) $(WASM_TARGET)/chart_core.wasm -o dist/wasm/nalgo_chart_core.wasm & core=$$!; \
 	$(WASM_OPT) $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm -o dist/wasm/nalgo_chart.wasm && wait $$core
-	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
+	$(WASM_FLAGS) && cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
 	cp $(LOADER) dist/wasm/
 	cargo run -q -p nalgo-charts-indicators --example built_ins --locked > dist/wasm/built_ins.mjs

@@ -13,6 +13,12 @@ const bytes = read('nalgo_chart_core.wasm');
 const MOST_CORE = 135_000;
 const MOST_FULL = 255_000;
 
+test('no module names the folders of the machine that built it', () => {
+  for (const name of ['nalgo_chart_core.wasm', 'nalgo_chart.wasm', 'nalgo_indicators.wasm']) {
+    assert.doesNotMatch(read(name).toString('latin1'), /\/Users\/|\/home\/|\.cargo|\.rustup/, name);
+  }
+});
+
 test('the core draws a chart without any plugin', async () => {
   const { exports: e } = await loadChart(bytes);
   const absent = [

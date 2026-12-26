@@ -18,9 +18,9 @@ name too.
 
 | Module | Holds | gzip -9 | raw |
 |---|---|---|---|
-| `nalgo_chart_core.wasm` | the core alone | 121,834 | 282,695 |
-| `nalgo_chart.wasm` | the core and every plugin | 250,470 | 587,597 |
-| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,291 | 519,702 |
+| `nalgo_chart_core.wasm` | the core alone | 121,732 | 282,112 |
+| `nalgo_chart.wasm` | the core and every plugin | 250,353 | 586,669 |
+| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,199 | 517,990 |
 
 Name the plugins to build another set as `nalgo_chart.wasm`:
 
