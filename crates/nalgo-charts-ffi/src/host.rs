@@ -331,27 +331,25 @@ impl ChartHost {
             .body
             .as_ref()
             .filter(|b| b.revision == revision && b.theme == theme && b.settings == settings);
-        let frame = match kept {
-            Some(body) => {
-                self.frame.truncate(body.end);
-                body.frame.clone()
-            }
-            None => {
-                self.frame.clear();
-                let frame = self.chart.frame();
-                self.chart.render_with(&mut self.frame, &frame, Layer::Body);
-                self.body = Some(Body {
-                    revision,
-                    theme,
-                    settings,
-                    end: self.frame.mark(),
-                    frame: frame.clone(),
-                });
-                frame
-            }
-        };
-        self.chart
-            .render_with(&mut self.frame, &frame, Layer::Pointer);
+        if let Some(body) = kept {
+            self.frame.truncate(body.end);
+        } else {
+            self.frame.clear();
+            let mut frame = self.chart.frame();
+            self.chart
+                .render_with(&mut self.frame, &mut frame, Layer::Body);
+            self.body = Some(Body {
+                revision,
+                theme,
+                settings,
+                end: self.frame.mark(),
+                frame,
+            });
+        }
+        if let Some(body) = &mut self.body {
+            self.chart
+                .render_with(&mut self.frame, &mut body.frame, Layer::Pointer);
+        }
         self.frame.finish();
         self.frame.words.len()
     }
@@ -361,24 +359,27 @@ impl ChartHost {
     /// overlay as images and draws base, live, overlay, then top over each other, so a tick or a
     /// hover repaints a few dozen calls instead of the whole chart.
     pub fn render_layers(&mut self) -> bool {
-        let frame = self.chart.frame();
+        let mut frame = self.chart.frame();
         let key = self.chart.base_key(&frame);
         let fresh = self.base_key != Some(key);
         if fresh {
             self.base.clear();
-            self.chart.render_with(&mut self.base, &frame, Layer::Base);
+            self.chart
+                .render_with(&mut self.base, &mut frame, Layer::Base);
             self.base_split = self.base.mark().words();
             self.chart
-                .render_with(&mut self.base, &frame, Layer::Overlay);
+                .render_with(&mut self.base, &mut frame, Layer::Overlay);
             self.base.finish();
             self.base_key = Some(key);
         }
         self.live.clear();
-        self.chart.render_with(&mut self.live, &frame, Layer::Live);
-        self.live_split = self.live.mark().words();
-        self.chart.render_with(&mut self.live, &frame, Layer::Top);
         self.chart
-            .render_with(&mut self.live, &frame, Layer::Pointer);
+            .render_with(&mut self.live, &mut frame, Layer::Live);
+        self.live_split = self.live.mark().words();
+        self.chart
+            .render_with(&mut self.live, &mut frame, Layer::Top);
+        self.chart
+            .render_with(&mut self.live, &mut frame, Layer::Pointer);
         self.live.finish();
         fresh
     }

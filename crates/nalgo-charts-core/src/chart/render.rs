@@ -17,31 +17,29 @@ impl Chart {
     /// frame.
     pub fn render_layer(&self, p: &mut dyn Painter, layer: Layer) -> Frame {
         let mut frame = self.frame();
-        self.render_with(p, &frame, layer);
-        frame.layer = layer;
+        self.render_with(p, &mut frame, layer);
         frame
     }
 
     /// Draws one part of a frame with the layout and scales of `frame()` taken earlier in the
     /// same state, so a host drawing several layers fits the scales once.
-    pub fn render_with(&self, p: &mut dyn Painter, frame: &Frame, layer: Layer) {
-        let frame = Frame {
-            layer,
-            ..frame.clone()
-        };
+    /// `frame.layer` tells afterwards which part was drawn.
+    pub fn render_with(&self, p: &mut dyn Painter, frame: &mut Frame, layer: Layer) {
+        frame.layer = layer;
+        let frame = &*frame;
         if layer.bars() {
-            self.draw_scene(p, &frame);
+            self.draw_scene(p, frame);
         } else if layer == Layer::Overlay {
             p.clip(frame.layout.plot);
-            self.paint_plugins(&frame, Place::Overlay, p);
+            self.paint_plugins(frame, Place::Overlay, p);
             p.unclip();
         } else if layer == Layer::Top {
-            self.draw_top(p, &frame);
+            self.draw_top(p, frame);
         }
         if layer.pointer() {
-            self.draw_crosshair(p, &frame);
-            self.draw_legend(p, &frame);
-            self.paint_plugins(&frame, Place::Pointer, p);
+            self.draw_crosshair(p, frame);
+            self.draw_legend(p, frame);
+            self.paint_plugins(frame, Place::Pointer, p);
         }
     }
 

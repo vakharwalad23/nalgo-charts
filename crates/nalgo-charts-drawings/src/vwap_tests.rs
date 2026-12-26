@@ -73,7 +73,7 @@ fn a_trade_moves_only_the_last_part_and_the_cached_layers_hold() {
     c.settings.volume = false;
     let drawn = |c: &Chart, layer| {
         let mut r = Recorder::default();
-        c.render_with(&mut r, &c.frame(), layer);
+        c.render_with(&mut r, &mut c.frame(), layer);
         r.ops
     };
     let (key, overlay) = (c.base_key(&c.frame()), drawn(&c, Layer::Overlay));

@@ -169,10 +169,11 @@ fn layer_splits_part_each_layered_frame_where_its_second_layer_starts() {
         assert!(host.render_layers());
         let frame = host.chart.frame();
         let alone = |layers: &[Layer]| {
+            let mut frame = frame.clone();
             let mut f = FrameBuffer::default();
             f.set_mesh(mesh);
             for layer in layers {
-                host.chart.render_with(&mut f, &frame, *layer);
+                host.chart.render_with(&mut f, &mut frame, *layer);
             }
             f.finish();
             f.words

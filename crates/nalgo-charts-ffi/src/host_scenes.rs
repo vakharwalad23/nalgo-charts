@@ -162,7 +162,7 @@ impl ChartHost {
         };
         // Bars align to the pixels of the surface they are drawn on
         self.chart.set_device_scale(scale);
-        let frame = self.chart.frame();
+        let mut frame = self.chart.frame();
         let (w, h) = self.chart.size();
         let key = (self.chart.base_key(&frame), scale.to_bits());
         let mut flags = SceneFlags::READY;
@@ -171,10 +171,10 @@ impl ChartHost {
             let b = &mut g.base.scene;
             b.begin(w, h, scale);
             self.chart
-                .render_with(&mut b.painter(&mut g.atlas), &frame, Layer::Base);
+                .render_with(&mut b.painter(&mut g.atlas), &mut frame, Layer::Base);
             g.base.split = b.seal();
             self.chart
-                .render_with(&mut b.painter(&mut g.atlas), &frame, Layer::Overlay);
+                .render_with(&mut b.painter(&mut g.atlas), &mut frame, Layer::Overlay);
             g.base.finish();
             g.base_key = Some(key);
             flags |= SceneFlags::BASE;
@@ -182,12 +182,12 @@ impl ChartHost {
         let l = &mut g.live.scene;
         l.begin(w, h, scale);
         self.chart
-            .render_with(&mut l.painter(&mut g.atlas), &frame, Layer::Live);
+            .render_with(&mut l.painter(&mut g.atlas), &mut frame, Layer::Live);
         g.live.split = l.seal();
         self.chart
-            .render_with(&mut l.painter(&mut g.atlas), &frame, Layer::Top);
+            .render_with(&mut l.painter(&mut g.atlas), &mut frame, Layer::Top);
         self.chart
-            .render_with(&mut l.painter(&mut g.atlas), &frame, Layer::Pointer);
+            .render_with(&mut l.painter(&mut g.atlas), &mut frame, Layer::Pointer);
         g.live.finish();
         if g.sync_atlas() {
             flags |= SceneFlags::ATLAS;
