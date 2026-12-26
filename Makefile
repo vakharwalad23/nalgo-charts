@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web test test-rust test-rust-published test-web test-package docs wasm web bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources libraries bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -9,6 +9,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
 	npm --prefix packages/web ci --no-audit --no-fund
 	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
+	cd packages/flutter && flutter pub get
 
 hooks: ## check commit messages, branch names and ASCII before they leave this clone
 	git config core.hooksPath .githooks
@@ -20,7 +21,7 @@ LOADER = $(addprefix crates/nalgo-charts-ffi/web/,$(foreach m,nalgo_chart zone l
 BROWSERS = chromium webkit
 
 check: ## format, lints, types, licenses and ASCII, all at once
-	@$(MAKE) --no-print-directory -j6 check-text check-format check-lints check-lints-published check-licenses check-web
+	@$(MAKE) --no-print-directory -j7 check-text check-format check-lints check-lints-published check-licenses check-web check-flutter
 
 check-text:
 	scripts/ascii-check.sh
@@ -46,8 +47,12 @@ check-web:
 	cd packages/web && node_modules/.bin/prettier --log-level warn --check src test '*.json' '*.mjs' '*.md'
 	cd packages/web && node_modules/.bin/ngc -p . --noEmit
 
+check-flutter: flutter-sources
+	cd packages/flutter && dart format --output=none --set-exit-if-changed lib test hook example/lib
+	cd packages/flutter && flutter analyze
+
 test: ## every test
-	@$(MAKE) --no-print-directory -j4 test-rust test-rust-published test-web test-package
+	@$(MAKE) --no-print-directory -j5 test-rust test-rust-published test-web test-package test-flutter
 
 test-rust:
 	cargo test --workspace --all-features --locked
@@ -62,6 +67,18 @@ test-web: wasm
 test-package: web
 	cd packages/web && node --test 'test/*.test.mjs'
 	cd packages/web && node_modules/.bin/playwright test
+
+test-flutter: flutter
+	cd packages/flutter && flutter test
+	$(MAKE) --no-print-directory test-flutter-web
+
+# The WebAssembly half of the package, in the browser the web package is tested in. The test server
+# offers the folder of the tests as the page's root
+test-flutter-web:
+	mkdir -p packages/flutter/test/assets/packages/nalgo_charts
+	ln -sfn ../../../../wasm packages/flutter/test/assets/packages/nalgo_charts/wasm
+	cd packages/flutter && CHROME_EXECUTABLE="$$(cd ../web && node -p "require('@playwright/test').chromium.executablePath()")" \
+		flutter test --platform chrome test/web_engine_test.dart
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
@@ -95,6 +112,21 @@ web: wasm ## the npm package, in packages/web
 	cp -R dist/wasm packages/web/wasm
 	cp LICENSE NOTICE packages/web/
 	cd packages/web && node_modules/.bin/ngc -p .
+
+FLUTTER = packages/flutter
+
+flutter: wasm flutter-sources ## the files the Flutter package holds beside its sources
+	rm -rf $(FLUTTER)/wasm && mkdir $(FLUTTER)/wasm
+	cp $(foreach f,nalgo_chart.mjs zone.mjs nalgo_chart.wasm nalgo_indicators.wasm,dist/wasm/$(f)) $(FLUTTER)/wasm/
+
+flutter-sources:
+	mkdir -p $(FLUTTER)/wasm
+	cp LICENSE NOTICE $(FLUTTER)/
+	cargo run -q -p nalgo-charts-indicators --example built_ins --locked -- dart > $(FLUTTER)/lib/src/built_ins.dart
+	cd $(FLUTTER) && dart format lib/src/built_ins.dart >/dev/null
+
+libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
+	scripts/libraries.sh
 
 bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
