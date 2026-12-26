@@ -9,8 +9,9 @@ const VERSION: f64 = 1.0;
 
 impl Chart {
     /// What the reader changed, as `{"version": 1, "panes": {id: share}, "plugins": {id: state}}`.
-    /// Bars, the theme and the settings are the host's own and not in it. The saved state of a
-    /// plugin this chart does not have is written out again as it came.
+    /// The host keeps what is its own: bars, the theme, the settings with the chart type, compared
+    /// symbols, orders and shapes; a replay is not in it either. The saved state of a plugin this
+    /// chart does not have is written out again as it came.
     pub fn save_state(&self) -> Json {
         let shares = self.pane_shares.iter();
         let panes = shares.map(|(id, share)| (id.to_owned(), Json::Number(*share)));

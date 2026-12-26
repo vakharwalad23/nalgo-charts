@@ -160,10 +160,20 @@ it back. The state of a plugin this chart does not have is kept and written out 
 
 - Saved: pane heights, drawings, indicators, alerts, volume profile rows, session shading and pattern
   settings.
-- Not saved, because the app sets it each time: bars, theme, settings, compared symbols, orders and
-  shapes. A replay and the chart type are not saved either.
 - Load the indicator language first. An indicator that does not compile is kept in the state, but it
   is not on the chart.
+
+The rest is left out, and an app that wants it back stores it itself and sets it again:
+
+| Left out | Why |
+|---|---|
+| orders, trade marks | the app's own data, which may have changed since |
+| shapes | the app places them |
+| compared symbols | their bars come from the app |
+| the chart type, Renko among them, and the other settings | they are the app's preferences, often one set for all charts |
+| the theme and the look | the same |
+| a replay | it ends with the visit |
+| the bars and the part of them on screen | the app loads them |
 
 ## Shapes from JavaScript and Dart
 
