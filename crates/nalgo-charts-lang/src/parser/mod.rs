@@ -262,6 +262,7 @@ impl Parser {
             Tok::Number(n) => format!("number {n}"),
             Tok::Percent(n) => format!("{n}%"),
             Tok::Duration(n, unit) => format!("duration {n}{}", unit.suffix()),
+            Tok::BarLength(tf) => format!("bar length {}", crate::printer::timeframe_text(*tf)),
             Tok::Time(_) => "a time".to_owned(),
             Tok::Date(d) => format!("date {d}"),
             Tok::Str(_) => "a string".to_owned(),

@@ -63,7 +63,7 @@ impl ScaleScan {
 
 fn closed(b: &Bar) -> nalgo_charts_patterns::Bar {
     nalgo_charts_patterns::Bar {
-        time: b.time.div_euclid(1000),
+        time: b.time,
         open: b.open,
         high: b.high,
         low: b.low,

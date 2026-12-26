@@ -1,6 +1,6 @@
 //! Declarations: products, inputs, vars, types, selectors, universes and timeframes.
 
-use nalgo_charts_time::Date;
+use nalgo_charts_time::{DAY_MS, Date};
 use serde::{Deserialize, Serialize};
 
 use super::Expr;
@@ -252,86 +252,118 @@ pub enum UniverseSource {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "unit", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Timeframe {
-    /// Every trade.
-    Tick,
-    /// N seconds, under a day.
+    /// N trades.
+    Ticks {
+        /// Trades.
+        n: u32,
+    },
+    /// N milliseconds.
+    Millis {
+        /// Milliseconds.
+        n: u32,
+    },
+    /// N seconds.
     Seconds {
         /// Seconds.
         n: u32,
     },
-    /// N minutes, under a day.
+    /// N minutes.
     Minutes {
         /// Minutes.
         n: u32,
     },
-    /// N hours, under a day.
+    /// N hours.
     Hours {
         /// Hours.
         n: u32,
     },
     /// The sessions of N dates, counted from 1970-01-01.
     Days {
-        /// Days, up to 366.
+        /// Days.
         n: u32,
     },
     /// The sessions of N weeks from Monday, counted from the week of 1970-01-01.
     Weeks {
-        /// Weeks, up to 52.
+        /// Weeks.
         n: u32,
     },
     /// The sessions of N calendar months, counted from a January.
     Months {
-        /// Months, up to 120.
+        /// Months.
+        n: u32,
+    },
+    /// The sessions of N calendar years, counted from the year 0.
+    Years {
+        /// Years.
         n: u32,
     },
 }
 
-const DAY_SECONDS: i64 = 86_400;
+/// The longest bar, a hundred years.
+const LONGEST_MS: i64 = 100 * 366 * DAY_MS;
 
 impl Timeframe {
     /// How a timeframe is written, for messages.
-    pub const WRITTEN: &'static str = "tick, seconds, minutes or hours under a day such as 30s, 5m or 4h, or 1d, 3d, 1w, 1mo, 3mo";
+    pub const WRITTEN: &'static str = "a whole number of ms, s, m, h, d, w, mo or y up to a hundred years, such as 250ms, 5m, 4h, 1d or 1mo, or tick or a number of trades such as 100t";
+
+    /// Every trade.
+    pub const TICK: Self = Self::Ticks { n: 1 };
 
     /// One session.
     pub const DAY: Self = Self::Days { n: 1 };
 
-    /// Length in seconds of a bar shorter than a day; `None` for ticks and longer bars.
-    pub const fn intraday_seconds(self) -> Option<i64> {
+    /// Length in milliseconds of a bar that does not follow the calendar; `None` for ticks, days
+    /// and longer units.
+    pub const fn fixed_ms(self) -> Option<i64> {
         match self {
-            Self::Seconds { n } => Some(n as i64),
-            Self::Minutes { n } => Some(n as i64 * 60),
-            Self::Hours { n } => Some(n as i64 * 3_600),
-            Self::Tick | Self::Days { .. } | Self::Weeks { .. } | Self::Months { .. } => None,
+            Self::Millis { .. }
+            | Self::Seconds { .. }
+            | Self::Minutes { .. }
+            | Self::Hours { .. } => Some(self.rank()),
+            _ => None,
         }
+    }
+
+    /// Length in milliseconds of a fixed bar shorter than a day, which counts from its session's
+    /// open; a longer one counts from 1970-01-01 in UTC.
+    pub const fn intraday_ms(self) -> Option<i64> {
+        match self.fixed_ms() {
+            Some(ms) if ms < DAY_MS => Some(ms),
+            _ => None,
+        }
+    }
+
+    /// Whether a bar is a number of trades.
+    pub const fn is_ticks(self) -> bool {
+        matches!(self, Self::Ticks { .. })
     }
 
     /// Whether its number is one the language takes.
     pub const fn is_valid(self) -> bool {
         match self {
-            Self::Tick => true,
-            Self::Seconds { n } => n > 0 && (n as i64) < DAY_SECONDS,
-            Self::Minutes { n } => n > 0 && n < 24 * 60,
-            Self::Hours { n } => n > 0 && n < 24,
-            Self::Days { n } => n > 0 && n <= 366,
-            Self::Weeks { n } => n > 0 && n <= 52,
-            Self::Months { n } => n > 0 && n <= 120,
+            Self::Ticks { n } => n > 0,
+            _ => 0 < self.rank() && self.rank() <= LONGEST_MS,
         }
     }
 
-    /// Reads a timeframe as a series is written: `tick`, `30s`, `5m`, `4h`, `1d`, `1w` or `3mo`.
+    /// Reads a timeframe as a series is written: `tick`, `100t`, `250ms`, `30s`, `5m`, `4h`, `1d`,
+    /// `1w`, `3mo` or `1y`.
     pub fn from_text(text: &str) -> Option<Self> {
         if text == "tick" {
-            return Some(Self::Tick);
+            return Some(Self::TICK);
         }
         let digits = text.bytes().take_while(u8::is_ascii_digit).count();
         let n: u32 = text.get(..digits)?.parse().ok()?;
         let timeframe = match text.get(digits..)? {
+            "t" => Self::Ticks { n },
+            "ms" => Self::Millis { n },
             "s" => Self::Seconds { n },
             "m" => Self::Minutes { n },
             "h" => Self::Hours { n },
             "d" => Self::Days { n },
             "w" => Self::Weeks { n },
             "mo" => Self::Months { n },
+            "y" => Self::Years { n },
             _ => return None,
         };
         timeframe.is_valid().then_some(timeframe)
@@ -339,44 +371,64 @@ impl Timeframe {
 
     /// Whether whole bars of this timeframe fill every bar of a longer one.
     pub const fn divides(self, longer: Self) -> bool {
+        if let (Some(a), Some(b)) = (self.fixed_ms(), longer.fixed_ms()) {
+            return b % a == 0;
+        }
+        if let (Some(a), Some(b)) = (self.months(), longer.months()) {
+            return b.is_multiple_of(a);
+        }
         match (self, longer) {
+            (Self::Ticks { n: a }, Self::Ticks { n: b })
+            | (Self::Days { n: a }, Self::Days { n: b })
+            | (Self::Weeks { n: a }, Self::Weeks { n: b }) => b.is_multiple_of(a),
+            (_, Self::Ticks { .. }) => false,
             // Weeks straddle months and several days straddle both
-            (Self::Days { n: 1 }, Self::Weeks { .. } | Self::Months { .. }) => true,
-            (Self::Days { n: a }, Self::Days { n: b })
-            | (Self::Weeks { n: a }, Self::Weeks { n: b })
-            | (Self::Months { n: a }, Self::Months { n: b }) => b.is_multiple_of(a),
-            _ => match (self.intraday_seconds(), longer.intraday_seconds()) {
-                (Some(a), Some(b)) => b % a == 0,
-                (Some(_), None) => !matches!(longer, Self::Tick),
-                _ => matches!(self, Self::Tick),
-            },
+            (Self::Ticks { .. }, _) | (Self::Days { n: 1 }, _) => {
+                longer.fixed_ms().is_none() || self.is_ticks()
+            }
+            // A session's last bar is cut at the close, so any bar of up to a day fits
+            _ => matches!(self.fixed_ms(), Some(ms) if ms <= DAY_MS),
         }
     }
 
-    /// Which bar of this timeframe a date falls in; `None` for bars shorter than a day.
+    const fn months(self) -> Option<u64> {
+        match self {
+            Self::Months { n } => Some(n as u64),
+            Self::Years { n } => Some(n as u64 * 12),
+            _ => None,
+        }
+    }
+
+    /// Which bar of this timeframe a date falls in; `None` for one that does not follow the
+    /// calendar.
     pub fn bucket_of(self, date: Date) -> Option<i64> {
         // 1970-01-01 lies in the week of the Monday three days before it
         let week = (date.week() + 3).div_euclid(7);
+        let month = date.year() * 12 + i32::from(date.month()) - 1;
         let (count, n) = match self {
             Self::Days { n } => (date.epoch_days(), n),
             Self::Weeks { n } => (week, n),
-            Self::Months { n } => (date.year() * 12 + i32::from(date.month()) - 1, n),
+            Self::Months { n } => (month, n),
+            Self::Years { n } => (date.year(), n),
             _ => return None,
         };
         Some(i64::from(count).div_euclid(i64::from(n.max(1))))
     }
 
-    /// A rank where a smaller value is a faster series.
+    /// A rank where a smaller value is a faster series: the length in milliseconds, 0 for ticks.
     pub const fn rank(self) -> i64 {
-        match self {
-            Self::Tick => 0,
-            Self::Seconds { n } => n as i64,
-            Self::Minutes { n } => n as i64 * 60,
-            Self::Hours { n } => n as i64 * 3_600,
-            Self::Days { n } => n as i64 * DAY_SECONDS,
-            Self::Weeks { n } => n as i64 * 7 * DAY_SECONDS,
-            Self::Months { n } => n as i64 * 31 * DAY_SECONDS,
-        }
+        let (n, unit) = match self {
+            Self::Ticks { .. } => return 0,
+            Self::Millis { n } => (n, 1),
+            Self::Seconds { n } => (n, 1_000),
+            Self::Minutes { n } => (n, 60_000),
+            Self::Hours { n } => (n, 3_600_000),
+            Self::Days { n } => (n, DAY_MS),
+            Self::Weeks { n } => (n, 7 * DAY_MS),
+            Self::Months { n } => (n, 31 * DAY_MS),
+            Self::Years { n } => (n, 366 * DAY_MS),
+        };
+        (n as i64).saturating_mul(unit)
     }
 }
 
@@ -389,31 +441,52 @@ mod tests {
     }
 
     #[test]
-    fn timeframes_run_from_a_second_to_years() {
+    fn timeframes_run_from_a_millisecond_to_years() {
         for text in [
-            "tick", "1s", "90s", "7m", "720m", "4h", "3d", "2w", "3mo", "12mo",
+            "tick", "100t", "1ms", "250ms", "1s", "90s", "7m", "1440m", "4h", "12h", "36h", "3d",
+            "2w", "3mo", "12mo", "1y", "100y",
         ] {
             assert_eq!(crate::printer::timeframe_text(tf(text)), text);
         }
+        assert_eq!(tf("1t"), Timeframe::TICK);
         for bad in [
-            "0m", "1440m", "24h", "86400s", "367d", "53w", "121mo", "5", "m", "5y", "-1m",
+            "0m",
+            "0t",
+            "101y",
+            "4294967295y",
+            "5",
+            "m",
+            "5q",
+            "-1m",
+            "1.5h",
+            "5M",
         ] {
             assert_eq!(Timeframe::from_text(bad), None, "{bad}");
         }
-        let mut sorted = ["1mo", "2w", "1s", "1d", "4h", "90s", "1w", "3d"].map(tf);
+        let mut sorted = ["1y", "1mo", "2w", "1s", "1d", "1ms", "4h", "tick", "3d"].map(tf);
         sorted.sort_by_key(|t| t.rank());
-        let order = ["1s", "90s", "4h", "1d", "3d", "1w", "2w", "1mo"].map(tf);
+        let order = ["tick", "1ms", "1s", "4h", "1d", "3d", "2w", "1mo", "1y"].map(tf);
         assert_eq!(sorted, order);
     }
 
     #[test]
     fn a_longer_bar_is_made_of_whole_shorter_ones() {
         for (a, b) in [
+            ("1ms", "1s"),
             ("30s", "1m"),
             ("5m", "1h"),
             ("7m", "1d"),
             ("1d", "1mo"),
+            ("1d", "1y"),
             ("2w", "4w"),
+            ("3mo", "1y"),
+            ("1y", "24mo"),
+            ("12h", "36h"),
+            ("24h", "1d"),
+            ("tick", "100t"),
+            ("10t", "100t"),
+            ("100t", "1m"),
+            ("tick", "1d"),
         ] {
             assert!(tf(a).divides(tf(b)), "{a} {b}");
         }
@@ -423,6 +496,12 @@ mod tests {
             ("1w", "1mo"),
             ("2d", "1w"),
             ("1d", "1h"),
+            ("5mo", "1y"),
+            ("36h", "3d"),
+            ("1d", "48h"),
+            ("30t", "100t"),
+            ("1m", "100t"),
+            ("1ms", "tick"),
         ] {
             assert!(!tf(a).divides(tf(b)), "{a} {b}");
         }
@@ -437,6 +516,8 @@ mod tests {
         assert!(same("3mo", "2026-10-01", "2026-12-31"));
         assert!(!same("3mo", "2026-09-30", "2026-10-01"));
         assert!(same("12mo", "2026-01-01", "2026-12-31"));
+        assert!(same("1y", "2026-01-01", "2026-12-31"));
+        assert!(!same("1y", "2026-12-31", "2027-01-01"));
         assert!(!same("1d", "2026-10-12", "2026-10-13"));
         assert_eq!(tf("4h").bucket_of(date("2026-10-12")), None);
     }

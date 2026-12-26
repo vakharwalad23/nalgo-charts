@@ -135,7 +135,8 @@ impl Compiler<'_> {
     /// Whether a series built from the chart at `timeframe` can be built on this chart.
     pub(crate) fn check_chart_timeframe(&mut self, timeframe: Timeframe, span: Span) {
         let chart = self.chart_timeframe;
-        if timeframe == Timeframe::Tick || timeframe.rank() < chart.rank() {
+        let below = timeframe.rank() < chart.rank() || (timeframe.is_ticks() && !chart.is_ticks());
+        if below {
             self.error(
                 "timeframe_below_chart",
                 "a series built from the chart is as slow as the chart or slower",

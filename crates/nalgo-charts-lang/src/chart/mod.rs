@@ -87,7 +87,7 @@ impl ChartRunner {
         if program.chart.is_none() {
             return Err(ChartError::NotAnIndicator);
         }
-        let state = Self::fresh(&program);
+        let state = Self::fresh(&program, timeframe);
         Ok(Self {
             program,
             timeframe,
@@ -96,7 +96,7 @@ impl ChartRunner {
         })
     }
 
-    fn fresh(program: &Program) -> State {
+    fn fresh(program: &Program, timeframe: Timeframe) -> State {
         let higher = program
             .series
             .iter()
@@ -106,7 +106,7 @@ impl ChartRunner {
             .map(|(i, s)| Higher {
                 series: i,
                 timeframe: s.timeframe,
-                aggregator: Aggregator::new(s.timeframe),
+                aggregator: Aggregator::new(s.timeframe, timeframe),
                 drop_first: None,
             })
             .collect();
@@ -138,7 +138,7 @@ impl ChartRunner {
 
     /// Forgets every bar.
     pub fn reset(&mut self) {
-        self.state = Self::fresh(&self.program);
+        self.state = Self::fresh(&self.program, self.timeframe);
     }
 
     /// Runs from the start: the first `closed` bars close, the rest are evaluated as forming.
@@ -186,20 +186,18 @@ fn row_width(c: &ChartIr) -> usize {
     c.plots.len() * 2 + c.fills.len() * 3 + c.markers.len() * 2 + c.backgrounds.len()
 }
 
-// A bar's open and close: intraday bars end a timeframe later or at the close, longer bars
-// span the session
+// A bar's open and close: an intraday bar ends a timeframe later or at the close, a bar of trades
+// where it starts since only the next one tells, and a calendar bar spans the session
 fn span(timeframe: Timeframe, bar: &ChartBar, s: &SessionInfo) -> (Timestamp, Timestamp) {
-    match timeframe.intraday_seconds() {
-        Some(len) => (
-            bar.time,
-            bar.time.plus_seconds(len).min(if bar.time < s.close {
-                s.close
-            } else {
-                Timestamp::MAX
-            }),
-        ),
-        None => (s.open, s.close),
+    if timeframe.is_ticks() {
+        return (bar.time, bar.time);
     }
+    let Some(len) = timeframe.fixed_ms() else {
+        return (s.open, s.close);
+    };
+    let end = bar.time.plus_ms(len);
+    let cut = timeframe.intraday_ms().is_some() && bar.time < s.close;
+    (bar.time, if cut { end.min(s.close) } else { end })
 }
 
 fn stored(b: &BaseBar, s: &SessionInfo, sessions: &Sessions) -> StoredBar {
@@ -212,9 +210,9 @@ fn stored(b: &BaseBar, s: &SessionInfo, sessions: &Sessions) -> StoredBar {
             volume: b.volume,
             oi: b.oi,
             session: s.date,
-            open_offset: b.start.seconds_since(s.open),
-            close_offset: b.end.seconds_since(s.open),
-            start: b.start.seconds(),
+            open_offset: b.start.ms() - s.open.ms(),
+            close_offset: b.end.ms() - s.open.ms(),
+            start: b.start.ms(),
         },
         time: sessions.clock(b.start),
     }
@@ -222,9 +220,17 @@ fn stored(b: &BaseBar, s: &SessionInfo, sessions: &Sessions) -> StoredBar {
 
 // A longer series starting mid-bucket would build its first bar from part of the bucket
 fn starts_partway(h: &Higher, start: Timestamp, s: &SessionInfo, sessions: &Sessions) -> bool {
-    let into = start.seconds_since(s.open);
-    if let Some(len) = h.timeframe.intraday_seconds() {
-        return into.rem_euclid(len.max(1)) != 0;
+    let into = start.ms() - s.open.ms();
+    if h.timeframe.is_ticks() {
+        return false;
+    }
+    if let Some(len) = h.timeframe.fixed_ms() {
+        let from = if h.timeframe.intraday_ms().is_some() {
+            into
+        } else {
+            start.ms()
+        };
+        return from.rem_euclid(len.max(1)) != 0;
     }
     let bucket = h.timeframe.bucket_of(s.date);
     bucket.is_some()

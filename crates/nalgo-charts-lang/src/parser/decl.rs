@@ -327,20 +327,21 @@ impl Parser {
     fn timeframe(&mut self) -> PResult<Timeframe> {
         let span = self.span();
         if self.eat_word("tick") {
-            return Ok(Timeframe::Tick);
+            return Ok(Timeframe::TICK);
         }
-        let Tok::Duration(n, unit) = self.peek().tok else {
-            return self.fail(&format!("a timeframe: {}", Timeframe::WRITTEN));
+        let timeframe = match self.peek().tok {
+            Tok::BarLength(timeframe) => timeframe,
+            Tok::Duration(n, unit) => match unit {
+                DurationUnit::Seconds => Timeframe::Seconds { n },
+                DurationUnit::Minutes => Timeframe::Minutes { n },
+                DurationUnit::Hours => Timeframe::Hours { n },
+                DurationUnit::Days => Timeframe::Days { n },
+                DurationUnit::Weeks => Timeframe::Weeks { n },
+                DurationUnit::Months => Timeframe::Months { n },
+            },
+            _ => return self.fail(&format!("a timeframe: {}", Timeframe::WRITTEN)),
         };
         self.advance();
-        let timeframe = match unit {
-            DurationUnit::Seconds => Timeframe::Seconds { n },
-            DurationUnit::Minutes => Timeframe::Minutes { n },
-            DurationUnit::Hours => Timeframe::Hours { n },
-            DurationUnit::Days => Timeframe::Days { n },
-            DurationUnit::Weeks => Timeframe::Weeks { n },
-            DurationUnit::Months => Timeframe::Months { n },
-        };
         if timeframe.is_valid() {
             return Ok(timeframe);
         }

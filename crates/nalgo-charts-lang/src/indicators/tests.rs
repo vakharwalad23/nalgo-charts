@@ -19,7 +19,7 @@ fn bar(o: f64, h: f64, l: f64, c: f64) -> Bar {
         oi: None,
         session: day(5),
         open_offset: 0,
-        close_offset: 300,
+        close_offset: 300_000,
         start: 0,
     }
 }
@@ -36,8 +36,8 @@ fn wave(i: usize) -> Bar {
         close,
     );
     b.volume = 1000.0 + (i % 7) as f64 * 100.0;
-    b.open_offset = (i as i64) * 300;
-    b.close_offset = b.open_offset + 300;
+    b.open_offset = (i as i64) * 300_000;
+    b.close_offset = b.open_offset + 300_000;
     b
 }
 
@@ -277,8 +277,8 @@ fn sessions_restart_and_roll_over() {
     let mut first = bar(100.0, 110.0, 90.0, 105.0);
     first.open_offset = 0;
     let mut second = bar(105.0, 108.0, 101.0, 102.0);
-    second.open_offset = 300;
-    second.close_offset = 600;
+    second.open_offset = 300_000;
+    second.close_offset = 600_000;
     let mut next = bar(103.0, 104.0, 99.0, 100.0);
     next.session = day(6);
     let input = [first, second, next];

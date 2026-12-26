@@ -18,7 +18,7 @@ fn bar(o: f64, h: f64, l: f64, c: f64) -> Bar {
         oi: None,
         session: day(5),
         open_offset: 0,
-        close_offset: 300,
+        close_offset: 300_000,
         start: 0,
     }
 }

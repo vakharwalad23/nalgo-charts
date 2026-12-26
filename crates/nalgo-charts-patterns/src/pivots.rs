@@ -10,7 +10,7 @@ use crate::bars::Bar;
 pub struct Pivot {
     /// Bar index of the extreme.
     pub index: u64,
-    /// Bar open time of the extreme, Unix seconds.
+    /// Bar open time of the extreme, Unix milliseconds.
     pub time: i64,
     /// The high or low.
     pub price: f64,
@@ -167,7 +167,9 @@ mod tests {
     fn run(z: &mut Zigzag, bars: &[(f64, f64)]) -> Vec<Pivot> {
         bars.iter()
             .enumerate()
-            .filter_map(|(i, (h, l))| z.update(i as u64, &bar(i as i64 * 60, *h, *l), Some(1.0)))
+            .filter_map(|(i, (h, l))| {
+                z.update(i as u64, &bar(i as i64 * 60_000, *h, *l), Some(1.0))
+            })
             .collect()
     }
 

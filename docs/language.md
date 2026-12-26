@@ -112,6 +112,18 @@ plot sma(daily.close, 5) "Five days"
 A slower series is built from the chart's own bars. Its first bar is left out when the loaded bars
 start part way through it, and it reads the last closed bar, never the forming one.
 
+A timeframe is a whole number and a unit, up to a hundred years, or `tick`:
+
+| Written | Bars |
+|---|---|
+| `tick`, `100t` | One trade, or a number of trades |
+| `250ms`, `30s`, `5m`, `4h` | A fixed time from the session's open, cut at its close |
+| `24h`, `36h` | A fixed time of a day or more, counted from 1970 in UTC |
+| `1d`, `3d` | Trading days |
+| `1w`, `1mo`, `3mo`, `1y` | Weeks from Monday, calendar months and years |
+
+Days, weeks, months and years follow the exchange's time zone and sessions.
+
 ## Loops and functions
 
 ```nsl
@@ -390,7 +402,7 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `invalid_name` | error | A name that is not lowercase letters, digits and underscores starting with a letter. |
 | `invalid_number` | error | A number that cannot be read. |
 | `invalid_time` | error | A time of day that is not HH:MM or HH:MM:SS within the day. |
-| `invalid_timeframe` | error | A timeframe that is not tick, a length under a day such as 30s, 5m or 4h, up to 366d, 52w or 120mo. |
+| `invalid_timeframe` | error | A timeframe whose number is 0 or whose bars are longer than a hundred years. |
 | `loop_bound_unknown` | error | A counted loop end or a history offset in a loop that is not a whole constant or input. |
 | `loop_too_long` | error | A counted loop runs more times than the limit allows. |
 | `missing_argument` | error | A required argument is missing. |

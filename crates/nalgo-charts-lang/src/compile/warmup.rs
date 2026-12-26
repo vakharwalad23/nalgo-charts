@@ -6,18 +6,16 @@ use crate::indicators::candles;
 use crate::ir::NodeKind;
 use crate::tree::Timeframe;
 
-/// Bound on a session's length in seconds: no session outlasts a day.
-const LONGEST_SESSION: i64 = 24 * 60 * 60;
+/// Bound on a session's length: no session outlasts a day.
+const LONGEST_SESSION_MS: i64 = nalgo_charts_time::DAY_MS;
 
 /// Bars of `sessions` full sessions at this timeframe, plus one. History loaded before a
 /// mid-session start holds today's bars too, so a full previous session needs two sessions of bars.
 fn session_bars(tf: Timeframe, sessions: i64) -> usize {
-    match tf.intraday_seconds() {
-        Some(seconds) if seconds > 0 => {
-            (sessions * LONGEST_SESSION + seconds - 1) as usize / seconds as usize + 1
-        }
+    match tf.intraday_ms() {
+        Some(ms) if ms > 0 => ((sessions * LONGEST_SESSION_MS + ms - 1) / ms) as usize + 1,
         _ => match tf {
-            Timeframe::Tick => 1,
+            Timeframe::Ticks { .. } => 1,
             // A bar of several days holds as many sessions
             _ => sessions as usize,
         },

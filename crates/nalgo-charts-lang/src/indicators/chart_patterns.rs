@@ -182,8 +182,8 @@ mod tests {
             volume: 0.0,
             oi: None,
             session,
-            open_offset: i * 60,
-            close_offset: i * 60 + 60,
+            open_offset: i * 60_000,
+            close_offset: i * 60_000 + 60_000,
             start: 1_700_000_000 + i * 60,
         }
     }

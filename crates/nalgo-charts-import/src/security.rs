@@ -25,6 +25,8 @@ fn timeframe(text: &str) -> Result<Option<String>, ()> {
     };
     let written = match unit.as_str() {
         "" => format!("{n}m"),
+        "T" if n == 1 => "tick".to_owned(),
+        "T" => format!("{n}t"),
         "S" => format!("{n}s"),
         "D" | "d" => format!("{n}d"),
         "W" | "w" => format!("{n}w"),
@@ -91,7 +93,7 @@ impl Mapper {
             Miss::new(
                 pos,
                 what,
-                format!("timeframe {tf_text:?} has no counterpart; use minutes, S, D, W or M"),
+                format!("timeframe {tf_text:?} has no counterpart; use minutes, T, S, D, W or M"),
             )
         })?;
         let expression = a

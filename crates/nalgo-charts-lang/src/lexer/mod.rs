@@ -2,6 +2,7 @@
 //! with a keyword.
 
 use crate::diag::{Diagnostics, Span};
+use crate::tree::Timeframe;
 
 /// What a token is.
 #[derive(Clone, Debug, PartialEq)]
@@ -14,6 +15,8 @@ pub enum Tok {
     Percent(f64),
     /// A number followed directly by a unit: `5m`, `2h`, `1mo`.
     Duration(u32, DurationUnit),
+    /// A bar length that is no duration: `250ms`, `100t`, `1y`.
+    BarLength(Timeframe),
     /// A time of day `HH:MM` or `HH:MM:SS`, in seconds after midnight.
     Time(u32),
     /// A date `YYYY-MM-DD`.
@@ -332,6 +335,19 @@ fn number(cur: &mut Cursor<'_>, diagnostics: &mut Diagnostics) -> Option<Tok> {
         cur.pos += 1;
         return Some(Tok::Percent(value));
     }
+    let ends = |width: usize| !(cur.peek(width).is_ascii_alphanumeric() || cur.peek(width) == b'_');
+    if let Ok(n) = written.parse() {
+        let bars = match (cur.peek(0), cur.peek(1)) {
+            (b'm', b's') => Some((Timeframe::Millis { n }, 2)),
+            (b't', _) => Some((Timeframe::Ticks { n }, 1)),
+            (b'y', _) => Some((Timeframe::Years { n }, 1)),
+            _ => None,
+        };
+        if let Some((timeframe, width)) = bars.filter(|(_, width)| ends(*width)) {
+            cur.pos += width;
+            return Some(Tok::BarLength(timeframe));
+        }
+    }
     let unit = if cur.peek(0) == b'm' && cur.peek(1) == b'o' {
         Some((DurationUnit::Months, 2))
     } else {
@@ -345,7 +361,7 @@ fn number(cur: &mut Cursor<'_>, diagnostics: &mut Diagnostics) -> Option<Tok> {
         }
     };
     if let Some((unit, width)) = unit
-        && !(cur.peek(width).is_ascii_alphanumeric() || cur.peek(width) == b'_')
+        && ends(width)
     {
         cur.pos += width;
         let whole = written.contains('.').then_some(()).is_none();

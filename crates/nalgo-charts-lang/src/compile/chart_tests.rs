@@ -226,3 +226,18 @@ fn indicators_print_back_to_the_same_text() {
         c.diagnostics
     );
 }
+
+#[test]
+fn session_functions_work_on_the_shortest_bars_and_lengths_stay_limited() {
+    let shortest = Some(Timeframe::Millis { n: 1 });
+    let vwap = format!("{HEAD}plot sma(vwap(chart), 20) \"v\"\n");
+    let c = compiled(&vwap, shortest);
+    assert!(
+        !c.diagnostics.0.iter().any(|d| d.is_error()),
+        "{:?}",
+        c.diagnostics
+    );
+    let long = format!("{HEAD}plot ema(chart.close, 3000) \"e\"\n");
+    let c = compiled(&long, shortest);
+    assert!(c.diagnostics.0.iter().any(|d| d.code == "warmup_too_long"));
+}

@@ -50,7 +50,7 @@ pub struct Pattern {
     pub breakout_index: Option<u64>,
     /// Bar index of the newest stage.
     pub stage_index: u64,
-    /// Bar time of the newest stage, Unix seconds.
+    /// Bar time of the newest stage, Unix milliseconds.
     pub stage_time: i64,
     #[serde(skip)]
     pub(crate) height: f64,
