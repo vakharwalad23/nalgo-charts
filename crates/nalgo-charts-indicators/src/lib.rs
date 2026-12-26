@@ -29,7 +29,7 @@ pub use built_in::{BUILT_INS, BuiltIn, built_in};
 pub use engine::{Compiled, IndicatorEngine, IndicatorError, IndicatorRunner, NoEngine};
 pub use indicator::{Indicator, Row};
 #[cfg(feature = "lang")]
-pub use nsl::NslEngine;
+pub use nsl::{NslEngine, check};
 pub use plan::{
     Background, Fill, Hline, LineStyle, Marker, MarkerAt, MarkerShape, Plan, Plot, PlotStyle,
 };

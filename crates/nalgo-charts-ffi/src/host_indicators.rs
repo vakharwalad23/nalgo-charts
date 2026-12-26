@@ -41,6 +41,22 @@ impl ChartHost {
         }
     }
 
+    /// Writes what compiling `inputs\tsource` in the text input for this chart finds to the output,
+    /// without showing it: `{"diagnostics", "summary"}`. False when the inputs do not read.
+    #[cfg(feature = "nsl")]
+    pub fn check_indicator(&mut self, text_len: usize) -> bool {
+        self.out.clear();
+        let timeframe = self.chart.timeframe().to_owned();
+        let checked = self.text_value(text_len).and_then(|text| {
+            let (inputs, source) = text.split_once('\t')?;
+            nalgo_charts::indicators::check(source, &timeframe, inputs)
+        });
+        checked.is_some_and(|answer| {
+            self.write_out(&answer);
+            true
+        })
+    }
+
     /// Removes the indicator whose id is in the text input.
     pub fn remove_indicator(&mut self, id_len: usize) -> bool {
         let Some(id) = self.text_value(id_len).map(str::to_owned) else {
@@ -87,6 +103,14 @@ impl ChartHost {
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_indicator(handle: *mut ChartHost, text_len: u32) -> u32 {
     with(handle, 0, |h| u32::from(h.set_indicator(len(text_len))))
+}
+
+/// Compiles `inputs\tsource` in the text input without showing it and writes the diagnostics and
+/// the summary to the output; 0 when the inputs do not read.
+#[cfg(feature = "nsl")]
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_check_indicator(handle: *mut ChartHost, text_len: u32) -> u32 {
+    with(handle, 0, |h| u32::from(h.check_indicator(len(text_len))))
 }
 
 /// Removes the indicator whose id is in the text input; 1 when one was removed.

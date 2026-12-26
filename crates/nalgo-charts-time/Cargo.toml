@@ -19,6 +19,8 @@ serde_json.workspace = true
 [features]
 # Zones by IANA name, from the time zone data of the system or a bundled copy
 zones = ["dep:jiff"]
+# A copy of the zone data in the program, for systems that show an app none of theirs
+bundled-zones = ["zones", "jiff/tzdb-bundle-always", "jiff/tzdb-concatenated"]
 
 [lints]
 workspace = true
