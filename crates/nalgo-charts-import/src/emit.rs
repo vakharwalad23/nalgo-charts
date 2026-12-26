@@ -21,6 +21,9 @@ impl Mapper {
     /// Adds the vars that keep earlier values, the bar count and the first-bar flag.
     pub(super) fn finish(&mut self) {
         let mut shifts = Vec::new();
+        if self.vars.iter().any(|v| v.started && !v.chain.is_empty()) {
+            self.first_bar();
+        }
         for v in &self.vars {
             let Some((ty, start)) = v.ty.var_type() else {
                 continue;
@@ -31,10 +34,12 @@ impl Mapper {
                     name,
                     format!("var {name}: {ty} = {start}"),
                 ));
-                let from = if k == 0 {
-                    v.name.clone()
-                } else {
-                    v.chain.get(k - 1).cloned().unwrap_or_default()
+                let from = match (k.checked_sub(1), &self.first_bar) {
+                    (Some(earlier), _) => v.chain.get(earlier).cloned().unwrap_or_default(),
+                    (None, Some(first)) if v.started => {
+                        format!("if {first} then {start} else {}", v.name)
+                    }
+                    (None, _) => v.name.clone(),
                 };
                 shifts.push(Unit::line(
                     Default::default(),
@@ -107,6 +112,24 @@ pub(super) fn finish(mut model: Model, pine: &str) -> Translation {
             changed |= reject(&mut model, &path, &message, &source);
         }
         if !changed {
+            // A read that became something else, such as a level of the session before, leaves its
+            // series behind
+            let unused = |line: usize| {
+                compiled.diagnostics.0.iter().any(|d| {
+                    d.code == "unused_name" && d.span.is_some_and(|s| s.line as usize == line + 1)
+                })
+            };
+            let series: Vec<usize> = owners
+                .iter()
+                .enumerate()
+                .filter_map(|(line, owner)| match owner {
+                    Some((1, path)) if unused(line) => path.first().copied(),
+                    _ => None,
+                })
+                .collect();
+            for i in series.into_iter().rev() {
+                model.series.remove(i);
+            }
             break;
         }
     }
