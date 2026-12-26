@@ -5,11 +5,13 @@
 use nalgo_charts::alerts::{AlertEvent, AlertsChart};
 use nalgo_charts::bars::{Bar, TickEffect};
 use nalgo_charts::chart::*;
-use nalgo_charts::drawings::{DrawingEvent, DrawingTool, DrawingsChart};
-use nalgo_charts::paint::Point;
+use nalgo_charts::drawings::{DrawingEvent, DrawingTool, DrawingsChart, parse_drawing};
+use nalgo_charts::json::Json;
+use nalgo_charts::paint::{Op, Point, Recorder, Rgba};
 use nalgo_charts::patterns::{PatternEvent, PatternScan, PatternsChart, Scale};
 use nalgo_charts::price::InstrumentTerms;
 use nalgo_charts::replay::ReplayChart;
+use nalgo_charts::trading::{LineKind, LineStatus, LineTone, TradeLine, TradingChart};
 use rust_decimal::dec;
 
 const MIN: i64 = 60_000;
@@ -257,4 +259,50 @@ fn bricks_hide_the_patterns_until_time_bars_return() {
     assert!(!c.focus_pattern(id));
     assert!(c.set_chart_type(ChartType::Candles));
     assert!(c.focus_pattern(id));
+}
+
+#[test]
+fn the_newest_vwap_piece_is_painted_under_each_price_line() {
+    let ink = Rgba::rgb(0x12, 0xfe, 0x56);
+    let mut c = loaded(span(0, 200));
+    let time = OPEN + 120 * MIN;
+    let saved = format!(
+        r##"{{"id":"v","tool":"anchoredVwap","points":[{{"timestamp":{time},"value":24500}}],"style":{{"color":"#12fe56"}}}}"##
+    );
+    let drawing = Json::parse(&saved).as_ref().and_then(parse_drawing);
+    c.set_drawings(vec![drawing.unwrap()]);
+    c.set_alert("a", "", dec!(24510), false);
+    c.set_lines(vec![TradeLine {
+        id: "o".into(),
+        kind: LineKind::Order,
+        price: dec!(24490),
+        label: "o".into(),
+        tone: LineTone::Buy,
+        draggable: true,
+        lock_reason: None,
+        status: LineStatus::Confirmed,
+        buttons: Vec::new(),
+        group: None,
+    }]);
+    let last = c.bars().last().unwrap().close;
+    for layer in [Layer::Top, Layer::Full] {
+        let mut painted = Recorder::default();
+        let frame = c.render_layer(&mut painted, layer);
+        let ops = painted.ops;
+        let tail = |op: &Op| matches!(op, Op::Stroke(_, s) if s.color == ink);
+        let tail = ops.iter().rposition(tail).expect("the piece");
+        for price in [last, 24_510.0, 24_490.0] {
+            let y = frame.price.y_of(price);
+            let level = |op: &Op| {
+                let Op::Stroke(path, _) = op else {
+                    return false;
+                };
+                let flat = path.iter().all(|p| (p.y - y).abs() < 1.0);
+                flat && path.iter().any(|p| p.x <= frame.layout.plot.x)
+            };
+            // The last one at the price, as a grid line may lie there too
+            let line = ops.iter().rposition(level).expect("a price line");
+            assert!(tail < line, "{layer:?}: over the line at {price}");
+        }
+    }
 }
