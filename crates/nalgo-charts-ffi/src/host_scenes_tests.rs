@@ -9,6 +9,11 @@ const OPEN: f64 = 1_792_122_300_000.0;
 fn host_with_bars(n: usize) -> ChartHost {
     let mut host = ChartHost::new();
     host.resize(800.0, 500.0);
+    fill(&mut host, n);
+    host
+}
+
+fn fill(host: &mut ChartHost, n: usize) {
     let input = host.numbers(n * BAR_FIELDS);
     for (i, bar) in input.as_chunks_mut::<BAR_FIELDS>().0.iter_mut().enumerate() {
         let mid = 24_500.0 + i as f64;
@@ -22,7 +27,6 @@ fn host_with_bars(n: usize) -> ChartHost {
         ]);
     }
     host.load(n, true);
-    host
 }
 
 #[test]
@@ -48,6 +52,18 @@ fn scenes_keep_the_base_until_it_changes_and_send_the_atlas_once() {
     assert_eq!(host.render_scenes(2.0) & SceneFlags::BASE, 0);
     // A new pixel ratio builds the base again
     assert_ne!(host.render_scenes(3.0) & SceneFlags::BASE, 0);
+}
+
+#[test]
+fn a_new_timeframe_builds_the_base_again() {
+    let mut h = ChartHost::new();
+    h.resize(800.0, 500.0);
+    for (tf, period) in [(b"1m", 60_000.0), (b"5m", 300_000.0)] {
+        h.text_input(2).copy_from_slice(tf);
+        assert!(h.configure(period, 2));
+        fill(&mut h, 200);
+        assert_ne!(h.render_scenes(2.0) & SceneFlags::BASE, 0, "{period}");
+    }
 }
 
 #[test]

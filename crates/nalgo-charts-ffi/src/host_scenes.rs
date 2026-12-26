@@ -127,6 +127,11 @@ impl Scenes {
         self.rows
     }
 
+    // The next scenes build the base again
+    pub(super) fn forget_base(&mut self) {
+        self.base_key = None;
+    }
+
     fn sync_atlas(&mut self) -> bool {
         let used = self.atlas.used_rows();
         let rows = used
