@@ -41,7 +41,11 @@ fn fixed_decimals_match_the_standard_formatter() {
     }
     for v in values {
         for d in [0, 1, 2, 3, 4, 8, 10] {
-            assert_eq!(price(v, d), format!("{v:.d$}"), "{v} with {d} decimals");
+            let mut standard = format!("{v:.d$}");
+            if !standard.contains(|c| ('1'..='9').contains(&c)) {
+                standard = standard.replace('-', "");
+            }
+            assert_eq!(price(v, d), standard, "{v} with {d} decimals");
         }
     }
 }
@@ -55,6 +59,8 @@ fn halves_go_to_the_even_digit_and_padding_follows_the_last_exact_one() {
     assert_eq!(price(f64::INFINITY, 2), "-");
     assert_eq!(price(1e39, 0), "-");
     assert_eq!(price(1e-300, 3), "0.000");
+    assert_eq!(price(-0.04, 1), "0.0");
+    assert_eq!(price(-0.06, 1), "-0.1");
 }
 
 #[test]

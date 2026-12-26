@@ -21,7 +21,8 @@ pub fn price(value: f64, decimals: usize) -> String {
     out
 }
 
-/// Appends a number with a fixed number of decimals; `-` for one that is not finite.
+/// Appends a number with a fixed number of decimals; `-` for one that is not finite. One that rounds
+/// to zero carries no minus.
 pub fn push_price(out: &mut String, value: f64, decimals: usize) {
     if !value.is_finite() {
         out.push('-');
@@ -40,7 +41,7 @@ pub fn push_price(out: &mut String, value: f64, decimals: usize) {
         out.push('-');
         return;
     };
-    if value.is_sign_negative() {
+    if n != 0 && value.is_sign_negative() {
         out.push('-');
     }
     push_scaled(out, n, decimals);
