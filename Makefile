@@ -34,7 +34,7 @@ test-rust:
 	cargo test --workspace --all-features --locked
 
 test-web: wasm
-	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/nalgo_chart.test.mjs
+	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/*.test.mjs
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
@@ -47,7 +47,7 @@ wasm: ## the chart and the indicator language as WebAssembly modules, in dist/wa
 	mkdir -p dist/wasm
 	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
-	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs dist/wasm/
+	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs dist/wasm/
 
 bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench

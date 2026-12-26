@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadChart } from './nalgo_chart.mjs';
+import { zoneOffsets } from './zone.mjs';
 
 const dir = process.env.NALGO_CHART_DIR;
 assert.ok(dir, 'NALGO_CHART_DIR names the folder of the built modules');
@@ -41,7 +42,13 @@ const page = async () => {
     e.nalgo_chart_render(h);
     return Buffer.from(e.memory.buffer, e.nalgo_chart_text(h), e.nalgo_chart_text_len(h)).toString();
   };
-  return { module, e, h, add, labels };
+  const zone = (name) => {
+    const pairs = zoneOffsets(name, START);
+    const at = e.nalgo_chart_numbers(h, pairs.length);
+    new Float64Array(e.memory.buffer, at, pairs.length).set(pairs);
+    return e.nalgo_chart_set_zones(h, pairs.length / 2, 0);
+  };
+  return { module, e, h, add, labels, zone };
 };
 
 test('a chart draws without the indicator module and says when one is needed', async () => {
@@ -63,6 +70,21 @@ test('a failed load is tried again and then indicators follow each tick', async 
 
   e.nalgo_chart_tick(h, START + BARS * 60000, 160, 1);
   assert.match(labels(), /A 153\.00/);
+});
+
+test('labels and indicators follow the time zone', async () => {
+  const { module, add, labels, zone } = await page();
+  await module.loadIndicators(indicators);
+  assert.equal(add('d', 'indicator "Day"\noverlay\nplot session_open(chart) "Day open" color blue\n'), null);
+  assert.match(labels(), /22:\d\d/);
+  // The bars start inside a day, whose open is not known
+  assert.match(labels(), /Day open -/);
+  // Midnight in Paris falls on the 48th bar, at 23:00 UTC
+  assert.equal(zone('Europe/Paris'), 1);
+  const paris = labels();
+  assert.match(paris, /23:\d\d/);
+  assert.doesNotMatch(paris, /22:\d\d/);
+  assert.match(paris, /Day open 147\.00/);
 });
 
 test('a source that does not compile keeps its diagnostics across the modules', async () => {
