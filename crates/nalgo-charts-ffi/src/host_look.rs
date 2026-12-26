@@ -1,9 +1,9 @@
 //! How the chart looks: series type, scale mode, the look document and the quote its levels show.
 
-use nalgo_charts_core::chart::{ChartType, Look, Quote};
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::locale::Locale;
-use nalgo_charts_core::scale::ScaleMode;
+use nalgo_charts::chart::{ChartType, Look, Quote};
+use nalgo_charts::json::Json;
+use nalgo_charts::locale::Locale;
+use nalgo_charts::scale::ScaleMode;
 
 use super::{ChartHost, Flags};
 

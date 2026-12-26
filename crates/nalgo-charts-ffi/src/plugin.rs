@@ -3,14 +3,14 @@
 
 use std::fmt::Debug;
 
-use nalgo_charts_core::bars::Bar;
-use nalgo_charts_core::indicators::{
+use nalgo_charts::bars::Bar;
+use nalgo_charts::indicators::{
     Background, Compiled, Fill, Hline, IndicatorEngine, IndicatorError, IndicatorRunner, LineStyle,
     Marker, MarkerAt, MarkerShape, Plan, Plot, PlotStyle,
 };
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::paint::Rgba;
-use nalgo_charts_time::Zone;
+use nalgo_charts::json::Json;
+use nalgo_charts::paint::Rgba;
+use nalgo_charts::time::Zone;
 
 use crate::host::BAR_FIELDS;
 

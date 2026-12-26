@@ -5,6 +5,7 @@ use super::frame::VOLUME_SHARE;
 use super::tags::TAG_RADIUS;
 use super::{Chart, Frame, Layer};
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Stroke, TextStyle};
+use crate::plugin::Place;
 use crate::trading::LineStatus;
 
 impl Chart {
@@ -77,9 +78,7 @@ impl Chart {
         if self.settings.volume {
             self.draw_volume(p, frame);
         }
-        if base {
-            self.draw_volume_profile(p, frame);
-        }
+        self.paint_plugins(frame, Place::UnderBars, p);
         self.draw_series(p, frame);
         if base {
             self.draw_compares(p, frame);

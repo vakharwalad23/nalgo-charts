@@ -1,0 +1,16 @@
+[package]
+name = "nalgo-charts-volume-profile"
+description = "Volume profile of the bars on screen, a plugin of nalgo-charts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+nalgo-charts-core.workspace = true
+
+[lints]
+workspace = true

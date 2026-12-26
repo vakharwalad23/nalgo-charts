@@ -1,6 +1,6 @@
 use super::*;
-use crate::bars::Bar;
-use crate::paint::{Op, Recorder};
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::paint::{Op, Recorder};
 
 const MIN: i64 = 60_000;
 // 2026-10-16 03:45 UTC
@@ -20,7 +20,7 @@ fn chart() -> Chart {
             }
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(VolumeProfile::default());
     c.resize(800.0, 500.0);
     c.load(bars, true);
     c
@@ -66,12 +66,19 @@ fn the_profile_draws_rows_on_the_right_and_a_poc_line() {
 fn rows_clamp_and_zero_hides_the_profile() {
     let mut c = chart();
     c.set_volume_profile(1);
-    assert_eq!(c.settings.volume_profile, MIN_PROFILE_ROWS);
+    assert_eq!(c.volume_profile(), MIN_PROFILE_ROWS);
     c.set_volume_profile(5_000);
-    assert_eq!(c.settings.volume_profile, MAX_PROFILE_ROWS);
+    assert_eq!(c.volume_profile(), MAX_PROFILE_ROWS);
     c.set_volume_profile(0);
-    assert_eq!(c.settings.volume_profile, 0);
+    assert_eq!(c.volume_profile(), 0);
     let base = c.base_key(&c.frame());
     c.set_volume_profile(30);
     assert_ne!(c.base_key(&c.frame()), base);
+}
+
+#[test]
+fn a_chart_without_the_plugin_shows_no_profile() {
+    let mut c = Chart::new("1m", MIN);
+    c.set_volume_profile(24);
+    assert_eq!(c.volume_profile(), 0);
 }

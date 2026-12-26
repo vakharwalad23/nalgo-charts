@@ -1,9 +1,15 @@
+//! The layers a host keeps apart together show what one pass draws, with every plugin at work.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use nalgo_charts::bars::Bar;
+use nalgo_charts::chart::*;
+use nalgo_charts::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
+use nalgo_charts::paint::{Op, Point, Recorder};
+use nalgo_charts::volume_profile::VolumeProfileChart;
 use rust_decimal::dec;
 
-use super::*;
-use crate::drawings::{DrawingPoint, DrawingTool, SavedDrawing};
-use crate::paint::{Op, Recorder};
-use crate::trading::{LineButton, LineKind, LineStatus, LineTone, Side, TradeLine};
+use nalgo_charts::trading::{LineButton, LineKind, LineStatus, LineTone, Side, TradeLine};
 
 const MIN: i64 = 60_000;
 // The order a layered host composites its layers in
@@ -17,11 +23,11 @@ const LAYERED: [Layer; 5] = [
 // 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 const TEMPLATES: [&str; 5] = [
-    include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl"),
-    include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl"),
-    include_str!("../../../nalgo-charts-indicators/indicators/macd.nsl"),
-    include_str!("../../../nalgo-charts-indicators/indicators/supertrend.nsl"),
-    include_str!("../../../nalgo-charts-indicators/indicators/volume.nsl"),
+    include_str!("../../nalgo-charts-indicators/indicators/ema-ribbon.nsl"),
+    include_str!("../../nalgo-charts-indicators/indicators/rsi-levels.nsl"),
+    include_str!("../../nalgo-charts-indicators/indicators/macd.nsl"),
+    include_str!("../../nalgo-charts-indicators/indicators/supertrend.nsl"),
+    include_str!("../../nalgo-charts-indicators/indicators/volume.nsl"),
 ];
 
 fn walk(n: usize) -> Vec<Bar> {
@@ -45,13 +51,13 @@ fn walk(n: usize) -> Vec<Bar> {
 }
 
 fn busy_chart(n: usize) -> Chart {
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(900.0, 560.0);
     c.load(walk(n), true);
     for (k, text) in TEMPLATES.iter().enumerate() {
         c.set_indicator(&format!("i{k}"), text, "").unwrap();
     }
-    c.set_bands(vec![crate::bands::TimeBand {
+    c.set_bands(vec![nalgo_charts::bands::TimeBand {
         from: OPEN + 10 * MIN,
         to: OPEN + 20 * MIN,
         label: "Pre-open".into(),
@@ -86,7 +92,7 @@ fn busy_chart(n: usize) -> Chart {
     assert!(c.set_compare(
         "cmp",
         "OTHERCOIN",
-        crate::paint::Rgba::rgb(40, 120, 220),
+        nalgo_charts::paint::Rgba::rgb(40, 120, 220),
         &other
     ));
     c.set_volume_profile(24);
@@ -324,7 +330,7 @@ fn view_theme_and_setting_changes_change_the_base_key() {
     c.wheel(-120.0, 0.0, Point::new(300.0, 200.0));
     assert_ne!(key(&c), before);
     let before = key(&c);
-    c.theme.bg = crate::paint::Rgba::rgb(1, 2, 3);
+    c.theme.bg = nalgo_charts::paint::Rgba::rgb(1, 2, 3);
     assert_ne!(key(&c), before);
     let before = key(&c);
     c.settings.volume = !c.settings.volume;
@@ -413,7 +419,11 @@ fn only_solid_lines_split_between_base_and_live() {
         c.render_layer(&mut live, Layer::Live);
         for op in &live.ops {
             if let Op::Stroke(_, stroke) = op {
-                assert_eq!(stroke.dash, crate::paint::Dash::Solid, "{ty:?} {op:?}");
+                assert_eq!(
+                    stroke.dash,
+                    nalgo_charts::paint::Dash::Solid,
+                    "{ty:?} {op:?}"
+                );
             }
         }
     }
@@ -443,7 +453,7 @@ fn rich_look() -> Look {
                    "bid_ask_lines": true, "indicator_values": true, "indicator_names": true},
         "legend": {"change": true}
     }"##;
-    Look::from_json(&crate::json::Json::parse(doc).unwrap()).unwrap()
+    Look::from_json(&nalgo_charts::json::Json::parse(doc).unwrap()).unwrap()
 }
 
 #[test]

@@ -1,14 +1,12 @@
 //! One chart with its frame buffer and the input buffers the caller fills before a call, so the
 //! C ABI and WebAssembly exports pass only numbers and the host owns every allocation.
 
-use nalgo_charts_core::Chart;
-use nalgo_charts_core::bars::Bar;
-use nalgo_charts_core::chart::{
-    ChartEvent, Frame, Key, Layer, Magnet, Modifiers, Response, Settings,
-};
-use nalgo_charts_core::drawings::DrawingTool;
-use nalgo_charts_core::paint::Rgba;
-use nalgo_charts_core::theme::Theme;
+use nalgo_charts::Chart;
+use nalgo_charts::bars::Bar;
+use nalgo_charts::chart::{ChartEvent, Frame, Key, Layer, Magnet, Modifiers, Response, Settings};
+use nalgo_charts::drawings::DrawingTool;
+use nalgo_charts::paint::Rgba;
+use nalgo_charts::theme::Theme;
 
 use crate::encoder::{FrameBuffer, Mark};
 
@@ -95,9 +93,10 @@ struct Body {
 // else the one linked in
 fn new_chart(timeframe: &str, period_ms: i64) -> Chart {
     #[cfg(all(target_arch = "wasm32", not(feature = "nsl")))]
-    return Chart::with_engine(timeframe, period_ms, crate::imports::engine());
+    let chart = Chart::with_engine(timeframe, period_ms, crate::imports::engine());
     #[cfg(not(all(target_arch = "wasm32", not(feature = "nsl"))))]
-    return Chart::new(timeframe, period_ms);
+    let chart = Chart::new(timeframe, period_ms);
+    nalgo_charts::with_plugins(chart)
 }
 
 /// A chart hosted for a client that speaks only numbers.
@@ -439,12 +438,6 @@ impl ChartHost {
         };
     }
 
-    /// Shows the visible range volume profile in `rows` rows (clamped to 4 to 200); 0 hides it.
-    pub fn set_volume_profile(&mut self, rows: u32) {
-        self.chart
-            .set_volume_profile(u16::try_from(rows).unwrap_or(u16::MAX));
-    }
-
     /// Turns mesh mode on or off for every frame: rectangles and thin solid lines then come as
     /// triangles in the vertex buffer, drawn where a vertices op says.
     pub fn set_mesh(&mut self, on: bool) {
@@ -500,6 +493,9 @@ mod replay;
 pub mod scenes;
 #[path = "host_surface.rs"]
 mod surface;
+#[cfg(feature = "volume-profile")]
+#[path = "host_volume_profile.rs"]
+mod volume_profile;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]

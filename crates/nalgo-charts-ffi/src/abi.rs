@@ -367,12 +367,6 @@ pub extern "C" fn nalgo_chart_set_magnet(handle: *mut ChartHost, mode: u32) {
     with(handle, (), |h| h.set_magnet(mode));
 }
 
-/// Shows the visible range volume profile in `rows` rows, clamped to 4 to 200; 0 hides it.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_volume_profile(handle: *mut ChartHost, rows: u32) {
-    with(handle, (), |h| h.set_volume_profile(rows));
-}
-
 /// Turns mesh mode on (1) or off (0): rectangles and thin solid lines come as triangles.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_mesh(handle: *mut ChartHost, on: u32) {

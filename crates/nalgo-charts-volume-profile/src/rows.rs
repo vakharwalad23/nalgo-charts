@@ -1,8 +1,8 @@
 //! A volume profile from bars: volume by price row, the point of control and the value area.
 //! Bars hold no trades inside them, so each bar's volume is spread evenly over its range.
 
-use crate::bars::Bar;
-use crate::number::within;
+use nalgo_charts_core::bars::Bar;
+use nalgo_charts_core::number::within;
 
 /// Share of the volume the value area holds.
 pub const VALUE_AREA_SHARE: f64 = 0.7;

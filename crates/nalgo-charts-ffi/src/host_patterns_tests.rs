@@ -49,7 +49,7 @@ fn next(host: &mut ChartHost) -> Option<(EventKind, Value)> {
 }
 
 fn top_id(host: &ChartHost) -> f64 {
-    let mut scan = nalgo_charts_core::patterns::PatternScan::new(&[Scale::Medium], false);
+    let mut scan = nalgo_charts::patterns::PatternScan::new(&[Scale::Medium], false);
     let bars = host.chart.bars();
     scan.run(&bars.as_slice()[..bars.closed()]);
     scan.shown((0, 100), 1, 5)[0].id as f64

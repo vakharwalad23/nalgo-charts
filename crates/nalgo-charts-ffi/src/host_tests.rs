@@ -1,7 +1,7 @@
 //! Tests of the chart host: kept bodies, layers, mesh frames and input caps.
 
-use nalgo_charts_core::chart::ChartType;
-use nalgo_charts_core::scale::ScaleMode;
+use nalgo_charts::chart::ChartType;
+use nalgo_charts::scale::ScaleMode;
 
 use super::*;
 use crate::Spot;
@@ -472,11 +472,14 @@ fn compares_cross_with_their_id_label_and_bars() {
 }
 
 #[test]
-fn the_volume_profile_rows_reach_the_settings() {
+fn the_volume_profile_rows_reach_the_chart() {
     let mut host = host_with_bars(100);
     for (rows, expected) in [(24, 24), (2, 4), (70_000, 200), (0, 0)] {
         host.set_volume_profile(rows);
-        assert_eq!(host.chart.settings.volume_profile, expected);
+        assert_eq!(
+            nalgo_charts::volume_profile::VolumeProfileChart::volume_profile(&host.chart),
+            expected
+        );
     }
 }
 

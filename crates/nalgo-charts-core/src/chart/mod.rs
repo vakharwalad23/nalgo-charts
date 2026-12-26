@@ -30,7 +30,6 @@ mod overlays;
 mod pan;
 mod panes;
 mod patterns;
-mod profile;
 mod render;
 mod renko;
 mod replay;
@@ -63,7 +62,6 @@ pub use magnet::{MAGNET_PX, Magnet};
 pub use motion::{Advance, MAX_SMOOTH_MS, SETTLE_PX, SMOOTH_MS};
 pub use panes::{MIN_PANE_PX, MIN_PLOT_PX};
 pub use patterns::{MAX_SHOWN_PATTERNS, PatternPick};
-pub use profile::{MAX_PROFILE_ROWS, MIN_PROFILE_ROWS};
 pub use series::ChartType;
 pub use settings::Settings;
 pub use trade_marks::{MAX_TRADE_MARKS, TradeMark, parse_trade_marks};
@@ -78,6 +76,7 @@ use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing};
 use crate::indicators::{Indicator, IndicatorEngine, default_engine};
 use crate::locale::Locale;
 use crate::paint::Point;
+use crate::plugin::Plugins;
 use crate::scale::Scale;
 use crate::theme::Theme;
 use crate::trading::{InstrumentTerms, TradeLines};
@@ -171,6 +170,7 @@ pub struct Chart {
     drift: Option<editing::Drift>,
     /// Toggles.
     pub settings: Settings,
+    pub(crate) plugins: Plugins,
 }
 
 impl Chart {
@@ -242,6 +242,7 @@ impl Chart {
             hovered: None,
             drift: None,
             settings: Settings::default(),
+            plugins: Plugins::default(),
         }
     }
 
@@ -295,7 +296,8 @@ impl Chart {
         h.finish()
     }
 
-    fn touch(&mut self) {
+    /// Marks the picture as changed, all of it.
+    pub fn touch(&mut self) {
         self.revision = self.revision.wrapping_add(1);
         self.base_revision = self.base_revision.wrapping_add(1);
     }
@@ -463,7 +465,5 @@ mod catch_up_tests;
 mod drawing_tests;
 #[cfg(test)]
 mod fit_lines_tests;
-#[cfg(test)]
-mod layer_tests;
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,8 @@
 //! The chart pattern overlay through the host: which patterns show, and the one selected.
 
-use nalgo_charts_core::chart::PatternPick;
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::patterns::{Direction, Expected, Scale};
+use nalgo_charts::chart::PatternPick;
+use nalgo_charts::json::Json;
+use nalgo_charts::patterns::{Direction, Expected, Scale};
 use rust_decimal::Decimal;
 
 use super::ChartHost;

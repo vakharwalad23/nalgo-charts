@@ -4,14 +4,14 @@
 
 use std::str::FromStr;
 
-use nalgo_charts_core::bands::TimeBand;
-use nalgo_charts_core::chart::parse_trade_marks;
-use nalgo_charts_core::drawings::{drawings_json, parse_drawings};
-use nalgo_charts_core::indicators::IndicatorError;
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::paint::Rgba;
-use nalgo_charts_core::trading::{InstrumentTerms, Side, TradeLine};
-use nalgo_charts_time::Zone;
+use nalgo_charts::bands::TimeBand;
+use nalgo_charts::chart::parse_trade_marks;
+use nalgo_charts::drawings::{drawings_json, parse_drawings};
+use nalgo_charts::indicators::IndicatorError;
+use nalgo_charts::json::Json;
+use nalgo_charts::paint::Rgba;
+use nalgo_charts::time::Zone;
+use nalgo_charts::trading::{InstrumentTerms, Side, TradeLine};
 use rust_decimal::Decimal;
 
 use super::{ChartHost, ms};

@@ -3,9 +3,9 @@
 
 use std::collections::VecDeque;
 
-use nalgo_charts_core::chart::{ChartEvent, Response};
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::trading::PriceProblem;
+use nalgo_charts::chart::{ChartEvent, Response};
+use nalgo_charts::json::Json;
+use nalgo_charts::trading::PriceProblem;
 
 use super::{ChartHost, Flags};
 

@@ -1,5 +1,5 @@
 //! The chart's toggles: volume, bands, click trading, price scale, chart type, magnet, countdown
-//! volume profile and fitting trade lines.
+//! and fitting trade lines.
 
 use super::{ChartType, Magnet};
 use crate::scale::ScaleMode;
@@ -22,8 +22,6 @@ pub struct Settings {
     pub magnet: Magnet,
     /// Time left in the forming bar under the last price tag, once the host sets the time.
     pub countdown: bool,
-    /// Rows of the visible range volume profile; 0 hides it.
-    pub volume_profile: u16,
     /// The automatic price scale keeps every trade line in view.
     pub fit_lines: bool,
 }
@@ -38,7 +36,6 @@ impl Default for Settings {
             chart_type: ChartType::Candles,
             magnet: Magnet::Off,
             countdown: true,
-            volume_profile: 0,
             fit_lines: true,
         }
     }

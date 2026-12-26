@@ -63,7 +63,8 @@ pub enum Layer {
 }
 
 impl Layer {
-    pub(crate) fn base(self) -> bool {
+    /// Whether the layer holds what only a base change moves: closed bars and all under them.
+    pub fn base(self) -> bool {
         matches!(self, Self::Full | Self::Body | Self::Base)
     }
 
@@ -303,7 +304,7 @@ impl Chart {
 
     /// The visible bars split into the closed ones and the forming bar when it is on screen;
     /// scales fit the closed bars and let the forming bar move them only in steps.
-    pub(crate) fn live_split(
+    pub fn live_split(
         &self,
         visible: Option<(usize, usize)>,
     ) -> (Option<(usize, usize)>, Option<usize>) {

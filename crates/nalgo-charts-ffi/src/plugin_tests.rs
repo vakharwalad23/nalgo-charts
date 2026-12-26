@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use nalgo_charts_core::Chart;
-use nalgo_charts_core::indicators::NslEngine;
+use nalgo_charts::Chart;
+use nalgo_charts::indicators::NslEngine;
 use nalgo_charts_lang_wasm::Engine;
 
 use super::*;
@@ -165,7 +165,7 @@ fn a_second_runner_repeats_the_first_from_the_start() {
     let plugged: Arc<dyn IndicatorEngine> = Arc::new(PluginEngine(Linked::default()));
     for engine in [linked, plugged] {
         let mut first = engine.compile(VWAP, "1m", "").unwrap().runner;
-        first.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &nalgo_charts_time::Zone::UTC);
+        first.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &nalgo_charts::time::Zone::UTC);
         let bars = bars(80);
         let mut whole = Vec::new();
         first.run(&bars, 80, &mut whole);

@@ -3,7 +3,10 @@
 //! The engine itself is at the top of this crate. Every other part is a Cargo feature: `scene`
 //! turns paint calls into triangles and glyphs, `lang` is the indicator language, `indicators`
 //! the built-in indicators and `import` the indicator importer. `zones` looks
-//! time zones up by name. `full` turns all of them on.
+//! time zones up by name.
+//!
+//! A chart is built with the plugins it needs, each a feature of its own; `plugins` turns on all of
+//! them and `with_plugins` adds every one this build has. `full` turns everything on.
 
 pub use nalgo_charts_core::*;
 #[cfg(feature = "import")]
@@ -14,3 +17,13 @@ pub use nalgo_charts_indicators as built_in_indicators;
 pub use nalgo_charts_lang as lang;
 #[cfg(feature = "scene")]
 pub use nalgo_charts_scene as scene;
+#[cfg(feature = "volume-profile")]
+pub use nalgo_charts_volume_profile as volume_profile;
+
+/// The chart with every plugin this build has.
+#[must_use]
+pub fn with_plugins(chart: Chart) -> Chart {
+    #[cfg(feature = "volume-profile")]
+    let chart = chart.with(volume_profile::VolumeProfile::default());
+    chart
+}

@@ -16,13 +16,13 @@ pub mod number;
 pub mod order;
 pub mod paint;
 pub mod patterns;
+pub mod plugin;
 pub mod scale;
 mod step;
 pub mod theme;
 pub mod trading;
 pub mod units;
 pub mod view;
-pub mod volume_profile;
 
 pub use chart::Chart;
 pub use nalgo_charts_time as time;

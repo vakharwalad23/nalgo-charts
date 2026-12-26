@@ -219,6 +219,8 @@ dependencies = [
  "nalgo-charts-lang",
  "nalgo-charts-scene",
  "nalgo-charts-time",
+ "nalgo-charts-volume-profile",
+ "rust_decimal",
 ]
 
 [[package]]
@@ -238,10 +240,8 @@ dependencies = [
 name = "nalgo-charts-ffi"
 version = "0.1.0"
 dependencies = [
- "nalgo-charts-core",
+ "nalgo-charts",
  "nalgo-charts-lang-wasm",
- "nalgo-charts-scene",
- "nalgo-charts-time",
  "rust_decimal",
  "serde_json",
 ]
@@ -306,6 +306,13 @@ dependencies = [
  "jiff",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "nalgo-charts-volume-profile"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
 ]
 
 [[package]]

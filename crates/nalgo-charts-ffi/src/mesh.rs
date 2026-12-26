@@ -3,7 +3,7 @@
 //! single `drawVertices` or GPU draw call and replays only the remaining ops (wide or dashed
 //! lines, fills, circles, text, clips).
 
-use nalgo_charts_core::paint::{Dash, Point, Rect, Rgba, Stroke};
+use nalgo_charts::paint::{Dash, Point, Rect, Rgba, Stroke};
 
 use crate::encoder::{FrameBuffer, Op, len_word};
 
@@ -104,7 +104,7 @@ impl FrameBuffer {
 
 #[cfg(test)]
 mod tests {
-    use nalgo_charts_core::paint::{Align, Baseline, Painter, TextStyle};
+    use nalgo_charts::paint::{Align, Baseline, Painter, TextStyle};
 
     use super::*;
 

@@ -2,9 +2,9 @@
 //! host that draws with 16-bit indexed vertex lists (Flutter's `drawVertices`), so the whole
 //! chart is a handful of draw calls and no text layout runs on the host.
 
-use nalgo_charts_core::chart::Layer;
-use nalgo_charts_core::json::Json;
-use nalgo_charts_scene::{ATLAS_SIZE, Atlas, Picture, Scene};
+use nalgo_charts::chart::Layer;
+use nalgo_charts::json::Json;
+use nalgo_charts::scene::{ATLAS_SIZE, Atlas, Picture, Scene};
 
 use super::ChartHost;
 

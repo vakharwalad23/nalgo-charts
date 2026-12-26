@@ -42,7 +42,7 @@ docs: ## API docs, without warnings
 WASM_TARGET = target/wasm32-unknown-unknown
 
 wasm: ## the chart and the indicator language as WebAssembly modules, in dist/wasm
-	cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
+	cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --features plugins --locked
 	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
 	mkdir -p dist/wasm
 	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
