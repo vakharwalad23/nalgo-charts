@@ -330,26 +330,27 @@ impl Parser {
             return Ok(Timeframe::Tick);
         }
         let Tok::Duration(n, unit) = self.peek().tok else {
-            return self.fail("a timeframe: tick, 1m to 375m, 1h, 2h, 1d, 1w or 1mo");
+            return self.fail(&format!("a timeframe: {}", Timeframe::WRITTEN));
         };
         self.advance();
         let timeframe = match unit {
-            DurationUnit::Minutes if (1..=375).contains(&n) => Some(Timeframe::Minutes { n }),
-            DurationUnit::Hours if (1..=2).contains(&n) => Some(Timeframe::Hours { n }),
-            DurationUnit::Days if n == 1 => Some(Timeframe::Day),
-            DurationUnit::Weeks if n == 1 => Some(Timeframe::Week),
-            DurationUnit::Months if n == 1 => Some(Timeframe::Month),
-            _ => None,
+            DurationUnit::Seconds => Timeframe::Seconds { n },
+            DurationUnit::Minutes => Timeframe::Minutes { n },
+            DurationUnit::Hours => Timeframe::Hours { n },
+            DurationUnit::Days => Timeframe::Days { n },
+            DurationUnit::Weeks => Timeframe::Weeks { n },
+            DurationUnit::Months => Timeframe::Months { n },
         };
-        timeframe.ok_or_else(|| {
-            self.diagnostics.error(
-                "invalid_timeframe",
-                "a timeframe is tick, 1m to 375m, 1h, 2h, 1d, 1w or 1mo",
-                span,
-                "",
-            );
-            Bail
-        })
+        if timeframe.is_valid() {
+            return Ok(timeframe);
+        }
+        self.diagnostics.error(
+            "invalid_timeframe",
+            format!("a timeframe is {}", Timeframe::WRITTEN),
+            span,
+            "",
+        );
+        Err(Bail)
     }
 
     fn define(&mut self, start: crate::diag::Span) -> PResult<Item> {

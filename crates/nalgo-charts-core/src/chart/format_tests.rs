@@ -1,0 +1,80 @@
+use nalgo_charts_time::Zone;
+
+use super::*;
+
+// 2026-10-16 03:45 UTC, a Friday
+const OPEN: i64 = 1_792_122_300_000;
+const MIN: i64 = 60_000;
+const HOUR: i64 = 60 * MIN;
+
+fn chart(period: i64, shown: Zone, exchange: Zone) -> Chart {
+    let mut c = Chart::new("1m", period);
+    c.set_zones(shown, exchange);
+    c
+}
+
+fn fixed(hours: f64) -> Zone {
+    Zone::new((hours * 3_600.0) as i32, Vec::new()).unwrap()
+}
+
+#[test]
+fn intraday_labels_show_the_clock_and_a_date_at_a_new_day() {
+    let c = chart(MIN, fixed(5.5), Zone::UTC);
+    assert_eq!(c.axis_time(OPEN + 30 * MIN, Some(OPEN)), "09:45");
+    assert_eq!(c.axis_time(OPEN, Some(OPEN - DAY_MS)), "16 Oct");
+    assert_eq!(c.axis_time(OPEN, None), "16 Oct");
+    assert_eq!(c.crosshair_time(OPEN), "Fri 16 Oct 09:15");
+    // The evening before in New York
+    let c = chart(MIN, fixed(-4.0), fixed(5.5));
+    assert_eq!(c.crosshair_time(OPEN), "Thu 15 Oct 23:45");
+    assert_eq!(c.axis_time(OPEN + 30 * MIN, Some(OPEN)), "16 Oct");
+}
+
+#[test]
+fn bars_under_a_minute_show_their_seconds() {
+    let c = chart(5_000, Zone::UTC, Zone::UTC);
+    assert_eq!(c.axis_time(OPEN + 5_000, Some(OPEN)), "03:45:05");
+    assert_eq!(c.crosshair_time(OPEN + 5_000), "Fri 16 Oct 03:45:05");
+}
+
+#[test]
+fn daily_labels_show_days_months_and_years() {
+    let c = chart(DAY_MS, Zone::UTC, Zone::UTC);
+    assert_eq!(c.axis_time(OPEN, Some(OPEN - DAY_MS)), "16");
+    assert_eq!(c.axis_time(OPEN, Some(OPEN - 20 * DAY_MS)), "Oct");
+    assert_eq!(c.axis_time(OPEN, None), "Oct 2026");
+    assert_eq!(c.crosshair_time(OPEN), "Fri 16 Oct 2026");
+    // October a year apart is a new year, not the same month
+    assert_eq!(c.axis_time(OPEN, Some(OPEN - 365 * DAY_MS)), "Oct 2026");
+}
+
+#[test]
+fn a_day_bar_keeps_its_exchanges_date_for_a_reader_elsewhere() {
+    // A round-the-clock market whose day opens at midnight UTC, read in New York
+    let midnight = OPEN - OPEN.rem_euclid(DAY_MS);
+    let c = chart(DAY_MS, fixed(-4.0), Zone::UTC);
+    assert_eq!(c.crosshair_time(midnight), "Fri 16 Oct 2026");
+}
+
+#[test]
+fn a_clock_change_shows_in_the_labels() {
+    // New York on 2026-11-01: 01:30 comes twice, an hour apart
+    let ny = Zone::new(-14_400, vec![(1_793_512_800_000, -18_000)]).unwrap();
+    let c = chart(30 * MIN, ny.clone(), ny);
+    let first = 1_793_512_800_000 - 30 * MIN;
+    assert_eq!(c.crosshair_time(first), "Sun 01 Nov 01:30");
+    assert_eq!(c.crosshair_time(first + HOUR), "Sun 01 Nov 01:30");
+    assert_eq!(c.crosshair_time(first + 2 * HOUR), "Sun 01 Nov 02:30");
+}
+
+#[test]
+fn sessions_begin_where_the_table_says_or_at_the_exchanges_midnight() {
+    let mut c = chart(MIN, fixed(9.0), Zone::UTC);
+    let midnight = OPEN - OPEN.rem_euclid(DAY_MS);
+    assert!(c.new_session(midnight - MIN, midnight));
+    assert!(!c.new_session(midnight, OPEN));
+    // An evening session over midnight has one start, and midnight is not one
+    c.set_sessions(&[(midnight - 6 * HOUR, midnight + 17 * HOUR)]);
+    assert!(!c.new_session(midnight - MIN, midnight));
+    assert!(c.new_session(midnight - 7 * HOUR, midnight - 6 * HOUR));
+}

@@ -11,6 +11,7 @@ use nalgo_charts_core::indicators::IndicatorError;
 use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::Rgba;
 use nalgo_charts_core::trading::{InstrumentTerms, Side, TradeLine};
+use nalgo_charts_time::Zone;
 use rust_decimal::Decimal;
 
 use super::{ChartHost, ms};
@@ -131,6 +132,22 @@ impl ChartHost {
             .filter(|(open, close)| close > open)
             .collect();
         self.chart.set_sessions(&sessions);
+    }
+
+    /// Sets the time zones from the number input, as pairs of a moment in ms and the offset in
+    /// seconds from it on: `shown` pairs for the clock of the labels, then `exchange` pairs for the
+    /// dates of long bars and sessions, or none when they are the same. False when unreadable.
+    pub fn set_zones(&mut self, shown: usize, exchange: usize) -> bool {
+        let all = self.numbers.get(..(shown + exchange) * 2);
+        let Some((a, b)) = all.map(|n| n.split_at(shown * 2)) else {
+            return false;
+        };
+        let b = if exchange == 0 { a } else { b };
+        let (Ok(shown), Ok(exchange)) = (Zone::from_numbers(a), Zone::from_numbers(b)) else {
+            return false;
+        };
+        self.chart.set_zones(shown, exchange);
+        true
     }
 
     /// Sets the running session's open time; a value that is not finite or below zero clears it.

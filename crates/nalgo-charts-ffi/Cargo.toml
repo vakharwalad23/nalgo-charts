@@ -15,6 +15,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [dependencies]
 nalgo-charts-core.workspace = true
 nalgo-charts-scene.workspace = true
+nalgo-charts-time.workspace = true
 rust_decimal.workspace = true
 
 [features]

@@ -143,12 +143,7 @@ impl Compiler<'_> {
             );
             return;
         }
-        let divides = match (chart.intraday_seconds(), timeframe.intraday_seconds()) {
-            (Some(c), Some(t)) => t % c == 0,
-            (_, None) => !(chart == Timeframe::Week && timeframe == Timeframe::Month),
-            (None, Some(_)) => false,
-        };
-        if !divides {
+        if !chart.divides(timeframe) {
             self.error(
                 "timeframe_not_multiple",
                 "the chart's bars do not divide this timeframe; pick a multiple of the chart's timeframe",

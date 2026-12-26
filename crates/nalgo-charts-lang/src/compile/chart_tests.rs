@@ -114,9 +114,9 @@ fn higher_timeframes_must_be_whole_multiples_of_the_chart() {
     assert_eq!(errs(compiled(&text, tf(10))), ["timeframe_not_multiple"]);
     // Weeks straddle months, so a month built from weekly bars would be off by days
     let month = format!("{HEAD}series m = chart every 1mo\nplot m.close \"m\"\n");
-    let week = Some(Timeframe::Week);
+    let week = Some(Timeframe::Weeks { n: 1 });
     assert_eq!(errs(compiled(&month, week)), ["timeframe_not_multiple"]);
-    assert!(errs(compiled(&month, Some(Timeframe::Day))).is_empty());
+    assert!(errs(compiled(&month, Some(Timeframe::DAY))).is_empty());
 }
 
 #[test]

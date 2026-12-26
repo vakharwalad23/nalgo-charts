@@ -24,7 +24,7 @@ impl Compiler<'_> {
         if let Some(s) = bars {
             let tf = self.series.get(s).map(|d| d.timeframe);
             if warmup::needs_sessions(spec.func)
-                && matches!(tf, Some(Timeframe::Week | Timeframe::Month))
+                && tf.is_some_and(|tf| tf.rank() > Timeframe::DAY.rank())
             {
                 self.error(
                     "needs_intraday_series",
@@ -37,10 +37,7 @@ impl Compiler<'_> {
                 return Lowered::any();
             }
             if warmup::needs_intraday(spec.func)
-                && !matches!(
-                    tf,
-                    Some(Timeframe::Tick | Timeframe::Minutes { .. } | Timeframe::Hours { .. })
-                )
+                && tf.is_none_or(|tf| tf.rank() >= Timeframe::DAY.rank())
             {
                 self.error(
                     "needs_intraday_series",
@@ -160,7 +157,7 @@ impl Compiler<'_> {
         let tf = triggers
             .first()
             .and_then(|s| self.series.get(*s))
-            .map_or(Timeframe::Day, |d| d.timeframe);
+            .map_or(Timeframe::DAY, |d| d.timeframe);
         let (own_ready, own_settle) = warmup::own(&kind, tf);
         let ready = own_ready + ready_in - 1;
         let settle = own_settle.max(own_ready) + settle_in - 1;

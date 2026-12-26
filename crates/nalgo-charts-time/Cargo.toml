@@ -1,6 +1,6 @@
 [package]
 name = "nalgo-charts-time"
-description = "UTC timestamps, dates and time zones of nalgo-charts"
+description = "Moments, calendar dates and time zone tables for nalgo-charts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,12 +10,15 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
-jiff.workspace = true
 serde.workspace = true
+jiff = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
-jiff = { workspace = true, features = ["tzdb-bundle-always"] }
+
+[features]
+# Zones by IANA name, from the time zone data of the system or a bundled copy
+zones = ["dep:jiff"]
 
 [lints]
 workspace = true

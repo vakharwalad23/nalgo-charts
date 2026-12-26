@@ -390,7 +390,7 @@ Var types: `number`, `percent`, `bool`, `time`, `duration`, `date`, `text`, `ins
 | `invalid_name` | error | A name that is not lowercase letters, digits and underscores starting with a letter. |
 | `invalid_number` | error | A number that cannot be read. |
 | `invalid_time` | error | A time of day that is not HH:MM or HH:MM:SS within the day. |
-| `invalid_timeframe` | error | A timeframe that is not tick, 1m to 375m, 1h, 2h, 1d, 1w or 1mo. |
+| `invalid_timeframe` | error | A timeframe that is not tick, a length under a day such as 30s, 5m or 4h, up to 366d, 52w or 120mo. |
 | `loop_bound_unknown` | error | A counted loop end or a history offset in a loop that is not a whole constant or input. |
 | `loop_too_long` | error | A counted loop runs more times than the limit allows. |
 | `missing_argument` | error | A required argument is missing. |

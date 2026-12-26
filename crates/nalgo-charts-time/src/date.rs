@@ -1,244 +1,226 @@
 use std::fmt;
-use std::ops::{Add, AddAssign, Deref, Sub, SubAssign};
 use std::str::FromStr;
 
-use jiff::civil;
-use jiff::tz::TimeZone;
-use jiff::{SignedDuration, Span};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::Timestamp;
+/// A calendar date from year 0 to 9999, printed as `YYYY-MM-DD`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Date(i32);
 
-/// A calendar date with no time zone, printed as `YYYY-MM-DD`.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct Date(civil::Date);
-
-/// The date `year`-`month`-`day`; panics on a date that does not exist, so it suits constants and
-/// tests while input goes through [`Date::new`].
-pub const fn date(year: i16, month: i8, day: i8) -> Date {
-    Date(civil::date(year, month, day))
-}
+// Days from 1970-01-01 to the first and the last date
+const FIRST: i32 = -719_528;
+const LAST: i32 = 2_932_896;
+// 1970-01-01 was a Thursday, the fourth day of an ISO week
+const EPOCH_WEEKDAY: i32 = 3;
 
 impl Date {
-    /// The earliest date jiff represents.
-    pub const MIN: Self = Self(civil::Date::MIN);
-    /// The latest date jiff represents.
-    pub const MAX: Self = Self(civil::Date::MAX);
+    /// 0000-01-01.
+    pub const MIN: Self = Self(FIRST);
+    /// 9999-12-31.
+    pub const MAX: Self = Self(LAST);
 
-    /// The date `year`-`month`-`day`, or an error when it does not exist.
-    pub fn new(year: i16, month: i8, day: i8) -> Result<Self, jiff::Error> {
-        civil::Date::new(year, month, day).map(Self)
+    /// A date from its parts, or `None` when there is no such date.
+    pub fn new(year: i32, month: u8, day: u8) -> Option<Self> {
+        if !(0..=9999).contains(&year) || !(1..=12).contains(&month) || day == 0 {
+            return None;
+        }
+        let date = Self(days_from_civil(year, month, day));
+        (date.day() == day).then_some(date)
     }
 
-    /// Parses `text` with a `strftime` style `format`.
-    pub fn strptime(format: impl AsRef<[u8]>, text: impl AsRef<[u8]>) -> Result<Self, jiff::Error> {
-        civil::Date::strptime(format, text).map(Self)
+    /// The date `days` after 1970-01-01, held between the first and the last date.
+    pub fn from_epoch_days(days: i64) -> Self {
+        Self(days.clamp(i64::from(FIRST), i64::from(LAST)) as i32)
     }
 
-    /// This date at `hour`:`minute`:`second`, or `None` when any part is out of range.
-    pub fn checked_at(self, hour: u32, minute: u32, second: u32) -> Option<civil::DateTime> {
-        let hour = i8::try_from(hour).ok()?;
-        let minute = i8::try_from(minute).ok()?;
-        let second = i8::try_from(second).ok()?;
-        civil::Time::new(hour, minute, second, 0)
-            .ok()
-            .map(|t| self.0.to_datetime(t))
-    }
-
-    /// Every date from this one on, a day at a time.
-    pub fn iter_days(self) -> impl Iterator<Item = Self> {
-        self.0.series(Span::new().days(1)).map(Self)
-    }
-
-    /// ISO 8601 week-numbering year and week of this date.
-    pub fn iso_week(self) -> (i16, i8) {
-        let week = self.0.iso_week_date();
-        (week.year(), week.week())
-    }
-
-    /// The jiff date underneath.
-    pub fn to_jiff(self) -> civil::Date {
+    /// Days from 1970-01-01 to this date.
+    pub const fn epoch_days(self) -> i32 {
         self.0
     }
 
-    /// The day after, or an error past the last date.
-    pub fn tomorrow(self) -> Result<Self, jiff::Error> {
-        self.0.tomorrow().map(Self)
+    /// Year, month from 1 and day from 1.
+    pub const fn parts(self) -> (i32, u8, u8) {
+        civil_from_days(self.0)
     }
 
-    /// The day before, or an error before the first date.
-    pub fn yesterday(self) -> Result<Self, jiff::Error> {
-        self.0.yesterday().map(Self)
+    /// The year.
+    pub const fn year(self) -> i32 {
+        self.parts().0
     }
 
-    /// This date moved by a duration (whole days) or a span, or an error past the range.
-    pub fn checked_add<A: Into<civil::DateArithmetic>>(self, by: A) -> Result<Self, jiff::Error> {
-        self.0.checked_add(by).map(Self)
+    /// The month, January as 1.
+    pub const fn month(self) -> u8 {
+        self.parts().1
     }
 
-    /// This date moved back by a duration (whole days) or a span, or an error past the range.
-    pub fn checked_sub<A: Into<civil::DateArithmetic>>(self, by: A) -> Result<Self, jiff::Error> {
-        self.0.checked_sub(by).map(Self)
+    /// The day of the month, from 1.
+    pub const fn day(self) -> u8 {
+        self.parts().2
     }
 
-    /// The first day of this date's month.
-    pub fn first_of_month(self) -> Self {
-        Self(self.0.first_of_month())
+    /// The day of the week, Monday as 1 and Sunday as 7.
+    pub const fn weekday(self) -> u8 {
+        (self.0 + EPOCH_WEEKDAY).rem_euclid(7) as u8 + 1
     }
 
-    /// The last day of this date's month.
-    pub fn last_of_month(self) -> Self {
-        Self(self.0.last_of_month())
+    /// The Monday on or before this date, which names its ISO week.
+    pub const fn week(self) -> i32 {
+        self.0 - (self.0 + EPOCH_WEEKDAY).rem_euclid(7)
     }
 
-    /// Whole days from `earlier` to this date (negative when `earlier` is later).
-    pub fn days_since(self, earlier: Self) -> i64 {
-        i64::from(self.0.since(earlier.0).map_or(0, |span| span.get_days()))
-    }
-
-    /// The instant this date's midnight falls on in `tz`.
-    pub fn start_in(self, tz: &TimeZone) -> Result<Timestamp, jiff::Error> {
-        Timestamp::from_local(self.0.to_datetime(civil::Time::midnight()), tz)
-    }
-
-    /// The instant this date's midnight falls on in UTC.
-    pub fn start_utc(self) -> Result<Timestamp, jiff::Error> {
-        self.start_in(&TimeZone::UTC)
+    /// The date `days` later, or `None` past the last date and before the first.
+    pub fn plus_days(self, days: i32) -> Option<Self> {
+        let moved = self.0.checked_add(days)?;
+        (FIRST..=LAST).contains(&moved).then_some(Self(moved))
     }
 }
 
-impl Deref for Date {
-    type Target = civil::Date;
-
-    fn deref(&self) -> &civil::Date {
-        &self.0
-    }
+// Day counts by H. Hinnant, "chrono-Compatible Low-Level Date Algorithms": years start in March,
+// so a leap day is the last day of its year, and 400 years hold 146,097 days
+const fn days_from_civil(year: i32, month: u8, day: u8) -> i32 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let year_of_era = y.rem_euclid(400);
+    let month_from_march = (month as i32 + 9) % 12;
+    let day_of_year = (153 * month_from_march + 2) / 5 + day as i32 - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146_097 + day_of_era - 719_468
 }
 
-impl From<civil::Date> for Date {
-    fn from(value: civil::Date) -> Self {
-        Self(value)
-    }
-}
-
-impl From<Date> for civil::Date {
-    fn from(value: Date) -> Self {
-        value.0
-    }
-}
-
-impl Add<SignedDuration> for Date {
-    type Output = Self;
-
-    fn add(self, rhs: SignedDuration) -> Self {
-        Self(self.0 + rhs)
-    }
-}
-
-impl AddAssign<SignedDuration> for Date {
-    fn add_assign(&mut self, rhs: SignedDuration) {
-        self.0 += rhs;
-    }
-}
-
-impl Sub<SignedDuration> for Date {
-    type Output = Self;
-
-    fn sub(self, rhs: SignedDuration) -> Self {
-        Self(self.0 - rhs)
-    }
-}
-
-impl SubAssign<SignedDuration> for Date {
-    fn sub_assign(&mut self, rhs: SignedDuration) {
-        self.0 -= rhs;
-    }
-}
-
-impl Add<Span> for Date {
-    type Output = Self;
-
-    fn add(self, rhs: Span) -> Self {
-        Self(self.0 + rhs)
-    }
-}
-
-impl Sub<Span> for Date {
-    type Output = Self;
-
-    fn sub(self, rhs: Span) -> Self {
-        Self(self.0 - rhs)
-    }
-}
-
-impl Sub for Date {
-    type Output = SignedDuration;
-
-    fn sub(self, rhs: Self) -> SignedDuration {
-        self.0.duration_since(rhs.0)
-    }
+const fn civil_from_days(days: i32) -> (i32, u8, u8) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let day_of_era = z.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_from_march = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_from_march + 2) / 5 + 1;
+    let month = if month_from_march < 10 {
+        month_from_march + 3
+    } else {
+        month_from_march - 9
+    };
+    let year = year_of_era + era * 400 + (month <= 2) as i32;
+    (year, month as u8, day as u8)
 }
 
 impl fmt::Display for Date {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(&self.0, f)
-    }
-}
-
-impl fmt::Debug for Date {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(&self.0, f)
+        let (year, month, day) = self.parts();
+        write!(f, "{year:04}-{month:02}-{day:02}")
     }
 }
 
 impl FromStr for Date {
-    type Err = jiff::Error;
+    type Err = &'static str;
 
-    fn from_str(s: &str) -> Result<Self, jiff::Error> {
-        s.parse::<civil::Date>().map(Self)
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let number = |range: std::ops::Range<usize>| {
+            let part = text.get(range)?;
+            let digits = part.bytes().all(|b| b.is_ascii_digit());
+            digits.then(|| part.parse::<u16>().ok()).flatten()
+        };
+        let dashes = text.len() == 10 && text.get(4..5) == Some("-") && text.get(7..8) == Some("-");
+        dashes
+            .then(|| {
+                Self::new(
+                    i32::from(number(0..4)?),
+                    u8::try_from(number(5..7)?).ok()?,
+                    u8::try_from(number(8..10)?).ok()?,
+                )
+            })
+            .flatten()
+            .ok_or("not a date written as YYYY-MM-DD")
     }
 }
 
 impl Serialize for Date {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(serializer)
+        serializer.collect_str(self)
     }
 }
 
 impl<'de> Deserialize<'de> for Date {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        civil::Date::deserialize(deserializer).map(Self)
+        let text = std::borrow::Cow::<'de, str>::deserialize(deserializer)?;
+        text.parse().map_err(serde::de::Error::custom)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::days;
 
     #[test]
-    fn prints_and_parses_iso_dates() {
-        let d = date(2026, 11, 21);
-        assert_eq!(d.to_string(), "2026-11-21");
-        assert_eq!(serde_json::to_string(&d).unwrap(), "\"2026-11-21\"");
-        assert_eq!("2026-11-21".parse::<Date>().unwrap(), d);
+    fn every_day_follows_the_one_before_it() {
+        let (mut year, mut month, mut day) = (0, 1_u8, 1_u8);
+        for days in FIRST..=LAST {
+            let date = Date(days);
+            assert_eq!(date.parts(), (year, month, day));
+            assert_eq!(Date::new(year, month, day), Some(date));
+            let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+            let length = match month {
+                2 => 28 + u8::from(leap),
+                4 | 6 | 9 | 11 => 30,
+                _ => 31,
+            };
+            day += 1;
+            if day > length {
+                day = 1;
+                month += 1;
+            }
+            if month > 12 {
+                month = 1;
+                year += 1;
+            }
+        }
+        assert_eq!((year, month, day), (10_000, 1, 1));
     }
 
     #[test]
-    fn whole_day_arithmetic() {
-        let d = date(2026, 2, 27);
-        assert_eq!(d + days(2), date(2026, 3, 1));
-        assert_eq!(date(2026, 3, 1) - d, days(2));
-        assert_eq!(date(2026, 3, 1).days_since(d), 2);
-        assert_eq!(d.days_since(date(2026, 3, 1)), -2);
+    fn weeks_start_on_monday() {
+        let friday = Date::new(2026, 10, 16).unwrap();
+        assert_eq!(friday.weekday(), 5);
+        let monday = Date::new(2026, 10, 12).unwrap();
+        assert_eq!((monday.weekday(), monday.week()), (1, monday.epoch_days()));
+        assert_eq!(friday.week(), monday.week());
+        let sunday = monday.plus_days(-1).unwrap();
+        assert_eq!(sunday.weekday(), 7);
+        assert_ne!(sunday.week(), monday.week());
+        // The last days of a year can share a week with the first of the next
+        let (dec, jan) = (Date::new(2026, 12, 31), Date::new(2027, 1, 1));
+        assert_eq!(dec.unwrap().week(), jan.unwrap().week());
     }
 
     #[test]
-    fn checked_times_and_day_series() {
-        let d = date(2026, 11, 21);
-        assert_eq!(d.checked_at(9, 15, 0), Some(d.at(9, 15, 0, 0)));
-        assert_eq!(d.checked_at(24, 0, 0), None);
-        let next: Vec<Date> = d.iter_days().take(3).collect();
-        assert_eq!(next, vec![d, date(2026, 11, 22), date(2026, 11, 23)]);
+    fn dates_read_and_print_as_iso_text() {
+        let date = Date::new(2024, 2, 29).unwrap();
+        assert_eq!(date.to_string(), "2024-02-29");
+        assert_eq!("2024-02-29".parse(), Ok(date));
+        assert_eq!(serde_json::to_string(&date).unwrap(), "\"2024-02-29\"");
+        assert_eq!(
+            serde_json::from_str::<Date>("\"2024-02-29\"").unwrap(),
+            date
+        );
+        for bad in [
+            "2025-02-29",
+            "2024-13-01",
+            "2024-00-10",
+            "24-02-29",
+            "2024/02/29",
+            "+024-02-29",
+        ] {
+            assert!(bad.parse::<Date>().is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn days_stop_at_both_ends() {
+        assert_eq!(Date::MAX.to_string(), "9999-12-31");
+        assert_eq!(Date::MIN.to_string(), "0000-01-01");
+        assert_eq!(Date::MAX.plus_days(1), None);
+        assert_eq!(Date::MIN.plus_days(-1), None);
+        assert_eq!(Date::from_epoch_days(i64::MAX), Date::MAX);
     }
 }

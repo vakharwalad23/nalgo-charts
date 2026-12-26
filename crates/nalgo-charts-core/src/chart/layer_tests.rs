@@ -14,7 +14,7 @@ const LAYERED: [Layer; 5] = [
     Layer::Top,
     Layer::Pointer,
 ];
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 const TEMPLATES: [&str; 5] = [
     include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl"),

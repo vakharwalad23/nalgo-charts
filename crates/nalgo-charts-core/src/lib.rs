@@ -1,4 +1,4 @@
-//! Candle chart engine shared by the web and mobile clients. It holds the bars, the view, the
+//! Candle chart engine for any app. It holds the bars, the view, the
 //! price scale, session bands, indicators, trade lines and drawings, takes pointer and key input
 //! as plain values and draws through a `Painter`, so any surface can host it.
 

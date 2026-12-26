@@ -2,12 +2,11 @@
 
 use std::sync::Arc;
 
-use nalgo_charts_lang::chart::{
-    ChartBar, ChartRunner, ChartSummary, SessionDay, Sessions, summary,
-};
+use nalgo_charts_lang::chart::{ChartBar, ChartRunner, ChartSummary, Sessions, summary};
 use nalgo_charts_lang::compile::{Context, InputValues, Limits, check_text_in};
 use nalgo_charts_lang::tree::Timeframe;
 use nalgo_charts_lang::{Diagnostic, LANGUAGE};
+use nalgo_charts_time::{Timestamp, Zone};
 use serde::{Deserialize, Serialize};
 
 /// Numbers per bar the page sends: open time in milliseconds, open, high, low, close, volume.
@@ -92,7 +91,7 @@ fn bar(row: &[f64]) -> Option<ChartBar> {
         return None;
     };
     Some(ChartBar {
-        time: nalgo_charts_time::Timestamp::from_millisecond(*time as i64).ok()?,
+        time: Timestamp::from_ms(*time as i64)?,
         open: *open,
         high: *high,
         low: *low,
@@ -170,23 +169,25 @@ impl Engine {
         self.runners.get_mut(i)?.as_mut()
     }
 
-    /// Sets the session table from open and close times in milliseconds, two numbers a session;
-    /// false for an unknown handle.
-    pub fn sessions(&mut self, handle: u32, flat: &[f64]) -> bool {
-        let ms = |t: f64| nalgo_charts_time::Timestamp::from_millisecond(t as i64).ok();
-        let days: Vec<SessionDay> = flat
+    /// Sets the session table from `count` pairs of open and close times in milliseconds, then the
+    /// zone of the exchange as `Zone::from_numbers` reads it; false for an unknown handle or a
+    /// table that does not read.
+    pub fn sessions(&mut self, handle: u32, flat: &[f64], count: usize) -> bool {
+        let Some((times, zone)) = flat.split_at_checked(count.saturating_mul(2)) else {
+            return false;
+        };
+        let times: Vec<(i64, i64)> = times
             .as_chunks::<2>()
             .0
             .iter()
-            .filter_map(|[open, close]| Some(SessionDay::from_times(ms(*open)?, ms(*close)?)))
-            .filter(|d| d.close > d.open)
+            .map(|[open, close]| (*open as i64, *close as i64))
             .collect();
-        match self.runner(handle) {
-            Some(r) => {
-                r.set_sessions(Sessions::new(days));
+        match (self.runner(handle), Zone::from_numbers(zone)) {
+            (Some(r), Ok(zone)) => {
+                r.set_sessions(Sessions::new(zone, &times));
                 true
             }
-            None => false,
+            _ => false,
         }
     }
 
@@ -238,7 +239,7 @@ mod tests {
     }
 
     fn flat(n: usize) -> Vec<f64> {
-        // 09:15 IST on 2026-10-05 is 03:45 UTC
+        // 2026-10-05 03:45 UTC
         let start = 1_791_172_700_000.0_f64;
         (0..n)
             .flat_map(|i| {
@@ -272,8 +273,10 @@ mod tests {
         let forming = e.forming(h, &all[12..]).unwrap();
         assert_eq!(forming[0], 101.5);
         assert_eq!(e.push(h, &all[12..]).unwrap(), forming);
-        assert!(e.sessions(h, &[all[0], all[0] + 22_500_000.0]));
-        assert!(!e.sessions(9, &[]));
+        assert!(e.sessions(h, &[all[0], all[0] + 22_500_000.0, 0.0, 19_800.0], 1));
+        assert!(!e.sessions(h, &[all[0]], 1));
+        assert!(!e.sessions(h, &[0.0, 1e9], 0));
+        assert!(!e.sessions(9, &[], 0));
         e.drop_runner(h);
         assert!(e.run(h, &all, 3).is_none());
         let (again, _) = e.compile(TEXT, &options("1m"));

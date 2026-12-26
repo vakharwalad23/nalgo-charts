@@ -54,7 +54,7 @@ pub use events::{
     ChartEvent, DrawingGrab, Gesture, Key, Modifiers, Pan, Pointer, PointerKind, PointerType,
     Response, RowGrab,
 };
-pub use format::{axis_time, crosshair_time, price as format_price, volume as format_volume};
+pub use format::price as format_price;
 pub use frame::{Frame, Layer, Layout, PRICE_AXIS_WIDTH, TIME_AXIS_HEIGHT};
 pub use grab::Grab;
 pub use history::MAX_UNDO;
@@ -68,6 +68,8 @@ pub use profile::{MAX_PROFILE_ROWS, MIN_PROFILE_ROWS};
 pub use series::ChartType;
 pub use settings::Settings;
 pub use trade_marks::{MAX_TRADE_MARKS, TradeMark, parse_trade_marks};
+
+use nalgo_charts_time::Zone;
 
 use crate::bands::{PlacedBand, TimeBand, place_bands};
 use crate::bars::{Bar, Bars, TickEffect};
@@ -133,6 +135,9 @@ pub struct Chart {
     // Host clock for the countdown; `None` hides it
     now: Option<i64>,
     sessions: Vec<(i64, i64)>,
+    // The clock labels show, and the one that dates bars of a day or longer and sessions
+    zone: Zone,
+    exchange: Zone,
     gesture: Gesture,
     pointers: Vec<(i64, Point)>,
     history_asked: bool,
@@ -210,6 +215,8 @@ impl Chart {
             crosshair: None,
             now: None,
             sessions: Vec::new(),
+            zone: Zone::UTC,
+            exchange: Zone::UTC,
             gesture: Gesture::Idle,
             pointers: Vec::new(),
             history_asked: false,

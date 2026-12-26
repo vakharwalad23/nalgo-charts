@@ -4,11 +4,10 @@
 use std::sync::Arc;
 
 use nalgo_charts_lang::Severity;
-use nalgo_charts_lang::chart::{
-    ChartBar, ChartRunner, ChartSummary, SessionDay, Sessions, summary,
-};
+use nalgo_charts_lang::chart::{ChartBar, ChartRunner, ChartSummary, Sessions, summary};
 use nalgo_charts_lang::compile::{Context, InputValues, Limits, check_text_in};
 use nalgo_charts_lang::tree::{self, Placement, Timeframe};
+use nalgo_charts_time::{Timestamp, Zone};
 
 use super::engine::{Compiled, IndicatorEngine, IndicatorError, IndicatorRunner};
 use super::plan::{
@@ -67,16 +66,8 @@ impl IndicatorEngine for NslEngine {
 struct NslRunner(ChartRunner);
 
 impl IndicatorRunner for NslRunner {
-    fn set_sessions(&mut self, sessions: &[(i64, i64)]) {
-        let days = sessions
-            .iter()
-            .filter_map(|(open, close)| {
-                let open = nalgo_charts_time::Timestamp::from_millisecond(*open).ok()?;
-                let close = nalgo_charts_time::Timestamp::from_millisecond(*close).ok()?;
-                (close > open).then(|| SessionDay::from_times(open, close))
-            })
-            .collect();
-        self.0.set_sessions(Sessions::new(days));
+    fn set_sessions(&mut self, sessions: &[(i64, i64)], zone: &Zone) {
+        self.0.set_sessions(Sessions::new(zone.clone(), sessions));
     }
 
     fn run(&mut self, bars: &[Bar], closed: usize, rows: &mut Vec<f64>) {
@@ -105,7 +96,7 @@ impl IndicatorRunner for NslRunner {
 
 fn chart_bar(b: &Bar) -> Option<ChartBar> {
     Some(ChartBar {
-        time: nalgo_charts_time::Timestamp::from_millisecond(b.time).ok()?,
+        time: Timestamp::from_ms(b.time)?,
         open: b.open,
         high: b.high,
         low: b.low,

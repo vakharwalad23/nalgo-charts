@@ -1,6 +1,8 @@
 //! The chart's indicators: adding them, keeping them in step with the bars, and running them again
 //! a slice per frame while the chart moves.
 
+use nalgo_charts_time::Zone;
+
 use super::Chart;
 use crate::indicators::{Indicator, IndicatorError};
 
@@ -17,8 +19,32 @@ impl Chart {
         }
         self.touch_view();
         self.sessions = sessions.to_vec();
+        self.pass_sessions();
+    }
+
+    /// Sets the clock that labels under a day show and the exchange's own, which dates longer
+    /// bars and sessions; a bar of a day or longer is stamped with a moment inside its trading
+    /// day there. Both are UTC until set.
+    pub fn set_zones(&mut self, shown: Zone, exchange: Zone) {
+        if self.zone == shown && self.exchange == exchange {
+            return;
+        }
+        self.touch_view();
+        self.zone = shown;
+        if self.exchange != exchange {
+            self.exchange = exchange;
+            self.pass_sessions();
+        }
+    }
+
+    /// The clock the labels show and the exchange's own.
+    pub fn zones(&self) -> (&Zone, &Zone) {
+        (&self.zone, &self.exchange)
+    }
+
+    fn pass_sessions(&mut self) {
         for indicator in self.indicators.values_mut() {
-            indicator.set_sessions(sessions);
+            indicator.set_sessions(&self.sessions, &self.exchange);
         }
         self.refresh_indicators(0);
     }
@@ -34,8 +60,8 @@ impl Chart {
         self.touch();
         let mut indicator =
             Indicator::compile(self.engine.as_ref(), text, &self.timeframe, inputs)?;
-        if !self.sessions.is_empty() {
-            indicator.set_sessions(&self.sessions);
+        if !self.sessions.is_empty() || self.exchange != Zone::UTC {
+            indicator.set_sessions(&self.sessions, &self.exchange);
         }
         indicator.run(&self.bars);
         self.indicators.insert(id, indicator);

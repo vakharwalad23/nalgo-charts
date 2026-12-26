@@ -40,6 +40,16 @@ pub extern "C" fn nalgo_chart_set_indicator_colors(handle: *mut ChartHost, text_
     })
 }
 
+/// Sets the time zones from `shown` and then `exchange` pairs in the number input, each a moment in
+/// ms and the UTC offset in seconds from it on; without exchange pairs both are the same. 1 when
+/// taken, 0 when unreadable.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_zones(handle: *mut ChartHost, shown: u32, exchange: u32) -> u32 {
+    with(handle, 0, |h| {
+        u32::from(h.set_zones(len(shown), len(exchange)))
+    })
+}
+
 /// Sets the trading sessions from `count` open and close pairs in the number input.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_sessions(handle: *mut ChartHost, count: u32) {

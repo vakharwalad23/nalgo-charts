@@ -4,8 +4,8 @@ use crate::catalog::Func;
 use crate::indicators::{Bar, Input, build};
 use crate::ir::{NodeKind, Value};
 
-fn day(d: i8) -> Date {
-    Date::new(2026, 10, d).ok().unwrap()
+fn day(d: u8) -> Date {
+    Date::new(2026, 10, d).unwrap()
 }
 
 fn bar(o: f64, h: f64, l: f64, c: f64) -> Bar {

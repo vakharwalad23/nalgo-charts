@@ -196,7 +196,10 @@ impl ChartHost {
         let (w, h) = self.chart.size();
         let smoothing = self.chart.smoothing();
         let look = self.chart.look().clone();
+        let (shown, exchange) = self.chart.zones();
+        let (shown, exchange) = (shown.clone(), exchange.clone());
         self.chart = new_chart(tf, period);
+        self.chart.set_zones(shown, exchange);
         self.chart.set_smoothing(smoothing);
         self.chart.set_look(look);
         // A new chart restarts its revisions, so a kept body or base could match by accident

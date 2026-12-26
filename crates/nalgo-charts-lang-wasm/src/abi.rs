@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use crate::engine::{BAR_WIDTH, Engine};
 
 /// The version of these exports; a loader refuses a module of another one.
-const ABI: u32 = 1;
+const ABI: u32 = 2;
 
 thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
@@ -116,11 +116,12 @@ pub extern "C" fn nsl_compile(
     handle
 }
 
-/// Sets a runner's sessions from `count` pairs of open and close milliseconds; 1 when taken.
+/// Sets a runner's sessions from `len` numbers: `count` pairs of open and close milliseconds, then
+/// the exchange's time zone as pairs of a moment and an offset in seconds; 1 when taken.
 #[unsafe(no_mangle)]
-pub extern "C" fn nsl_sessions(handle: u32, times: *const f64, count: usize) -> u32 {
-    let flat = numbers_at(times, count.saturating_mul(2));
-    u32::from(ENGINE.with(|e| e.borrow_mut().sessions(handle, &flat)))
+pub extern "C" fn nsl_sessions(handle: u32, numbers: *const f64, len: usize, count: usize) -> u32 {
+    let flat = numbers_at(numbers, len);
+    u32::from(ENGINE.with(|e| e.borrow_mut().sessions(handle, &flat, count)))
 }
 
 /// Runs over `count` bars, the first `closed` closed; the number of row values, -1 on error.

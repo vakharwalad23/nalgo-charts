@@ -1,6 +1,8 @@
 //! `request.security` on the chart's own symbol: a series built from the chart's bars at the
 //! longer timeframe, and the expression read on it.
 
+use nalgo_charts_lang::tree::Timeframe;
+
 use super::ast::{Arg, E, Ex, Pos};
 use super::calls::{Args, word};
 use super::expr::FIELDS;
@@ -21,13 +23,17 @@ fn timeframe(text: &str) -> Result<Option<String>, ()> {
     } else {
         digits.parse().map_err(|_| ())?
     };
-    match unit.as_str() {
-        "" if (1..=375).contains(&n) => Ok(Some(format!("{n}m"))),
-        "D" | "d" if n == 1 => Ok(Some("1d".into())),
-        "W" | "w" if n == 1 => Ok(Some("1w".into())),
-        "M" if n == 1 => Ok(Some("1mo".into())),
-        _ => Err(()),
-    }
+    let written = match unit.as_str() {
+        "" => format!("{n}m"),
+        "S" => format!("{n}s"),
+        "D" | "d" => format!("{n}d"),
+        "W" | "w" => format!("{n}w"),
+        "M" => format!("{n}mo"),
+        _ => return Err(()),
+    };
+    Timeframe::from_text(&written)
+        .map(|_| Some(written))
+        .ok_or(())
 }
 
 fn series_name(tf: &str) -> String {
@@ -85,7 +91,7 @@ impl Mapper {
             Miss::new(
                 pos,
                 what,
-                format!("timeframe {tf_text:?} has no counterpart; use minutes, D, W or M"),
+                format!("timeframe {tf_text:?} has no counterpart; use minutes, S, D, W or M"),
             )
         })?;
         let expression = a

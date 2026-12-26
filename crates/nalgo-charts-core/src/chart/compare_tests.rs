@@ -3,7 +3,7 @@ use crate::paint::{Op, Recorder};
 use crate::scale::ScaleMode;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 const BLUE: Rgba = Rgba::rgb(40, 120, 220);
 
