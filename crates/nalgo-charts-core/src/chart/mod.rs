@@ -29,6 +29,7 @@ mod tags;
 mod wheel;
 mod zones;
 
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use rust_decimal::Decimal;
@@ -64,6 +65,40 @@ use crate::view::View;
 
 /// Most events kept for a host that does not take them.
 const MAX_EVENTS: usize = 256;
+
+// Mixes the numbers of a base key. The standard hasher guards against chosen keys, which cost a
+// tenth of a tick; this one only has to tell a key from the one before it.
+struct Mix(u64);
+
+impl Hasher for Mix {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for chunk in bytes.chunks(8) {
+            let word = chunk.iter().fold(0, |w, b| w << 8 | u64::from(*b));
+            self.write_u64(word);
+        }
+    }
+
+    fn write_u8(&mut self, n: u8) {
+        self.write_u64(u64::from(n));
+    }
+
+    fn write_u32(&mut self, n: u32) {
+        self.write_u64(u64::from(n));
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        let x = (self.0 ^ n).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        self.0 = x ^ (x >> 32);
+    }
+
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+}
 
 /// One candle chart.
 #[derive(Debug)]
@@ -197,8 +232,7 @@ impl Chart {
     /// fitted scales (a tick can stretch them), the bars on screen, the tallest volume, the
     /// theme and the settings. Equal keys mean the kept base image is still right.
     pub fn base_key(&self, frame: &Frame) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::hash::DefaultHasher::new();
+        let mut h = Mix(0);
         self.base_revision.hash(&mut h);
         let scales = std::iter::once(&frame.price).chain(&frame.panes);
         for s in scales {
