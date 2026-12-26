@@ -23,6 +23,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `bench/` | benchmarks and their saved results |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
+| `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
 
