@@ -51,6 +51,7 @@ check-web: ui-sources
 	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
 	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
 	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench '!bench/results'
+	node bench/report.mjs --check
 	cd packages/web && node_modules/.bin/ngc -p .
 	cd packages/web_ui && node_modules/.bin/tsc -p . --noEmit
 

@@ -1,0 +1,541 @@
+{
+  "day": "2026-12-27",
+  "commit": "d70f59e",
+  "machine": {
+    "chip": "Apple M3 Pro",
+    "cores": 11,
+    "memory_gb": 18,
+    "system": "macOS 27.0.1",
+    "node": "24.24.0"
+  },
+  "power": {
+    "start": {
+      "source": "AC Power",
+      "battery_percent": 100,
+      "low_power_mode": false
+    },
+    "end": {
+      "source": "AC Power",
+      "battery_percent": 100,
+      "low_power_mode": false
+    }
+  },
+  "rust": "1.100.1",
+  "times": {
+    "native plain 2000 tick": {
+      "p50": 0.041,
+      "p95": 0.042,
+      "p99": 0.042
+    },
+    "native plain 2000 crosshair": {
+      "p50": 0.084,
+      "p95": 0.125,
+      "p99": 0.125
+    },
+    "native plain 2000 hover_frame": {
+      "p50": 1.375,
+      "p95": 1.541,
+      "p99": 1.875
+    },
+    "native plain 2000 tick_frame": {
+      "p50": 1.458,
+      "p95": 1.542,
+      "p99": 1.959
+    },
+    "native plain 2000 pan_frame": {
+      "p50": 7.584,
+      "p95": 7.833,
+      "p99": 7.959
+    },
+    "native plain 2000 full_frame": {
+      "p50": 7.042,
+      "p95": 7.208,
+      "p99": 7.708
+    },
+    "native plain 2000 scene_frame": {
+      "p50": 6.209,
+      "p95": 6.375,
+      "p99": 6.833
+    },
+    "native plain 2000 full_scene": {
+      "p50": 21.375,
+      "p95": 21.542,
+      "p99": 22.625
+    },
+    "native plain 2000 load": {
+      "p50": 19.959,
+      "p95": 21.292,
+      "p99": 21.541
+    },
+    "native studies 2000 tick": {
+      "p50": 1.084,
+      "p95": 1.167,
+      "p99": 1.25
+    },
+    "native studies 2000 crosshair": {
+      "p50": 0.25,
+      "p95": 0.291,
+      "p99": 0.292
+    },
+    "native studies 2000 hover_frame": {
+      "p50": 2.417,
+      "p95": 2.5,
+      "p99": 2.584
+    },
+    "native studies 2000 tick_frame": {
+      "p50": 3.5,
+      "p95": 3.584,
+      "p99": 3.667
+    },
+    "native studies 2000 pan_frame": {
+      "p50": 22.25,
+      "p95": 22.542,
+      "p99": 26.375
+    },
+    "native studies 2000 full_frame": {
+      "p50": 19.708,
+      "p95": 19.875,
+      "p99": 23.5
+    },
+    "native studies 2000 scene_frame": {
+      "p50": 9.458,
+      "p95": 9.625,
+      "p99": 12.125
+    },
+    "native studies 2000 full_scene": {
+      "p50": 61,
+      "p95": 61.5,
+      "p99": 68.5
+    },
+    "native studies 2000 load": {
+      "p50": 638.792,
+      "p95": 647.542,
+      "p99": 663.083
+    },
+    "native studies 2000 indicators": {
+      "p50": 653.042,
+      "p95": 668.25,
+      "p99": 678.041
+    },
+    "native plain 50000 tick": {
+      "p50": 0.041,
+      "p95": 0.042,
+      "p99": 0.042
+    },
+    "native plain 50000 crosshair": {
+      "p50": 0.125,
+      "p95": 0.125,
+      "p99": 0.125
+    },
+    "native plain 50000 hover_frame": {
+      "p50": 1.375,
+      "p95": 1.458,
+      "p99": 1.5
+    },
+    "native plain 50000 tick_frame": {
+      "p50": 1.417,
+      "p95": 1.5,
+      "p99": 1.625
+    },
+    "native plain 50000 pan_frame": {
+      "p50": 7.5,
+      "p95": 7.75,
+      "p99": 9.333
+    },
+    "native plain 50000 full_frame": {
+      "p50": 6.958,
+      "p95": 7.083,
+      "p99": 7.333
+    },
+    "native plain 50000 scene_frame": {
+      "p50": 6.208,
+      "p95": 6.334,
+      "p99": 8.041
+    },
+    "native plain 50000 full_scene": {
+      "p50": 21,
+      "p95": 21.417,
+      "p99": 23.833
+    },
+    "native plain 50000 load": {
+      "p50": 578.541,
+      "p95": 619.042,
+      "p99": 648.5
+    },
+    "native studies 50000 tick": {
+      "p50": 1.167,
+      "p95": 1.25,
+      "p99": 1.292
+    },
+    "native studies 50000 crosshair": {
+      "p50": 0.25,
+      "p95": 0.25,
+      "p99": 0.292
+    },
+    "native studies 50000 hover_frame": {
+      "p50": 2.375,
+      "p95": 2.417,
+      "p99": 2.541
+    },
+    "native studies 50000 tick_frame": {
+      "p50": 3.5,
+      "p95": 3.584,
+      "p99": 3.792
+    },
+    "native studies 50000 pan_frame": {
+      "p50": 22.333,
+      "p95": 22.625,
+      "p99": 24.917
+    },
+    "native studies 50000 full_frame": {
+      "p50": 19.75,
+      "p95": 19.958,
+      "p99": 24.083
+    },
+    "native studies 50000 scene_frame": {
+      "p50": 9.5,
+      "p95": 9.708,
+      "p99": 11.208
+    },
+    "native studies 50000 full_scene": {
+      "p50": 62.625,
+      "p95": 63.084,
+      "p99": 70.167
+    },
+    "native studies 50000 load": {
+      "p50": 15736.75,
+      "p95": 15891.084,
+      "p99": 15955.208
+    },
+    "native studies 50000 indicators": {
+      "p50": 15119.625,
+      "p95": 15204.083,
+      "p99": 15530.625
+    },
+    "native plain 500000 tick": {
+      "p50": 0.041,
+      "p95": 0.042,
+      "p99": 0.042
+    },
+    "native plain 500000 crosshair": {
+      "p50": 0.125,
+      "p95": 0.125,
+      "p99": 0.125
+    },
+    "native plain 500000 hover_frame": {
+      "p50": 1.375,
+      "p95": 1.417,
+      "p99": 1.791
+    },
+    "native plain 500000 tick_frame": {
+      "p50": 1.375,
+      "p95": 1.5,
+      "p99": 1.542
+    },
+    "native plain 500000 pan_frame": {
+      "p50": 7.458,
+      "p95": 7.708,
+      "p99": 7.917
+    },
+    "native plain 500000 full_frame": {
+      "p50": 6.917,
+      "p95": 7.042,
+      "p99": 7.375
+    },
+    "native plain 500000 scene_frame": {
+      "p50": 6.209,
+      "p95": 6.375,
+      "p99": 6.625
+    },
+    "native plain 500000 full_scene": {
+      "p50": 20.5,
+      "p95": 20.833,
+      "p99": 24.167
+    },
+    "native plain 500000 load": {
+      "p50": 6176.209,
+      "p95": 6287.125,
+      "p99": 6287.125
+    },
+    "native studies 500000 tick": {
+      "p50": 1.167,
+      "p95": 1.291,
+      "p99": 1.541
+    },
+    "native studies 500000 crosshair": {
+      "p50": 0.25,
+      "p95": 0.25,
+      "p99": 0.25
+    },
+    "native studies 500000 hover_frame": {
+      "p50": 2.375,
+      "p95": 2.417,
+      "p99": 2.583
+    },
+    "native studies 500000 tick_frame": {
+      "p50": 3.5,
+      "p95": 3.584,
+      "p99": 3.75
+    },
+    "native studies 500000 pan_frame": {
+      "p50": 22.125,
+      "p95": 22.458,
+      "p99": 26.583
+    },
+    "native studies 500000 full_frame": {
+      "p50": 19.625,
+      "p95": 19.834,
+      "p99": 23.459
+    },
+    "native studies 500000 scene_frame": {
+      "p50": 9.541,
+      "p95": 9.708,
+      "p99": 11.417
+    },
+    "native studies 500000 full_scene": {
+      "p50": 60.625,
+      "p95": 61.125,
+      "p99": 67.042
+    },
+    "native studies 500000 load": {
+      "p50": 160696.375,
+      "p95": 162241.75,
+      "p99": 162241.75
+    },
+    "native studies 500000 indicators": {
+      "p50": 154954.583,
+      "p95": 156392.959,
+      "p99": 156392.959
+    },
+    "web full tick": {
+      "p50": 22.33,
+      "p95": 24.71,
+      "p99": 39.13
+    },
+    "web full hover": {
+      "p50": 17.88,
+      "p95": 18.38,
+      "p99": 23.58
+    },
+    "web full full_ops": {
+      "p50": 32.71,
+      "p95": 35.63,
+      "p99": 40.04
+    },
+    "web full full_scene": {
+      "p50": 99.88,
+      "p95": 103.83,
+      "p99": 112.42
+    },
+    "web core tick": {
+      "p50": 13.75,
+      "p95": 14.04,
+      "p99": 18.25
+    },
+    "web core hover": {
+      "p50": 14,
+      "p95": 14.33,
+      "p99": 18.17
+    },
+    "web core full_ops": {
+      "p50": 15.13,
+      "p95": 15.96,
+      "p99": 20.71
+    },
+    "web core full_scene": {
+      "p50": 44.08,
+      "p95": 44.88,
+      "p99": 49.38
+    }
+  },
+  "allocations": {
+    "native plain 2000 tick": {
+      "count": 0
+    },
+    "native plain 2000 crosshair": {
+      "count": 2
+    },
+    "native plain 2000 hover_frame": {
+      "count": 19
+    },
+    "native plain 2000 tick_frame": {
+      "count": 18.125
+    },
+    "native plain 2000 pan_frame": {
+      "count": 50.833
+    },
+    "native plain 2000 full_frame": {
+      "count": 48.224
+    },
+    "native plain 2000 scene_frame": {
+      "count": 31.25
+    },
+    "native plain 2000 full_scene": {
+      "count": 93
+    },
+    "native plain 2000 load": {
+      "count": 3
+    },
+    "native studies 2000 tick": {
+      "count": 41
+    },
+    "native studies 2000 crosshair": {
+      "count": 10
+    },
+    "native studies 2000 hover_frame": {
+      "count": 56
+    },
+    "native studies 2000 tick_frame": {
+      "count": 96.205
+    },
+    "native studies 2000 pan_frame": {
+      "count": 95.429
+    },
+    "native studies 2000 full_frame": {
+      "count": 130.256
+    },
+    "native studies 2000 scene_frame": {
+      "count": 113.357
+    },
+    "native studies 2000 full_scene": {
+      "count": 150
+    },
+    "native studies 2000 load": {
+      "count": 16093
+    },
+    "native studies 2000 indicators": {
+      "count": 17307
+    },
+    "native plain 50000 tick": {
+      "count": 0
+    },
+    "native plain 50000 crosshair": {
+      "count": 2
+    },
+    "native plain 50000 hover_frame": {
+      "count": 18
+    },
+    "native plain 50000 tick_frame": {
+      "count": 18.125
+    },
+    "native plain 50000 pan_frame": {
+      "count": 50.048
+    },
+    "native plain 50000 full_frame": {
+      "count": 48.224
+    },
+    "native plain 50000 scene_frame": {
+      "count": 31.25
+    },
+    "native plain 50000 full_scene": {
+      "count": 89
+    },
+    "native plain 50000 load": {
+      "count": 3
+    },
+    "native studies 50000 tick": {
+      "count": 41
+    },
+    "native studies 50000 crosshair": {
+      "count": 10
+    },
+    "native studies 50000 hover_frame": {
+      "count": 55
+    },
+    "native studies 50000 tick_frame": {
+      "count": 96.201
+    },
+    "native studies 50000 pan_frame": {
+      "count": 96.003
+    },
+    "native studies 50000 full_frame": {
+      "count": 129.256
+    },
+    "native studies 50000 scene_frame": {
+      "count": 113.37
+    },
+    "native studies 50000 full_scene": {
+      "count": 156
+    },
+    "native studies 50000 load": {
+      "count": 400103
+    },
+    "native studies 50000 indicators": {
+      "count": 401317
+    },
+    "native plain 500000 tick": {
+      "count": 0
+    },
+    "native plain 500000 crosshair": {
+      "count": 2
+    },
+    "native plain 500000 hover_frame": {
+      "count": 18
+    },
+    "native plain 500000 tick_frame": {
+      "count": 18.125
+    },
+    "native plain 500000 pan_frame": {
+      "count": 50.048
+    },
+    "native plain 500000 full_frame": {
+      "count": 48.224
+    },
+    "native plain 500000 scene_frame": {
+      "count": 31.246
+    },
+    "native plain 500000 full_scene": {
+      "count": 86
+    },
+    "native plain 500000 load": {
+      "count": 3
+    },
+    "native studies 500000 tick": {
+      "count": 41
+    },
+    "native studies 500000 crosshair": {
+      "count": 10
+    },
+    "native studies 500000 hover_frame": {
+      "count": 55
+    },
+    "native studies 500000 tick_frame": {
+      "count": 96.201
+    },
+    "native studies 500000 pan_frame": {
+      "count": 94.644
+    },
+    "native studies 500000 full_frame": {
+      "count": 129.256
+    },
+    "native studies 500000 scene_frame": {
+      "count": 113.352
+    },
+    "native studies 500000 full_scene": {
+      "count": 146
+    },
+    "native studies 500000 load": {
+      "count": 4000109
+    },
+    "native studies 500000 indicators": {
+      "count": 4001323
+    }
+  },
+  "sizes": {
+    "full": {
+      "raw": 586664,
+      "gzip": 252002,
+      "brotli": 202011
+    },
+    "indicators": {
+      "raw": 517990,
+      "gzip": 188242,
+      "brotli": 156438
+    },
+    "core": {
+      "raw": 282107,
+      "gzip": 122777,
+      "brotli": 100726
+    }
+  }
+}
