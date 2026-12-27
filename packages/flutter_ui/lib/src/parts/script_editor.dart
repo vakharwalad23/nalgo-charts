@@ -16,6 +16,13 @@ const String _start =
 
 const double _line = 20;
 
+// Every line is as high as its number, whatever letters it holds
+const StrutStyle _strut = StrutStyle(
+  fontSize: ChartFont.sm,
+  height: _line / ChartFont.sm,
+  forceStrutHeight: true,
+);
+
 /// Writes an indicator in the indicator language and checks it while the reader types.
 class ScriptEditor extends StatefulWidget {
   /// An editor of an indicator of the reader, or of a new one.
@@ -40,6 +47,7 @@ class _ScriptEditorState extends State<ScriptEditor> {
   bool _unnamed = false;
   bool _failed = false;
   bool _checking = false;
+  bool _editing = false;
   Timer? _wait;
   int _turn = 0;
 
@@ -137,7 +145,7 @@ class _ScriptEditorState extends State<ScriptEditor> {
               decoration: BoxDecoration(
                 color: c.field,
                 borderRadius: BorderRadius.circular(ChartRadius.sm),
-                border: Border.all(color: c.edge),
+                border: Border.all(color: _editing ? c.focus : c.edge, width: _editing ? 2 : 1),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +158,7 @@ class _ScriptEditorState extends State<ScriptEditor> {
                         for (var i = 1; i <= lines; i++)
                           Text(
                             '$i',
-                            textScaler: TextScaler.noScaling,
+                            strutStyle: _strut,
                             style: code.copyWith(color: bad.contains(i) ? c.downText : c.muted),
                           ),
                       ],
@@ -164,20 +172,28 @@ class _ScriptEditorState extends State<ScriptEditor> {
                         width: _width(code),
                         child: Semantics(
                           label: words('script.text'),
-                          child: TextField(
-                            controller: _text,
-                            maxLines: null,
-                            minLines: 10,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            onChanged: _typed,
-                            style: code.copyWith(color: c.text),
-                            strutStyle: const StrutStyle(
-                              fontSize: ChartFont.sm,
-                              height: _line / ChartFont.sm,
-                              forceStrutHeight: true,
+                          child: Focus(
+                            canRequestFocus: false,
+                            skipTraversal: true,
+                            onFocusChange: (on) => setState(() => _editing = on),
+                            child: TextField(
+                              controller: _text,
+                              maxLines: null,
+                              minLines: 10,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              onChanged: _typed,
+                              style: code.copyWith(color: c.text),
+                              strutStyle: _strut,
+                              decoration: const InputDecoration(
+                                filled: false,
+                                isCollapsed: true,
+                                contentPadding: EdgeInsets.zero,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
                             ),
-                            decoration: const InputDecoration.collapsed(hintText: ''),
                           ),
                         ),
                       ),

@@ -82,6 +82,7 @@ Map<String, Color> paletteOf(Object? name, ChartUiColors app) {
     'down': app.down,
     'accent': app.accent,
     'edge': app.edge,
+    'field': app.field,
   };
   return appPalette.map((key, from) => MapEntry(key, own[from]!));
 }

@@ -122,7 +122,7 @@ class _OrderBarState extends State<OrderBar> {
               words('trade.oneclick'),
               () => deck.change(deck.setup.copyWith(oneClick: !deck.setup.oneClick)),
               toggled: deck.setup.oneClick,
-              kind: UiKind.quiet,
+              icon: deck.setup.oneClick ? Glyphs.check : null,
             ),
           ],
         ),

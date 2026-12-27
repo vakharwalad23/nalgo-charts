@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { tables } from './ui-data.mjs'
 
-const { tokens, words, tools, palettes } = tables()
+const { tokens, words, tools, palettes, look } = tables()
 
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5]
@@ -44,7 +44,13 @@ test('both modes name the same colors', () => {
 })
 
 test('palette text is readable on its background', () => {
-  for (const [name, palette] of Object.entries(palettes)) {
+  const app = Object.entries(tokens.colors).map(([mode, colors]) => [
+    `app ${mode}`,
+    Object.fromEntries(Object.entries(look.app).map(([key, from]) => [key, colors[from]])),
+  ])
+  for (const [name, palette] of [...Object.entries(palettes), ...app]) {
+    // The prices and times of a selected drawing on the axes
+    assert.ok(contrast(palette.accent, palette.edge) >= 4.5, `${name} accent`)
     for (const ink of ['text', 'muted']) {
       assert.ok(contrast(palette[ink], palette.background) >= 4.5, `${name} ${ink}`)
     }
