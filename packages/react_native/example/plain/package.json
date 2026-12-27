@@ -1,0 +1,27 @@
+{
+  "name": "nalgo-charts-example",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "react-native start"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@shopify/react-native-skia": "2.14.0",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-gesture-handler": "3.5.2",
+    "react-native-reanimated": "4.9.0",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-worklets": "0.15.0"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native-community/cli-platform-ios": "21.1.2",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/community-cli-plugin": "0.89.1",
+    "@react-native/metro-config": "0.89.1"
+  }
+}

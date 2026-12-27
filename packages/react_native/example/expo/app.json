@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Nalgo Charts Expo",
+    "slug": "nalgo-charts-example",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "io.github.vakharwalad23.nalgocharts.expo",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "io.github.vakharwalad23.nalgocharts.expo"
+    },
+    "plugins": ["nalgo-charts-react-native"]
+  }
+}
