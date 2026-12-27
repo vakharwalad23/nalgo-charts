@@ -288,6 +288,7 @@ name = "nalgo-charts-import"
 version = "0.1.0"
 dependencies = [
  "nalgo-charts-lang",
+ "nalgo-charts-time",
  "serde",
 ]
 

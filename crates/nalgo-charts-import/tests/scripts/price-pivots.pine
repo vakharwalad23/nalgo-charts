@@ -1,0 +1,10 @@
+//@version=5
+// The last turning points of the price, confirmed some bars later
+indicator("Price pivots", overlay=true)
+before = input.int(5, "Bars before", minval=1)
+after = input.int(3, "Bars after", minval=1)
+peak = ta.pivothigh(high, before, after)
+trough = ta.pivotlow(before, after)
+plot(ta.valuewhen(not na(peak), high[after], 0), "Last peak", color=color.red, style=plot.style_stepline)
+plot(ta.valuewhen(not na(trough), low[after], 0), "Last trough", color=color.green, style=plot.style_stepline)
+plotshape(peak, "Peak", shape.circle, location.absolute, color.red)

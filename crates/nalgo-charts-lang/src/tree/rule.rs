@@ -1,8 +1,10 @@
-//! Rules, the events that start them, exit reasons and statements.
+//! Rules, the events that start them and statements.
 
 use serde::{Deserialize, Serialize};
 
-use super::{Change, Duration, ExitSpec, ExitTarget, Expr, Order, Quantity, Trail};
+use super::Expr;
+#[cfg(feature = "strategy")]
+use super::{Change, Duration, ExitReason, ExitSpec, ExitTarget, Order, Quantity, Trail};
 use crate::diag::Span;
 
 /// A rule.
@@ -24,6 +26,7 @@ pub struct Rule {
 /// What starts a rule.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "on", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Event {
     /// A bar of a series closed.
     Bar {
@@ -31,11 +34,13 @@ pub enum Event {
         series: String,
     },
     /// A trade of an instrument or selector.
+    #[cfg(feature = "strategy")]
     Tick {
         /// Instrument or selector name.
         instrument: String,
     },
     /// Once per trading day at a time.
+    #[cfg(feature = "strategy")]
     Time {
         /// Time of day.
         at: Expr,
@@ -44,22 +49,28 @@ pub enum Event {
         grace: Option<Duration>,
     },
     /// Every interval from the session open.
+    #[cfg(feature = "strategy")]
     Every {
         /// Interval.
         every: Duration,
     },
     /// Once when a run starts.
+    #[cfg(feature = "strategy")]
     Start,
     /// At each session open.
+    #[cfg(feature = "strategy")]
     DayStart,
     /// At each session close.
+    #[cfg(feature = "strategy")]
     DayEnd,
     /// An entry of a leg filled.
+    #[cfg(feature = "strategy")]
     Fill {
         /// Leg, group or `any`.
         leg: String,
     },
     /// A leg closed.
+    #[cfg(feature = "strategy")]
     Exit {
         /// Leg, group or `any`.
         leg: String,
@@ -68,76 +79,26 @@ pub enum Event {
         reason: Option<ExitReason>,
     },
     /// An entry of a leg was rejected.
+    #[cfg(feature = "strategy")]
     Reject {
         /// Leg, group or `any`.
         leg: String,
     },
     /// An entry of a leg was cancelled.
+    #[cfg(feature = "strategy")]
     Cancel {
         /// Leg, group or `any`.
         leg: String,
     },
     /// A risk limit was reached.
+    #[cfg(feature = "strategy")]
     Breach,
-}
-
-/// Why a leg closed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExitReason {
-    /// Its stop loss.
-    Stop,
-    /// A target.
-    Target,
-    /// Its trailing stop.
-    Trail,
-    /// Its `exit_at` time.
-    Time,
-    /// An `exit` statement.
-    Signal,
-    /// The schedule's square-off.
-    SquareOff,
-    /// A strategy risk limit.
-    Risk,
-    /// Its group's protection.
-    Group,
-    /// Closed outside the strategy.
-    External,
-}
-
-impl ExitReason {
-    /// Every reason.
-    pub const ALL: [Self; 9] = [
-        Self::Stop,
-        Self::Target,
-        Self::Trail,
-        Self::Time,
-        Self::Signal,
-        Self::SquareOff,
-        Self::Risk,
-        Self::Group,
-        Self::External,
-    ];
-
-    /// Keyword.
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Stop => "stop",
-            Self::Target => "target",
-            Self::Trail => "trail",
-            Self::Time => "time",
-            Self::Signal => "signal",
-            Self::SquareOff => "square_off",
-            Self::Risk => "risk",
-            Self::Group => "group",
-            Self::External => "external",
-        }
-    }
 }
 
 /// A statement.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum Stmt {
     /// A comment line.
     Comment {
@@ -145,8 +106,10 @@ pub enum Stmt {
         text: String,
     },
     /// `buy` or `sell`.
+    #[cfg(feature = "strategy")]
     Order(Box<Order>),
     /// `exit target [price] [qty]`.
+    #[cfg(feature = "strategy")]
     Exit {
         /// What to close.
         target: ExitTarget,
@@ -161,6 +124,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `cancel leg`.
+    #[cfg(feature = "strategy")]
     Cancel {
         /// Leg.
         leg: Expr,
@@ -169,6 +133,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `modify leg ...`.
+    #[cfg(feature = "strategy")]
     Modify {
         /// Leg.
         leg: Expr,
@@ -179,6 +144,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `protect group ...`.
+    #[cfg(feature = "strategy")]
     Protect {
         /// Group.
         group: Expr,
@@ -196,6 +162,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `resolve selector`.
+    #[cfg(feature = "strategy")]
     Resolve {
         /// Selector name.
         selector: String,
@@ -214,6 +181,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `notify "text"`.
+    #[cfg(feature = "strategy")]
     Notify {
         /// Message with `{expr}` placeholders.
         text: String,
@@ -222,12 +190,14 @@ pub enum Stmt {
         span: Span,
     },
     /// `stop_entries`.
+    #[cfg(feature = "strategy")]
     StopEntries {
         /// Where it is.
         #[serde(skip)]
         span: Span,
     },
     /// `stop_strategy`.
+    #[cfg(feature = "strategy")]
     StopStrategy {
         /// Where it is.
         #[serde(skip)]
@@ -259,6 +229,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `for name in set ... end`.
+    #[cfg(feature = "strategy")]
     For {
         /// Loop variable.
         var: String,

@@ -21,6 +21,7 @@ fn binary_op(tok: &Tok) -> Option<BinaryOp> {
         Tok::Sym("??") => Some(BinaryOp::Coalesce),
         Tok::Word(w) if w == "and" => Some(BinaryOp::And),
         Tok::Word(w) if w == "or" => Some(BinaryOp::Or),
+        #[cfg(feature = "strategy")]
         Tok::Word(w) if w == "in" => Some(BinaryOp::In),
         _ => None,
     }
@@ -101,26 +102,9 @@ impl Parser {
         loop {
             if self.eat_sym(".") {
                 let (field, span) = self.word("a field name after `.`")?;
+                #[cfg(feature = "strategy")]
                 if self.is_sym("(") {
-                    self.advance();
-                    let mut args = Vec::new();
-                    if !self.is_sym(")") {
-                        loop {
-                            args.push(self.expr()?);
-                            if !self.eat_sym(",") {
-                                break;
-                            }
-                        }
-                    }
-                    let close = self.expect_sym(")")?;
-                    expr = Expr {
-                        span: expr.span.to(close),
-                        kind: ExprKind::Method {
-                            target: Box::new(expr),
-                            name: field,
-                            args,
-                        },
-                    };
+                    expr = self.method(expr, field)?;
                     continue;
                 }
                 expr = Expr {
@@ -145,6 +129,30 @@ impl Parser {
                 return Ok(expr);
             }
         }
+    }
+
+    // `.plot("TITLE")` of a used indicator
+    #[cfg(feature = "strategy")]
+    fn method(&mut self, target: Expr, name: String) -> PResult<Expr> {
+        self.expect_sym("(")?;
+        let mut args = Vec::new();
+        if !self.is_sym(")") {
+            loop {
+                args.push(self.expr()?);
+                if !self.eat_sym(",") {
+                    break;
+                }
+            }
+        }
+        let close = self.expect_sym(")")?;
+        Ok(Expr {
+            span: target.span.to(close),
+            kind: ExprKind::Method {
+                target: Box::new(target),
+                name,
+                args,
+            },
+        })
     }
 
     fn primary(&mut self) -> PResult<Expr> {

@@ -1,11 +1,11 @@
-//! Rules and their events, the schedule and the risk block.
+//! A strategy's events, its schedule and its risk block.
 
 use super::decls::parse_date;
 use super::{Compiler, Scope, Symbol};
 use crate::catalog::Func;
 use crate::diag::Span;
-use crate::ir::{Arg, EventIr, Ex, LegSel, RiskIr, RuleIr, ScheduleIr, Ty, Value};
-use crate::tree::{Event, Expr, Item, RiskEntry, Rule, ScheduleEntry};
+use crate::ir::{Arg, EventIr, Ex, LegSel, RiskIr, ScheduleIr, Ty, Value};
+use crate::tree::{Event, Expr, RiskEntry, Rule, ScheduleEntry};
 
 /// Grace of `on time` when none is written: a start up to a minute late still fires it.
 const DEFAULT_GRACE: i64 = 60;
@@ -28,53 +28,16 @@ pub(crate) fn day_constant(ex: &Ex) -> bool {
 }
 
 impl Compiler<'_> {
-    pub(crate) fn compile_blocks(&mut self) {
-        let tree = self.tree;
-        for (index, item) in tree.items.iter().enumerate() {
-            self.push(format!("items[{index}]"));
-            match item {
-                Item::Rule(rule) => self.rule(index, rule),
-                Item::Schedule { entries, .. } => self.schedule(entries),
-                Item::Risk { entries, .. } => self.risk(entries),
-                _ => {}
-            }
-            self.pop();
-        }
+    /// Starts a rule: the universe whose member it binds.
+    pub(super) fn enter_rule(&mut self, rule: &Rule) -> Option<usize> {
+        self.strategy.rule_orders = 0;
+        self.rule_member(rule).flatten()
     }
 
-    fn rule(&mut self, index: usize, rule: &Rule) {
-        self.rule_item = index;
-        self.rule_orders = 0;
-        let member = self.rule_member(rule).flatten();
-        let scope = Scope {
-            locals: Vec::new(),
-            bound: member.into_iter().collect(),
-            member,
-        };
-        self.push("event");
-        let event = self.event(&rule.event, rule.span);
-        self.pop();
-        let guard = rule.when.as_ref().map(|w| {
-            self.push("when");
-            let guard = self.typed(w, Ty::Bool, "`when`", &scope);
-            self.pop();
-            guard
-        });
-        let body = self.body(&rule.body, &scope);
-        if let Some(event) = event {
-            self.rules.push(RuleIr {
-                event,
-                guard,
-                body,
-                member_universe: member,
-                span: rule.span,
-            });
-        }
-    }
-
-    fn event(&mut self, event: &Event, span: Span) -> Option<EventIr> {
+    /// The events only a strategy has.
+    pub(super) fn strategy_event(&mut self, event: &Event, span: Span) -> Option<EventIr> {
         let scope = Scope::default();
-        if self.is_indicator() && !matches!(event, Event::Bar { .. }) {
+        if self.is_indicator() {
             self.error(
                 "not_in_indicator",
                 "an indicator's rules run on bars: `on bar chart` or `on bar` of a series built from the chart",
@@ -83,17 +46,7 @@ impl Compiler<'_> {
             return None;
         }
         Some(match event {
-            Event::Bar { series } => match self.resolve(series, &scope) {
-                Some(Symbol::Series(s)) => EventIr::Bar(s),
-                _ => {
-                    self.error(
-                        "unknown_series",
-                        format!("`{series}` is not a series"),
-                        span,
-                    );
-                    return None;
-                }
-            },
+            Event::Bar { .. } => return None,
             Event::Tick { instrument } => match self.resolve(instrument, &scope) {
                 Some(Symbol::Instrument(i)) => EventIr::Tick(i),
                 _ => {
@@ -170,7 +123,7 @@ impl Compiler<'_> {
         Some(l.ex)
     }
 
-    fn schedule(&mut self, entries: &[ScheduleEntry]) {
+    pub(super) fn schedule(&mut self, entries: &[ScheduleEntry]) {
         let mut seen: Vec<&'static str> = Vec::new();
         let mut schedule = ScheduleIr::default();
         for (i, entry) in entries.iter().enumerate() {
@@ -263,7 +216,7 @@ impl Compiler<'_> {
                 Span::default(),
             );
         }
-        self.schedule = schedule;
+        self.strategy.schedule = schedule;
     }
 
     /// A fixed amount of money, or a percent of capital.
@@ -272,7 +225,7 @@ impl Compiler<'_> {
         let value = match (l.ty, l.value()) {
             (Ty::Any, _) => return None,
             (Ty::Number, Some(Value::Num(n))) => *n,
-            (Ty::Percent, Some(Value::Num(p))) => match self.capital {
+            (Ty::Percent, Some(Value::Num(p))) => match self.strategy.capital {
                 Some(capital) => p * capital,
                 None => {
                     self.error(
@@ -310,7 +263,7 @@ impl Compiler<'_> {
         Some(value)
     }
 
-    fn risk(&mut self, entries: &[RiskEntry]) {
+    pub(super) fn risk(&mut self, entries: &[RiskEntry]) {
         let mut risk = RiskIr::default();
         let mut seen: Vec<String> = Vec::new();
         let mut trail_span = None;
@@ -392,6 +345,6 @@ impl Compiler<'_> {
                 span,
             );
         }
-        self.risk = risk;
+        self.strategy.risk = risk;
     }
 }

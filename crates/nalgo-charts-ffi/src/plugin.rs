@@ -1,5 +1,5 @@
 //! The indicator engine as a module of its own: the chart calls it through a few functions over
-//! numbers and text, so the browser loads the strategy language only when a chart needs it.
+//! numbers and text, so the browser loads the indicator language only when a chart needs it.
 
 use std::fmt::Debug;
 
@@ -79,7 +79,7 @@ fn refusal(answer: &Json, timeframe: &str) -> IndicatorError {
     match answer.get("refused").and_then(Json::text) {
         Some("inputs") => IndicatorError::Inputs,
         Some("timeframe") => IndicatorError::Timeframe(timeframe.to_owned()),
-        Some("strategy") => IndicatorError::NotAnIndicator,
+        Some("not_an_indicator") => IndicatorError::NotAnIndicator,
         _ => {
             let errors = answer
                 .get("diagnostics")

@@ -1,4 +1,4 @@
-//! Orders and their options: side, size, price, exits, targets, trails and changes.
+//! Orders and their options: side, size, price, exits, targets, trails, changes and exit reasons.
 
 use serde::{Deserialize, Serialize};
 
@@ -84,7 +84,6 @@ pub struct Order {
 /// Order validity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-// The API spec keeps one schema per name, and Validity names the order API's values there
 pub enum Validity {
     /// Until the end of the day.
     Day,
@@ -195,8 +194,9 @@ pub enum ExitKind {
     Points,
     /// Percent of the entry price (the value is a percent).
     Percent,
-    /// Rupees of profit or loss on the leg.
-    Inr,
+    /// Money of profit or loss on the leg; `inr` is its older name.
+    #[serde(alias = "inr")]
+    Money,
     /// An absolute price.
     At,
 }
@@ -250,4 +250,58 @@ pub enum Change {
         /// Price.
         price: Expr,
     },
+}
+
+/// Why a leg closed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExitReason {
+    /// Its stop loss.
+    Stop,
+    /// A target.
+    Target,
+    /// Its trailing stop.
+    Trail,
+    /// Its `exit_at` time.
+    Time,
+    /// An `exit` statement.
+    Signal,
+    /// The schedule's square-off.
+    SquareOff,
+    /// A strategy risk limit.
+    Risk,
+    /// Its group's protection.
+    Group,
+    /// Closed outside the strategy.
+    External,
+}
+
+impl ExitReason {
+    /// Every reason.
+    pub const ALL: [Self; 9] = [
+        Self::Stop,
+        Self::Target,
+        Self::Trail,
+        Self::Time,
+        Self::Signal,
+        Self::SquareOff,
+        Self::Risk,
+        Self::Group,
+        Self::External,
+    ];
+
+    /// Keyword.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Stop => "stop",
+            Self::Target => "target",
+            Self::Trail => "trail",
+            Self::Time => "time",
+            Self::Signal => "signal",
+            Self::SquareOff => "square_off",
+            Self::Risk => "risk",
+            Self::Group => "group",
+            Self::External => "external",
+        }
+    }
 }

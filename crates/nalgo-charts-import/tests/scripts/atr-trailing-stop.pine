@@ -1,0 +1,20 @@
+//@version=5
+// A stop some average true ranges from the close. It only moves toward the price while the close
+// stays on its side, and starts again from the other side when the close passes it.
+indicator("ATR trailing stop", overlay=true)
+n = input.int(10, "Length", minval=1)
+k = input.float(3.0, "Ranges", minval=0.1, step=0.1)
+gap = k * ta.atr(n)
+var float stop = na
+held = nz(stop[1], close - gap)
+if close > held and close[1] > held
+    stop := math.max(held, close - gap)
+else if close < held and close[1] < held
+    stop := math.min(held, close + gap)
+else if close > held
+    stop := close - gap
+else
+    stop := close + gap
+plot(stop, "Stop", color=close > stop ? color.green : color.red)
+plotshape(close > stop and close[1] <= stop[1], "Up", shape.triangleup, location.belowbar, color.green)
+plotshape(close < stop and close[1] >= stop[1], "Down", shape.triangledown, location.abovebar, color.red)

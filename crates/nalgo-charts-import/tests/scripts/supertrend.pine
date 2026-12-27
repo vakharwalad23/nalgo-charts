@@ -1,0 +1,9 @@
+//@version=5
+// Bands around the middle of the bar that ratchet until the close passes them
+indicator("Supertrend", overlay=true)
+k = input.float(3.0, "Factor", minval=0.1)
+n = input.int(10, "Length", minval=1)
+[stop, side] = ta.supertrend(k, n)
+plot(side < 0 ? stop : na, "Up", color=color.green, style=plot.style_linebr)
+plot(side > 0 ? stop : na, "Down", color=color.red, style=plot.style_linebr)
+plotshape(ta.change(side) < 0, "Buy side", shape.labelup, location.belowbar, color.green, text="Up")

@@ -1,18 +1,23 @@
 //! Text to tree. Errors are recorded and parsing resumes at the next item or statement, so one
 //! typo reports once and the rest of the text is still checked.
 
+#[cfg(feature = "strategy")]
 mod blocks;
 mod chart;
 mod decl;
 mod expr;
+#[cfg(feature = "strategy")]
+mod market;
+#[cfg(feature = "strategy")]
 mod order;
 mod stmt;
 
 use crate::diag::{Diagnostics, Span};
 use crate::lexer::{Comment, Tok, Token, lex};
-use crate::tree::{Expr, Form, LANGUAGE, Strategy};
+use crate::tree::{Expr, Form, LANGUAGE, Script};
 
-/// Words that cannot name an input, instrument, series, let, function, var, leg or group.
+/// Words that cannot be names. The list is the same with and without the `strategy` feature, so a
+/// text checks the same in both.
 pub const RESERVED: &[&str] = &[
     "strategy",
     "description",
@@ -83,7 +88,6 @@ pub const RESERVED: &[&str] = &[
     "limit",
     "stop",
     "points",
-    "inr",
     "at",
     "follow",
 ];
@@ -91,19 +95,11 @@ pub const RESERVED: &[&str] = &[
 /// Words that start a top-level item.
 const ITEM_STARTS: &[&str] = &[
     "description",
-    "capital",
-    "product",
     "input",
-    "instrument",
-    "future",
-    "option",
-    "universe",
     "series",
     "let",
     "define",
     "var",
-    "schedule",
-    "risk",
     "on",
     "overlay",
     "pane",
@@ -112,8 +108,29 @@ const ITEM_STARTS: &[&str] = &[
     "fill",
     "marker",
     "background",
+];
+
+/// Words that start an item only a strategy has.
+#[cfg(feature = "strategy")]
+const STRATEGY_ITEM_STARTS: &[&str] = &[
+    "capital",
+    "product",
+    "instrument",
+    "future",
+    "option",
+    "universe",
+    "schedule",
+    "risk",
     "use",
 ];
+
+fn starts_item(word: &str) -> bool {
+    #[cfg(feature = "strategy")]
+    if STRATEGY_ITEM_STARTS.contains(&word) {
+        return true;
+    }
+    ITEM_STARTS.contains(&word)
+}
 
 /// Deepest nesting of expressions and blocks the parser follows.
 const MAX_DEPTH: u32 = 32;
@@ -121,13 +138,13 @@ const MAX_DEPTH: u32 = 32;
 /// Result of parsing a text: the tree when the text could be read at all, and every finding.
 #[derive(Clone, Debug)]
 pub struct Parsed {
-    /// The tree; `None` when the `strategy` line is missing or unreadable.
-    pub tree: Option<Strategy>,
+    /// The tree; `None` when the first line is missing or unreadable.
+    pub tree: Option<Script>,
     /// Errors found while reading.
     pub diagnostics: Diagnostics,
 }
 
-/// Reads a strategy text.
+/// Reads a script.
 pub fn parse(text: &str) -> Parsed {
     let mut diagnostics = Diagnostics::default();
     let lexed = lex(text, &mut diagnostics);
@@ -138,16 +155,15 @@ pub fn parse(text: &str) -> Parsed {
         next_comment: 0,
         diagnostics,
         depth: 0,
-        form: Form::Strategy,
     };
-    let tree = parser.strategy();
+    let tree = parser.script();
     Parsed {
         tree,
         diagnostics: parser.diagnostics,
     }
 }
 
-/// Reads one expression, such as a `{...}` placeholder of a notification.
+/// Reads one expression, such as the value a run gives an input.
 pub fn parse_expr(text: &str) -> Result<Expr, Diagnostics> {
     let mut diagnostics = Diagnostics::default();
     let lexed = lex(text, &mut diagnostics);
@@ -158,7 +174,6 @@ pub fn parse_expr(text: &str) -> Result<Expr, Diagnostics> {
         next_comment: 0,
         diagnostics,
         depth: 0,
-        form: Form::Strategy,
     };
     let parsed = parser.expr();
     if parsed.is_ok() && !parser.at_end() {
@@ -190,7 +205,6 @@ pub(crate) struct Parser {
     next_comment: usize,
     pub(crate) diagnostics: Diagnostics,
     depth: u32,
-    pub(crate) form: Form,
 }
 
 impl Parser {
@@ -208,6 +222,7 @@ impl Parser {
         self.peek().span
     }
 
+    #[cfg(feature = "strategy")]
     pub(crate) fn prev_span(&self) -> Span {
         self.tokens
             .get(self.pos.saturating_sub(1))
@@ -230,6 +245,7 @@ impl Parser {
         matches!(&self.peek().tok, Tok::Word(w) if w == word)
     }
 
+    #[cfg(feature = "strategy")]
     pub(crate) fn is_word_at(&self, ahead: usize, word: &str) -> bool {
         matches!(self.peek_at(ahead), Tok::Word(w) if w == word)
     }
@@ -392,26 +408,28 @@ impl Parser {
             if matches!(token.tok, Tok::End) {
                 return;
             }
-            if token.span.column == 1
-                && matches!(&token.tok, Tok::Word(w) if ITEM_STARTS.contains(&w.as_str()))
-            {
+            if token.span.column == 1 && matches!(&token.tok, Tok::Word(w) if starts_item(w)) {
                 return;
             }
             self.advance();
         }
     }
 
-    fn strategy(&mut self) -> Option<Strategy> {
+    fn form(&mut self) -> PResult<Form> {
+        if self.eat_word("indicator") {
+            return Ok(Form::Indicator);
+        }
+        #[cfg(feature = "strategy")]
+        if self.eat_word("strategy") {
+            return Ok(Form::Strategy);
+        }
+        self.fail("`indicator` on the first line")
+    }
+
+    fn script(&mut self) -> Option<Script> {
         let comments = self.take_comments();
         let start = self.span();
-        let form = if self.eat_word("indicator") {
-            Form::Indicator
-        } else if self.expect_word("strategy").is_ok() {
-            Form::Strategy
-        } else {
-            return None;
-        };
-        self.form = form;
+        let form = self.form().ok()?;
         let what = format!("the {} name in quotes", form.word());
         let name = match self.string(&what) {
             Ok((name, _)) => name,
@@ -436,7 +454,7 @@ impl Parser {
         for text in self.take_rest_of_comments() {
             items.push(crate::tree::Item::Comment { text });
         }
-        Some(Strategy {
+        Some(Script {
             language: LANGUAGE.to_owned(),
             form,
             name,
@@ -458,5 +476,8 @@ impl Parser {
     }
 }
 
+#[cfg(feature = "strategy")]
+#[cfg(test)]
+mod strategy_tests;
 #[cfg(test)]
 mod tests;

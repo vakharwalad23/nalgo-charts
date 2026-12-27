@@ -1,0 +1,9 @@
+//@version=5
+// Wilder's directional movement
+indicator("Directional movement")
+n = input.int(14, "Length", minval=1)
+[plus, minus, strength] = ta.dmi(n, n)
+plot(plus, "Plus", color=color.green)
+plot(minus, "Minus", color=color.red)
+plot(strength, "ADX", color=color.blue)
+hline(25, "Trending")

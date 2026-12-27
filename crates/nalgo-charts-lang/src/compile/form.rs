@@ -1,12 +1,9 @@
-//! Which items, statements and functions each form allows, chart timeframes and color
-//! literals.
+//! Which items, statements and functions each form allows.
 
 use super::Compiler;
-use super::chart::parse_color;
-use crate::catalog::{Category, FnSpec, Func};
+use crate::catalog::{self, FnSpec};
 use crate::diag::Span;
-use crate::ir::{Ty, Value};
-use crate::tree::{Item, Stmt, Timeframe};
+use crate::tree::{Item, Stmt};
 
 /// What an indicator cannot do, for the message.
 const fn strategy_only(item: &Item) -> Option<&'static str> {
@@ -53,14 +50,10 @@ fn item_span(item: &Item) -> Span {
 
 /// Whether an indicator may call a function: it has no instruments, quotes, legs or calendar
 /// beyond its chart's bars.
-pub(crate) fn in_indicator(spec: &FnSpec) -> bool {
-    !matches!(
-        spec.category,
-        Category::Market | Category::Options | Category::Positions | Category::Universes
-    ) && !matches!(
-        spec.func,
-        Func::IsExpiryDay | Func::IsMonthEnd | Func::IsWeekEnd | Func::RoundToTick
-    )
+fn in_indicator(spec: &FnSpec) -> bool {
+    !catalog::STRATEGY_FUNCTIONS
+        .iter()
+        .any(|f| f.func == spec.func)
 }
 
 impl Compiler<'_> {
@@ -130,40 +123,5 @@ impl Compiler<'_> {
             );
         }
         !refused
-    }
-
-    /// Whether a series built from the chart at `timeframe` can be built on this chart.
-    pub(crate) fn check_chart_timeframe(&mut self, timeframe: Timeframe, span: Span) {
-        let chart = self.chart_timeframe;
-        let below = timeframe.rank() < chart.rank() || (timeframe.is_ticks() && !chart.is_ticks());
-        if below {
-            self.error(
-                "timeframe_below_chart",
-                "a series built from the chart is as slow as the chart or slower",
-                span,
-            );
-            return;
-        }
-        if !chart.divides(timeframe) {
-            self.error(
-                "timeframe_not_multiple",
-                "the chart's bars do not divide this timeframe; pick a multiple of the chart's timeframe",
-                span,
-            );
-        }
-    }
-
-    pub(crate) fn color_value(&mut self, text: &str, span: Span) -> super::Lowered {
-        match parse_color(text) {
-            Some(c) => super::Lowered::constant(Value::Color(c), Ty::Color),
-            None => {
-                self.error(
-                    "invalid_color",
-                    format!("`{text}` is not a color #rrggbb"),
-                    span,
-                );
-                super::Lowered::any()
-            }
-        }
     }
 }

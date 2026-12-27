@@ -16,7 +16,7 @@ use super::plan::{
 use nalgo_charts_core::bars::Bar;
 use nalgo_charts_core::paint::Rgba;
 
-/// The strategy language linked into the chart.
+/// The indicator language linked into the chart.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct NslEngine;
 

@@ -1,0 +1,32 @@
+//@version=5
+// A line that rests on the highest floor of an up leg and the lowest ceiling of a down leg. An up
+// leg ends when the average high falls under the floor and the close under the last low; a down leg
+// ends the other way round.
+indicator("Half trend", overlay=true)
+n = input.int(3, "Length", minval=1)
+hh = ta.highest(high, n)
+ll = ta.lowest(low, n)
+avg_high = ta.sma(high, n)
+avg_low = ta.sma(low, n)
+var bool rising = true
+var float edge = na
+var float line_at = na
+if na(edge)
+    edge := ll
+    line_at := ll
+else if rising
+    edge := math.max(edge, ll)
+    if avg_high < edge and close < low[1]
+        rising := false
+        edge := hh
+    else
+        line_at := math.max(line_at, edge)
+else
+    edge := math.min(edge, hh)
+    if avg_low > edge and close > high[1]
+        rising := true
+        edge := ll
+    else
+        line_at := math.min(line_at, edge)
+plot(line_at, "Line", color=rising ? color.blue : color.red, linewidth=2)
+plot(rising ? 1 : -1, "Leg", style=plot.style_stepline)

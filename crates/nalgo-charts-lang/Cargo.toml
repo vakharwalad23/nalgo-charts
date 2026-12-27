@@ -20,6 +20,8 @@ thiserror.workspace = true
 default = ["docs"]
 # The reference texts of the catalog (documents, examples, warm-ups), which the web build leaves out
 docs = []
+# Reads and checks texts that start with `strategy`; no runner for them is part of this project
+strategy = []
 
 [lints]
 workspace = true

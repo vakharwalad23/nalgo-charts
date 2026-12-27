@@ -257,7 +257,9 @@ pub(crate) fn json_of(value: &Value, ty: Ty) -> Json {
         Value::Date(d) => Json::String(d.to_string()),
         Value::Text(t) => Json::String(t.clone()),
         Value::Color(c) => Json::String(super::chart::color_text(*c)),
-        Value::Na | Value::Inst(_) | Value::Members(_) => Json::Null,
+        Value::Na => Json::Null,
+        #[cfg(feature = "strategy")]
+        Value::Inst(_) | Value::Members(_) => Json::Null,
     }
 }
 

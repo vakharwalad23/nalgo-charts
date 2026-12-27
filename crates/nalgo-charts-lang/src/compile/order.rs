@@ -6,9 +6,9 @@ use crate::tree::{ExitKind, ExitSpec, Order, Price, Product, SizeKind, Trail, Va
 
 impl Compiler<'_> {
     pub(crate) fn order(&mut self, order: &Order, scope: &Scope) -> Option<St> {
-        self.orders += 1;
-        self.rule_orders += 1;
-        let ordinal = self.rule_orders;
+        self.strategy.orders += 1;
+        self.strategy.rule_orders += 1;
+        let ordinal = self.strategy.rule_orders;
         self.push("instrument");
         let instrument = self.typed(&order.instrument, Ty::Instrument, "the instrument", scope);
         self.pop();
@@ -33,7 +33,7 @@ impl Compiler<'_> {
             .as_ref()
             .and_then(|name| match self.resolve(name, scope) {
                 Some(Symbol::Group(g)) => {
-                    let per = self.groups.get(g).and_then(|d| d.per);
+                    let per = self.strategy.groups.get(g).and_then(|d| d.per);
                     Some(GroupRef {
                         group: g,
                         member: Self::current_member(per, scope),
@@ -48,9 +48,9 @@ impl Compiler<'_> {
                 order.span,
             );
         }
-        let product = order.product.unwrap_or(self.product);
+        let product = order.product.unwrap_or(self.strategy.product);
         if product == Product::Intraday {
-            self.intraday_orders += 1;
+            self.strategy.intraday_orders += 1;
         }
         let after = order.after.as_ref().and_then(|name| {
             self.push("after");
@@ -162,11 +162,11 @@ impl Compiler<'_> {
         if order.size.kind == SizeKind::Risk
             && stop_loss
                 .as_ref()
-                .is_some_and(|s| s.kind == crate::tree::ExitKind::Inr)
+                .is_some_and(|s| s.kind == crate::tree::ExitKind::Money)
         {
             self.error(
                 "risk_size_needs_price_stop",
-                "a risk size needs a stop in points, a percent or at a price; an inr stop already fixes the loss",
+                "a risk size needs a stop in points, a percent or at a price; a money stop already fixes the loss",
                 order.span,
             );
         }
@@ -199,8 +199,11 @@ impl Compiler<'_> {
         if let Some(name) = &order.leg {
             return self.named_leg(name, order.span, scope);
         }
-        let leg = *self.unnamed_legs.get(&(self.rule_item, ordinal))?;
-        let per = self.legs.get(leg).and_then(|d| d.per);
+        let leg = *self
+            .strategy
+            .unnamed_legs
+            .get(&(self.strategy.rule_item, ordinal))?;
+        let per = self.strategy.legs.get(leg).and_then(|d| d.per);
         Some(LegRef {
             leg,
             member: Self::current_member(per, scope),
@@ -216,7 +219,7 @@ impl Compiler<'_> {
                 self.expect(&l, Ty::Number, "the size", span)
             }
             SizeKind::Capital => {
-                if self.capital.is_none() {
+                if self.strategy.capital.is_none() {
                     self.error(
                         "needs_capital",
                         "a capital size is a percent of `capital`; declare capital first",
@@ -226,7 +229,7 @@ impl Compiler<'_> {
                 self.expect(&l, Ty::Percent, "a capital size", span)
             }
             SizeKind::Risk => {
-                if l.ty == Ty::Percent && self.capital.is_none() {
+                if l.ty == Ty::Percent && self.strategy.capital.is_none() {
                     self.error(
                         "needs_capital",
                         "a percent risk is of `capital`; declare capital first",
@@ -246,7 +249,7 @@ impl Compiler<'_> {
         }
         if size.kind == SizeKind::Risk
             && l.ty == Ty::Percent
-            && let Some(capital) = self.capital
+            && let Some(capital) = self.strategy.capital
         {
             let money = crate::ir::Ex::Binary(
                 crate::ir::BinOp::Mul,
@@ -285,7 +288,7 @@ impl Compiler<'_> {
         let ok = if want == Ty::Percent && l.ty == Ty::Number && !l.is_zero() {
             self.error(
                 "spec_needs_unit",
-                "write 30% for a percent of the entry price, or add points or inr after the number",
+                "write 30% for a percent of the entry price, or add points or money after the number",
                 span,
             );
             false
@@ -295,7 +298,7 @@ impl Compiler<'_> {
         if group && matches!(spec.kind, ExitKind::Points | ExitKind::At) {
             self.error(
                 "group_spec_kind",
-                "a group exit is money (2000 inr) or a percent of the group's entry value",
+                "a group exit is money (2000 money) or a percent of the group's entry value",
                 span,
             );
         }

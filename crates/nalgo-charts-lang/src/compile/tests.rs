@@ -1,24 +1,23 @@
 use super::*;
-use crate::ir::{Ex, NodeKind, St};
+use crate::ir::{EdgeIr, Ex, MarkerAtIr, St};
+use crate::tree::{Placement, PlotStyle, Timeframe};
 
-const BASE: &str = "strategy \"t\"\ncapital 100000\ninstrument stock = \"ACME.X\"\nseries bars = stock every 5m\nschedule\n  square_off 15:15\nend\n";
+const HEAD: &str = "indicator \"t\"\n";
 
-const TEMPLATES: [&str; 3] = [
-    include_str!("../samples/crossover.nsl"),
-    include_str!("../samples/pair.nsl"),
-    include_str!("../samples/rotation.nsl"),
-];
-
-fn check_with(text: &str, inputs: &InputValues, limits: &Limits) -> Compiled {
-    check_text(text, inputs, limits).1
-}
-
-fn check(text: &str) -> Compiled {
-    check_with(text, &InputValues::new(), &Limits::default())
+fn compiled(text: &str, chart: Option<Timeframe>) -> Compiled {
+    check_text_in(
+        text,
+        &InputValues::new(),
+        &Limits::default(),
+        &Context {
+            chart_timeframe: chart,
+        },
+    )
+    .1
 }
 
 fn codes(text: &str) -> Vec<String> {
-    check(text)
+    compiled(&format!("{HEAD}{text}"), None)
         .diagnostics
         .0
         .into_iter()
@@ -27,82 +26,230 @@ fn codes(text: &str) -> Vec<String> {
 }
 
 fn program(text: &str) -> Program {
-    let compiled = check(text);
-    let errors: Vec<_> = compiled
-        .diagnostics
-        .0
-        .iter()
-        .filter(|d| d.is_error())
-        .collect();
+    let c = compiled(&format!("{HEAD}{text}"), None);
+    let errors: Vec<_> = c.diagnostics.0.iter().filter(|d| d.is_error()).collect();
     assert!(errors.is_empty(), "{errors:#?}");
-    compiled.program.unwrap()
+    c.program.unwrap()
+}
+
+fn chart(text: &str) -> ChartIr {
+    program(text).chart.unwrap()
 }
 
 #[test]
-fn templates_compile_without_errors_or_warnings() {
-    for text in TEMPLATES {
-        let compiled = check(text);
+fn an_indicator_reads_the_chart_and_draws_its_plots() {
+    let c = chart(
+        "overlay\ninput n = 20 min 2\nlet fast = ema(chart.close, n)\nplot fast \"Fast\" width 2\nplot sma(chart.close, 50) \"Slow\" color #112233 style step\n",
+    );
+    assert_eq!(c.placement, Placement::Overlay);
+    assert_eq!(c.plots.len(), 2);
+    assert_eq!(c.plots[0].title, "Fast");
+    assert_eq!(c.plots[0].width, 2);
+    assert_eq!(c.plots[0].fixed_color, Some(0xd4_a3_23));
+    assert_eq!(c.plots[1].fixed_color, Some(0x11_22_33));
+    assert_eq!(c.plots[1].style, PlotStyle::Step);
+    assert_eq!(c.inputs.len(), 1);
+    assert_eq!(c.inputs[0].name, "n");
+    let p = program("plot chart.close \"c\"\n");
+    assert_eq!(p.series.len(), 1);
+    #[cfg(feature = "strategy")]
+    assert_eq!(p.instruments.len(), 1);
+}
+
+#[test]
+fn placement_defaults_to_a_pane() {
+    assert_eq!(
+        chart("plot rsi(chart.close, 14) \"RSI\"\n").placement,
+        Placement::Pane
+    );
+}
+
+#[test]
+fn lines_fills_markers_and_backgrounds_resolve() {
+    let c = chart(
+        "let r = rsi(chart.close, 14)\nplot r \"RSI\"\nhline 70 \"Upper\" style dashed\nhline 30 \"Lower\"\nfill \"Upper\", \"Lower\" opacity 20%\nmarker crosses_above(r, 30) \"Buy\" at below\nmarker crosses_below(r, 70) \"Sell\" shape triangle_down at above color red\nbackground r > 70 color orange\n",
+    );
+    assert_eq!(c.hlines.len(), 2);
+    assert_eq!(c.hlines[0].value, 70.0);
+    assert_eq!(c.fills.len(), 1);
+    assert!(matches!(c.fills[0].from, EdgeIr::Hline(0)));
+    assert!(matches!(c.fills[0].to, EdgeIr::Hline(1)));
+    assert!((c.fills[0].opacity - 0.2).abs() < 1e-9);
+    assert_eq!(c.markers.len(), 2);
+    assert!(matches!(c.markers[0].at, MarkerAtIr::Below));
+    assert_eq!(c.backgrounds.len(), 1);
+}
+
+#[test]
+fn colors_come_from_hex_names_inputs_and_conditions() {
+    let c = chart(
+        "input up = #00ff00\nplot chart.close \"c\" color if chart.close > chart.open then up else red\n",
+    );
+    assert_eq!(c.plots[0].fixed_color, None);
+    assert_eq!(c.inputs[0].ty, "color");
+    let mut inputs = InputValues::new();
+    inputs.insert("up".into(), serde_json::json!("pink"));
+    let text = format!("{HEAD}input up = #00ff00\nplot chart.close \"c\" color up\n");
+    let c = check_text(&text, &inputs, &Limits::default()).1;
+    assert!(
+        c.diagnostics.0.iter().any(|d| d.is_error()),
+        "{:?}",
+        c.diagnostics
+    );
+}
+
+#[test]
+fn higher_timeframes_must_be_whole_multiples_of_the_chart() {
+    let text = format!("{HEAD}series h = chart every 15m\nplot h.close \"h\"\n");
+    let tf = |m| Some(Timeframe::Minutes { n: m });
+    let errs = |c: Compiled| -> Vec<String> {
+        c.diagnostics
+            .0
+            .into_iter()
+            .filter(|d| d.is_error())
+            .map(|d| d.code)
+            .collect()
+    };
+    assert!(errs(compiled(&text, tf(5))).is_empty());
+    assert_eq!(errs(compiled(&text, tf(30))), ["timeframe_below_chart"]);
+    assert_eq!(errs(compiled(&text, tf(10))), ["timeframe_not_multiple"]);
+    // Weeks straddle months, so a month built from weekly bars would be off by days
+    let month = format!("{HEAD}series m = chart every 1mo\nplot m.close \"m\"\n");
+    let week = Some(Timeframe::Weeks { n: 1 });
+    assert_eq!(errs(compiled(&month, week)), ["timeframe_not_multiple"]);
+    assert!(errs(compiled(&month, Some(Timeframe::DAY))).is_empty());
+}
+
+#[test]
+fn counted_loops_bound_their_history_reads() {
+    let p = program(
+        "input n = 10 min 1 max 50\nvar total = 0\non bar chart\n  set total = 0\n  for i in 0 to n - 1\n    set total = total + chart.close[i]\n  end\nend\nplot total / n \"avg\"\n",
+    );
+    let body = &p.rules[0].body;
+    assert!(
+        body.iter()
+            .any(|s| matches!(s, St::Count { from: 0, to: 9, .. }))
+    );
+    let found = format!("{body:?}");
+    assert!(found.contains("FieldAt"), "{found}");
+    let _ = Ex::Loop(0);
+}
+
+#[test]
+#[cfg(feature = "strategy")]
+fn indicator_and_strategy_items_stay_in_their_form() {
+    let cases: &[(&str, &str)] = &[
+        (
+            "not_in_indicator",
+            "capital 100000\nplot chart.close \"c\"\n",
+        ),
+        (
+            "not_in_indicator",
+            "instrument s = \"A.X\"\nplot chart.close \"c\"\n",
+        ),
+        (
+            "not_in_indicator",
+            "on start\n  notify \"x\"\nend\nplot chart.close \"c\"\n",
+        ),
+        (
+            "not_in_indicator",
+            "on bar chart\n  buy chart 1 lots\nend\nplot chart.close \"c\"\n",
+        ),
+        ("not_in_indicator", "plot ltp(chart) \"c\"\n"),
+        (
+            "not_a_source",
+            "series s = nope every 5m\nplot chart.close \"c\"\n",
+        ),
+        (
+            "duplicate_title",
+            "plot chart.close \"c\"\nplot chart.open \"c\"\n",
+        ),
+        (
+            "unknown_plot",
+            "plot chart.close \"c\"\nfill \"c\", \"d\"\n",
+        ),
+        (
+            "duplicate_setting",
+            "overlay\npane\nplot chart.close \"c\"\n",
+        ),
+        ("out_of_range", "plot chart.close \"c\" width 9\n"),
+        ("out_of_range", "background chart.close > 1 opacity 150%\n"),
+        ("type_mismatch", "plot chart.close \"c\" color \"pink\"\n"),
+        ("no_plots", "let a = 1\n"),
+        (
+            "loop_bound_unknown",
+            "var t = 0\non bar chart\n  for i in 0 to chart.close\n    set t = i\n  end\nend\nplot t \"t\"\n",
+        ),
+        (
+            "loop_too_long",
+            "var t = 0\non bar chart\n  for i in 0 to 5000\n    set t = i\n  end\nend\nplot t \"t\"\n",
+        ),
+        ("unknown_option", "plot chart.close \"c\" style wavy\n"),
+        (
+            "duplicate_option",
+            "plot chart.close \"c\" width 1 width 2\n",
+        ),
+    ];
+    for (code, text) in cases {
+        let found = codes(text);
         assert!(
-            compiled.diagnostics.0.is_empty(),
-            "{:#?}",
-            compiled.diagnostics
+            found.contains(&(*code).to_owned()),
+            "{code}: {found:?}\n{text}"
         );
-        assert!(compiled.program.is_some());
-        assert!(compiled.requirements.is_some());
     }
 }
 
 #[test]
-fn ema_template_warms_up_and_shares_nodes() {
-    let p = program(TEMPLATES[0]);
-    assert_eq!(p.series.len(), 1);
-    // ema(close, 21) settles after 3 * 21 bars, and a crossing of it needs one bar more
-    assert_eq!(p.series[0].warmup, 64);
-    let emas = p
-        .nodes
-        .iter()
-        .filter(|n| {
-            matches!(
-                n.kind,
-                NodeKind::Func {
-                    func: crate::catalog::Func::Ema,
-                    ..
-                }
-            )
-        })
-        .count();
-    assert_eq!(emas, 2);
-    let req = Requirements::of(&p);
-    assert_eq!(req.instruments, vec!["ACME.X".to_owned()]);
-    assert_eq!(req.series[0].timeframe, "5m");
+#[cfg(feature = "strategy")]
+fn strategies_cannot_draw() {
+    let text = "strategy \"s\"\ninstrument a = \"A.X\"\nseries b = a every 5m\nplot b.close \"c\"\non bar b\n  notify \"x\"\nend\n";
+    let found: Vec<String> = check_text(text, &InputValues::new(), &Limits::default())
+        .1
+        .diagnostics
+        .0
+        .into_iter()
+        .map(|d| d.code)
+        .collect();
+    assert!(found.contains(&"not_in_strategy".to_owned()), "{found:?}");
 }
 
 #[test]
-fn rotation_template_binds_members() {
-    let p = program(TEMPLATES[2]);
-    assert_eq!(p.legs.len(), 1);
-    assert_eq!(p.legs[0].per, Some(0));
-    assert_eq!(p.loop_slots, 2);
-    assert!(p.nodes.iter().all(|n| n.universe == Some(0)));
-    assert!(matches!(p.rules[0].body[0], St::For { .. }));
+fn indicators_print_back_to_the_same_text() {
+    let text = "indicator \"Bands\"\noverlay\n\ninput n = 20 min 2\ninput up = #26a65b\n\nlet mid = sma(chart.close, n)\nlet dev = stdev(chart.close, n)\n\nplot mid \"Mid\" color up width 2\nplot mid + 2 * dev \"Upper\" style step\nplot mid - 2 * dev \"Lower\"\nfill \"Upper\", \"Lower\" opacity 10%\nmarker chart.close > mid + 2 * dev \"Hi\" shape circle at above\nbackground chart.close < mid - 2 * dev color #e0464c opacity 5%\n";
+    let parsed = crate::parser::parse(text);
+    assert!(parsed.diagnostics.0.is_empty(), "{:?}", parsed.diagnostics);
+    let printed = crate::printer::print(&parsed.tree.unwrap());
+    assert_eq!(printed, text);
+    let again = crate::printer::print(&crate::parser::parse(&printed).tree.unwrap());
+    assert_eq!(printed, again);
+    let c = compiled(&printed, None);
+    assert!(
+        c.diagnostics.0.iter().all(|d| !d.is_error()),
+        "{:?}\n{printed}",
+        c.diagnostics
+    );
 }
 
 #[test]
-fn straddle_template_resolves_legs_and_risk() {
-    let p = program(TEMPLATES[1]);
-    let names: Vec<_> = p.legs.iter().map(|l| l.name.as_str()).collect();
-    assert_eq!(names, ["ce_leg", "pe_leg"]);
-    assert_eq!(p.groups.len(), 1);
-    assert_eq!(p.risk.lock_profit, Some((2000.0, 3000.0)));
-    let req = Requirements::of(&p);
-    assert_eq!(req.selectors, ["ce", "pe"]);
+fn session_functions_work_on_the_shortest_bars_and_lengths_stay_limited() {
+    let shortest = Some(Timeframe::Millis { n: 1 });
+    let vwap = format!("{HEAD}plot sma(vwap(chart), 20) \"v\"\n");
+    let c = compiled(&vwap, shortest);
+    assert!(
+        !c.diagnostics.0.iter().any(|d| d.is_error()),
+        "{:?}",
+        c.diagnostics
+    );
+    let long = format!("{HEAD}plot ema(chart.close, 3000) \"e\"\n");
+    let c = compiled(&long, shortest);
+    assert!(c.diagnostics.0.iter().any(|d| d.code == "warmup_too_long"));
 }
 
 #[test]
 fn constants_fold_and_duplicate_nodes_are_shared() {
-    let p = program(&format!(
-        "{BASE}let a = ema(bars.close, 2 * 5)\nlet b = ema(bars.close, 10)\non bar bars\n  when a > b + (1 + 1)\n  notify \"x\"\nend\n"
-    ));
+    let p = program(
+        "let a = ema(chart.close, 2 * 5)\nlet b = ema(chart.close, 10)\nvar v = 0\non bar chart when a > b + (1 + 1)\n  set v = 1\nend\nplot v \"v\"\n",
+    );
     assert_eq!(p.nodes.len(), 1);
     let Some(Ex::Binary(_, _, right)) = &p.rules[0].guard else {
         panic!()
@@ -114,256 +261,102 @@ fn constants_fold_and_duplicate_nodes_are_shared() {
 
 #[test]
 fn history_reads_series_directly_or_through_a_node() {
-    let p = program(&format!(
-        "{BASE}on bar bars\n  when bars.close[3] > ema(bars.close, 5)[2]\n  notify \"x\"\nend\n"
-    ));
+    let p = program("plot chart.close[3] - ema(chart.close, 5)[2] \"d\"\n");
     assert_eq!(p.series[0].keep, 4);
-    assert!(p.nodes.iter().any(|n| n.kind == NodeKind::History(2)));
+    assert!(
+        p.nodes
+            .iter()
+            .any(|n| n.kind == crate::ir::NodeKind::History(2))
+    );
 }
 
 #[test]
 fn inputs_take_overrides_within_bounds() {
     let text = format!(
-        "{BASE}input stop_pct = 30% min 5% max 50%\ninput n = 9 min 2 max 100\non bar bars\n  when ema(bars.close, n) > 0\n  buy stock 1 lots stop_loss stop_pct\nend\n"
+        "{HEAD}input pct = 30% min 5% max 50%\ninput n = 9 min 2 max 100\nplot ema(chart.close, n) * pct \"e\"\n"
     );
-    let mut inputs = InputValues::new();
-    inputs.insert("stop_pct".into(), serde_json::json!(40));
-    inputs.insert("n".into(), serde_json::json!("12"));
-    let compiled = check_with(&text, &inputs, &Limits::default());
-    let p = compiled
+    let run = |values: serde_json::Value| {
+        let serde_json::Value::Object(inputs) = values else {
+            panic!()
+        };
+        check_text(&text, &inputs, &Limits::default()).1
+    };
+    let p = run(serde_json::json!({"pct": 40, "n": "12"}))
         .program
-        .unwrap_or_else(|| panic!("{:#?}", compiled.diagnostics));
+        .unwrap();
     assert_eq!(p.inputs[0].value, serde_json::json!(40.0));
     assert_eq!(p.inputs[1].value, serde_json::json!(12.0));
-    inputs.insert("stop_pct".into(), serde_json::json!(60));
-    inputs.insert("nope".into(), serde_json::json!(1));
-    let found: Vec<_> = check_with(&text, &inputs, &Limits::default())
-        .diagnostics
-        .0
-        .into_iter()
-        .map(|d| d.code)
-        .collect();
-    assert!(
-        found.contains(&"input_out_of_range".to_owned()),
-        "{found:?}"
-    );
-    assert!(found.contains(&"unknown_input".to_owned()), "{found:?}");
-    let mut wrong = InputValues::new();
-    wrong.insert("n".into(), serde_json::json!(true));
-    let found: Vec<_> = check_with(&text, &wrong, &Limits::default())
-        .diagnostics
-        .0
-        .into_iter()
-        .map(|d| d.code)
-        .collect();
-    assert!(found.contains(&"input_type".to_owned()), "{found:?}");
+    for (values, code) in [
+        (serde_json::json!({"pct": 60}), "input_out_of_range"),
+        (serde_json::json!({"nope": 1}), "unknown_input"),
+        (serde_json::json!({"n": true}), "input_type"),
+    ] {
+        let found = run(values).diagnostics;
+        assert!(found.0.iter().any(|d| d.code == code), "{code}: {found:?}");
+    }
 }
 
 #[test]
 fn limits_are_enforced() {
-    let limits = Limits {
+    let text = format!("{HEAD}var v = 0\non bar chart\n  set v = 1\nend\nplot v \"v\"\n");
+    let found = |limits: &Limits| -> Vec<String> {
+        let c = check_text(&text, &InputValues::new(), limits).1;
+        c.diagnostics.0.into_iter().map(|d| d.code).collect()
+    };
+    let small = Limits {
         rules: 0,
-        source_bytes: 10_000,
         tree_nodes: 3,
         ..Limits::default()
     };
-    let text = format!("{BASE}on start\n  notify \"x\"\nend\n");
-    let found: Vec<_> = check_with(&text, &InputValues::new(), &limits)
-        .diagnostics
-        .0
-        .into_iter()
-        .map(|d| d.code)
-        .collect();
-    assert!(found.contains(&"too_many".to_owned()));
-    assert!(found.contains(&"too_large".to_owned()));
-    let limits = Limits {
+    let codes = found(&small);
+    assert!(codes.contains(&"too_many".to_owned()), "{codes:?}");
+    assert!(codes.contains(&"too_large".to_owned()), "{codes:?}");
+    let short = Limits {
         source_bytes: 10,
         ..Limits::default()
     };
-    let found: Vec<_> = check_with(&text, &InputValues::new(), &limits)
-        .diagnostics
-        .0
-        .into_iter()
-        .map(|d| d.code)
-        .collect();
-    assert_eq!(found, ["too_long"]);
+    assert_eq!(found(&short), ["too_long"]);
 }
 
 #[test]
 fn trees_without_text_are_checked_too() {
     let mut tree = crate::parse(&format!(
-        "{BASE}on start\n  buy stock 1 lots as a group g\n    stop_loss 5 points\nend\n"
+        "{HEAD}let good = 1\nplot good \"g\" color #112233\n"
     ))
     .tree
     .unwrap();
-    let crate::tree::Item::Rule(rule) = tree.items.last_mut().unwrap() else {
+    let crate::tree::Item::Let { name, .. } = &mut tree.items[0] else {
         panic!()
     };
-    let crate::tree::Stmt::Order(order) = &mut rule.body[0] else {
-        panic!()
-    };
-    order.leg = Some("Bad".into());
-    order.group = None;
-    order.all_or_none = true;
-    if let Some(spec) = order.stop_loss.as_mut() {
-        spec.follow = true;
+    *name = "Bad".into();
+    let json = serde_json::to_string(&tree)
+        .unwrap()
+        .replace("#112233", "#nope");
+    let tree: crate::Script = serde_json::from_str(&json).unwrap();
+    let found = compile(&tree, &InputValues::new(), &Limits::default()).diagnostics;
+    for code in ["invalid_name", "invalid_color"] {
+        assert!(found.0.iter().any(|d| d.code == code), "{code}: {found:?}");
     }
-    let json = serde_json::to_string(&tree).unwrap();
-    let tree: crate::Strategy = serde_json::from_str(&json).unwrap();
-    let found: Vec<_> = compile(&tree, &InputValues::new(), &Limits::default())
-        .diagnostics
-        .0
-        .into_iter()
-        .map(|d| d.code)
-        .collect();
-    for code in ["invalid_name", "all_or_none_needs_group", "follow_needs_at"] {
-        assert!(found.contains(&code.to_owned()), "{code}: {found:?}");
-    }
-}
-
-#[test]
-fn deep_let_chains_stop_at_the_budget() {
-    let mut text = format!("{BASE}let a0 = bars.close\n");
-    for i in 1..25 {
-        text.push_str(&format!("let a{i} = a{} + a{}\n", i - 1, i - 1));
-    }
-    text.push_str("on bar bars\n  when a24 > 0\n  notify \"x\"\nend\n");
-    assert!(codes(&text).contains(&"too_complex".to_owned()));
-}
-
-#[test]
-fn every_diagnostic_code_has_a_case() {
-    let universe = "universe u = \"A.X\", \"B.X\"\nseries d = u every 1d\n";
-    let cases: &[(&str, String)] = &[
-        ("input_bound", "input n = 5 min 10 max 1\n".into()),
-        ("input_not_a_choice", "input mode = \"a\" choices \"b\", \"c\"\n".into()),
-        ("input_out_of_range", "input n = 50 min 1 max 10\n".into()),
-        ("not_constant", "input n = ltp(stock)\n".into()),
-        ("shadows_builtin", "define ema(x) = x\n".into()),
-        ("duplicate_name", "let a = 1\nlet a = 2\n".into()),
-        ("duplicate_setting", "capital 200000\n".into()),
-        ("duplicate_block", "schedule\n  days mon\nend\n".into()),
-        ("invalid_key", "instrument bad = \"A B\"\n".into()),
-        ("future_weekly", "future f = stock expiry weekly 0\n".into()),
-        ("not_an_underlying", "future f = bars expiry monthly 0\n".into()),
-        ("invalid_date", "let a = 2026-02-30\n".into()),
-        ("out_of_range", "let a = bars.close[6000]\n".into()),
-        ("percent_vs_number", "let a = 2% + 1\n".into()),
-        ("type_mismatch", "let a = true + 1\n".into()),
-        ("duplicate_member", "universe w = \"A.X\", \"A.X\"\n".into()),
-        ("not_a_source", "series s2 = bars every 1m\n".into()),
-        ("not_a_universe", "var v = 0 per stock\n".into()),
-        ("var_needs_type", "var v = na\n".into()),
-        ("unknown_name", "let a = nope\n".into()),
-        ("needs_field", "let a = bars + 1\n".into()),
-        ("not_a_value", "define f(x) = x\nlet a = f + 1\n".into()),
-        ("var_needs_member", format!("{universe}var v = 0 per u\non bar bars\n  set v = 1\nend\n")),
-        ("cyclic_definition", "let a = b\nlet b = a\n".into()),
-        ("unknown_field", "let a = bars.foo\n".into()),
-        ("universe_outside_loop", format!("{universe}on bar bars\n  when d.close > 1\n  notify \"x\"\nend\n")),
-        ("needs_series", "let a = ema(ltp(stock), 5)\n".into()),
-        ("not_a_function", "let a = 1\nlet b = a(1)\n".into()),
-        ("unknown_function", "let a = emaa(bars.close, 5)\n".into()),
-        ("unknown_argument", "let a = rsi(bars.close, m: 5)\n".into()),
-        ("missing_argument", "let a = sma(bars.close)\n".into()),
-        ("too_many_arguments", "let a = sma(bars.close, 5, 6)\n".into()),
-        ("duplicate_argument", "let a = rsi(bars.close, 5, n: 6)\n".into()),
-        ("unknown_choice", "let a = pivots(bars, \"x\").p\n".into()),
-        ("needs_series_name", "let a = atr(bars.close)\n".into()),
-        ("expects_leg", "let a = qty(stock)\n".into()),
-        ("unknown_leg", "let a = qty(nope)\n".into()),
-        ("not_per_member", "on start\n  when qty(l[stock]) > 0\n  buy stock 1 lots as l\nend\n".into()),
-        ("leg_needs_member", format!("{universe}on bar bars\n  for s in u\n    buy s 1 lots as p\n  end\n  if qty(p) > 0 then\n    notify \"x\"\n  end\nend\n")),
-        ("needs_intraday_series", "series w = stock every 1w\nlet a = vwap(w)\n".into()),
-        ("mixed_universes", format!("{universe}universe v = \"C.X\"\nseries e = v every 1d\non bar bars\n  for a in u\n    for b in v\n      if ema(d.close + e.close, 5) > 0 then\n        notify \"x\"\n      end\n    end\n  end\nend\n")),
-        ("warmup_too_long", "let a = ema(bars.close, 3000)\n".into()),
-        ("uneven_clocks", "series b7 = stock every 7m\nlet a = sma(bars.close - b7.close, 5)\n".into()),
-        ("member_outside_event", "let a = member()\n".into()),
-        ("wrong_argument_count", "define f(x) = x\nlet a = f(1, 2)\n".into()),
-        ("recursive_define", "define f(x) = f(x)\nlet a = f(1)\n".into()),
-        ("leg_scope_conflict", format!("{universe}on bar bars\n  for s in u\n    buy s 1 lots as p\n  end\n  buy stock 1 lots as p\nend\n")),
-        ("group_scope_conflict", format!("{universe}on bar bars\n  for s in u\n    buy s 1 lots as p group g\n  end\n  buy stock 1 lots as q group g\nend\n")),
-        ("not_a_selector", "on start\n  resolve stock\nend\n".into()),
-        ("not_a_var", "on start\n  set stock = 1\nend\n".into()),
-        ("notify_placeholder", "on start\n  notify \"x {1 +}\"\nend\n".into()),
-        ("not_a_set", "on start\n  for s in 5\n    notify \"x\"\n  end\nend\n".into()),
-        ("after_same_leg", "on start\n  buy stock 1 lots as a after a filled\nend\n".into()),
-        ("invalid_duration", "on start\n  buy stock 1 lots limit 10 as a cancel_after 0m\nend\n".into()),
-        ("cancel_after_market", "on start\n  buy stock 1 lots as a cancel_after 1m\nend\n".into()),
-        ("targets_over_100", "on start\n  buy stock 1 lots as a target 10 points qty 60% target 20 points qty 50%\nend\n".into()),
-        ("targets_over_100", "on start\n  buy stock 1 lots as a target 10 points qty 100% target 20 points\nend\n".into()),
-        ("target_rest_not_last", "on start\n  buy stock 1 lots as a target 10 points target 20 points qty 50%\nend\n".into()),
-        ("unknown_series", "on bar nope\n  notify \"x\"\nend\n".into()),
-        ("invalid_tag", format!("on start\n  buy stock 1 lots tag \"{}\"\nend\n", "x".repeat(70))),
-        ("risk_size_needs_stop", "on start\n  buy stock risk 1000\nend\n".into()),
-        ("risk_size_needs_price_stop", "on start\n  buy stock risk 1000 stop_loss 500 inr\nend\n".into()),
-        ("size_not_positive", "on start\n  buy stock 0 lots\nend\n".into()),
-        ("lots_not_whole", "on start\n  buy stock 1.5 lots\nend\n".into()),
-        ("price_not_positive", "on start\n  buy stock 1 lots limit 0\nend\n".into()),
-        ("spec_needs_unit", "on start\n  buy stock 1 lots stop_loss 5\nend\n".into()),
-        ("group_spec_kind", "on start\n  buy stock 1 lots group g\n  protect g stop_loss 10 points\nend\n".into()),
-        ("spec_not_positive", "on start\n  buy stock 1 lots stop_loss 0 points\nend\n".into()),
-        ("not_an_instrument", "on tick bars\n  notify \"x\"\nend\n".into()),
-        ("time_not_fixed", "on time now()\n  notify \"x\"\nend\n".into()),
-        ("duplicate_day", "risk\n  max_trades_day 2\nend\nschedule\n  days mon, mon\nend\n".into()),
-        ("empty_window", "on start\n  notify \"x\"\nend\n".into()),
-        ("lock_above_trigger", "risk\n  lock_profit 5000 after 1000\nend\n".into()),
-        ("trail_profit_needs_lock", "risk\n  trail_profit 100 per 1000\nend\n".into()),
-        ("unused_name", "let a = 1\n".into()),
-        ("no_rules", String::new()),
-    ];
-    for (code, extra) in cases {
-        let text = if *code == "empty_window" {
-            BASE.replace("  square_off 15:15", "  entries 10:00 to 09:00") + extra
-        } else {
-            format!("{BASE}{extra}")
-        };
-        let found = codes(&text);
-        assert!(
-            found.contains(&(*code).to_owned()),
-            "{code}: {found:?}\n{text}"
-        );
-    }
-}
-
-#[test]
-fn whole_strategy_warnings() {
-    let no_schedule =
-        "strategy \"t\"\ninstrument stock = \"ACME.X\"\non start\n  buy stock capital 10%\nend\n";
-    let found = codes(no_schedule);
-    assert!(found.contains(&"no_square_off".to_owned()), "{found:?}");
-    assert!(found.contains(&"needs_capital".to_owned()), "{found:?}");
-    let late = BASE.replace(
-        "  square_off 15:15",
-        "  entries 09:20 to 15:30\n  square_off 15:15",
-    );
-    let found = codes(&format!("{late}on start\n  notify \"x\"\nend\n"));
-    assert!(
-        found.contains(&"entries_after_square_off".to_owned()),
-        "{found:?}"
-    );
 }
 
 #[test]
 fn errors_carry_spans_and_paths() {
-    let compiled = check(&format!(
-        "{BASE}on start\n  buy stock 1 lots stop_loss 5\nend\n"
-    ));
-    let d = compiled
+    let c = compiled(&format!("{HEAD}let a = 1\nplot a + 2% \"x\"\n"), None);
+    let d = c
         .diagnostics
         .0
         .iter()
-        .find(|d| d.code == "spec_needs_unit")
+        .find(|d| d.code == "percent_vs_number")
         .unwrap();
-    assert_eq!(d.path, "items[4].body[0].stop_loss");
+    assert!(d.path.starts_with("items[1]"), "{}", d.path);
     let span = d.span.unwrap();
-    assert_eq!((span.line, span.column), (9, 30));
+    assert_eq!((span.line, span.column), (3, 6));
 }
 
 #[test]
 fn suggestions_name_close_matches() {
-    let compiled = check(&format!("{BASE}let fast = 1\nlet a = fsat + 1\n"));
-    let d = compiled
+    let c = compiled(&format!("{HEAD}let fast = 1\nlet a = fsat + 1\n"), None);
+    let d = c
         .diagnostics
         .0
         .iter()
@@ -377,30 +370,115 @@ fn suggestions_name_close_matches() {
     assert_eq!(super::suggest("abcdef", ["xyz"].into_iter()), None);
 }
 
+// One text per code an indicator can give; the last test below holds the list to the table
+fn cases() -> Vec<(&'static str, String)> {
+    let chain: String = (1..25)
+        .map(|i| format!("let a{i} = a{} + a{}\n", i - 1, i - 1))
+        .collect();
+    let count = |to: &str| {
+        format!(
+            "var t = 0\non bar chart\n  for i in 0 to {to}\n    set t = i\n  end\nend\nplot t \"t\"\n"
+        )
+    };
+    [
+        ("chained_comparison", "let x = 1 < 2 < 3\n"),
+        ("cyclic_definition", "let a = b\nlet b = a\n"),
+        ("duplicate_argument", "let a = rsi(chart.close, 5, n: 6)\n"),
+        ("duplicate_first_line", "indicator \"two\"\n"),
+        ("duplicate_name", "let a = 1\nlet a = 2\n"),
+        ("duplicate_option", "plot chart.close \"c\" width 1 width 2\n"),
+        ("duplicate_setting", "overlay\npane\n"),
+        ("duplicate_title", "plot chart.close \"c\"\nplot chart.open \"c\"\n"),
+        ("input_bound", "input n = 5 min 10 max 1\n"),
+        ("input_not_a_choice", "input mode = \"a\" choices \"b\", \"c\"\n"),
+        ("input_out_of_range", "input n = 50 min 1 max 10\n"),
+        ("invalid_date", "let a = 2026-02-30\n"),
+        ("invalid_duration", "let a = 1.5m\n"),
+        ("invalid_escape", "description \"a \\q\"\n"),
+        ("invalid_name", "let Bad = 1\n"),
+        ("invalid_number", "let a = 5mx\n"),
+        ("invalid_time", "let a = 25:00\n"),
+        ("invalid_timeframe", "series s = chart every 0h\n"),
+        ("missing_argument", "let a = sma(chart.close)\n"),
+        ("needs_field", "let a = chart + 1\n"),
+        ("needs_intraday_series", "series w = chart every 1w\nlet a = vwap(w)\n"),
+        ("needs_series", "let a = ema(5, 5)\n"),
+        ("needs_series_name", "let a = atr(chart.close)\n"),
+        ("no_plots", "let a = 1\n"),
+        ("not_a_function", "let a = 1\nlet b = a(1)\n"),
+        ("not_a_source", "series s = nope every 5m\n"),
+        ("not_a_value", "define f(x) = x\nlet a = f + 1\n"),
+        ("not_a_var", "let a = 1\non bar chart\n  set a = 2\nend\n"),
+        ("not_constant", "input n = chart.close\n"),
+        ("out_of_range", "let a = chart.close[6000]\n"),
+        ("percent_vs_number", "let a = 2% + 1\n"),
+        ("positional_after_named", "let a = rsi(n: 5, chart.close)\n"),
+        ("recursive_define", "define f(x) = f(x)\nlet a = f(1)\n"),
+        ("reserved_word", "let end = 1\n"),
+        ("shadows_builtin", "define ema(x) = x\n"),
+        ("timeframe_not_multiple", "series s = chart every 90s\n"),
+        ("too_deep", ""),
+        ("too_many_arguments", "let a = sma(chart.close, 5, 6)\n"),
+        ("type_mismatch", "let a = true + 1\n"),
+        ("unclosed_block", "on bar chart\non bar chart\nend\n"),
+        ("unclosed_string", "description \"a\n"),
+        ("uneven_clocks", "series a = chart every 2m\nseries b = chart every 3m\nlet x = sma(a.close - b.close, 5)\n"),
+        ("unexpected_character", "let a = 1 ` 2\n"),
+        ("unexpected_token", "jump\n"),
+        ("unknown_argument", "let a = rsi(chart.close, m: 5)\n"),
+        ("unknown_choice", "let a = pivots(chart, \"x\").p\n"),
+        ("unknown_event", "on soon\nend\n"),
+        ("unknown_field", "let a = chart.foo\n"),
+        ("unknown_function", "let a = emaa(chart.close, 5)\n"),
+        ("unknown_name", "let a = nope\n"),
+        ("unknown_option", "plot chart.close \"c\" style wavy\n"),
+        ("unknown_plot", "plot chart.close \"c\"\nfill \"c\", \"d\"\n"),
+        ("unknown_series", "on bar nope\nend\n"),
+        ("unknown_statement", "on bar chart\n  jump\nend\n"),
+        ("unknown_type", "var v: nope = 0\n"),
+        ("unused_name", "let a = 1\n"),
+        ("var_needs_type", "var v = na\n"),
+        ("warmup_too_long", "let a = ema(chart.close, 3000)\n"),
+        ("wrong_argument_count", "define f(x) = x\nlet a = f(1, 2)\n"),
+    ]
+    .into_iter()
+    .map(|(code, text)| match code {
+        "too_deep" => (code, format!("let x = {}1{}\n", "(".repeat(500), ")".repeat(500))),
+        _ => (code, text.to_owned()),
+    })
+    .chain([
+        ("loop_bound_unknown", count("chart.close")),
+        ("loop_too_long", count("5000")),
+        ("too_complex", format!("let a0 = chart.close\n{chain}plot a24 \"a\"\n")),
+    ])
+    .collect()
+}
+
 #[test]
-fn lexer_parser_and_setting_codes_have_a_case() {
-    let rule = "on start\n  notify \"x\"\nend\n";
-    let cases: [(&str, String); 5] = [
-        (
-            "capital_not_positive",
-            BASE.replace("capital 100000", "capital 0") + rule,
-        ),
-        (
-            "invalid_escape",
-            format!("{BASE}on start\n  notify \"a \\q\"\nend\n"),
-        ),
-        (
-            "unknown_exit_reason",
-            format!("{BASE}on exit a reason nope\n  notify \"x\"\nend\n"),
-        ),
-        ("unknown_product", format!("{BASE}product nope\n{rule}")),
-        ("unknown_type", format!("{BASE}var v: nope = 0\n{rule}")),
-    ];
-    for (code, text) in cases {
-        let found = codes(&text);
+fn every_code_an_indicator_can_give_has_a_case() {
+    let cases = cases();
+    for (code, text) in &cases {
+        let found = codes(text);
         assert!(
-            found.contains(&code.to_owned()),
+            found.contains(&(*code).to_owned()),
             "{code}: {found:?}\n{text}"
+        );
+    }
+    // These need input values, limits or a chart and have tests of their own
+    let elsewhere = [
+        "input_type",
+        "invalid_color",
+        "timeframe_below_chart",
+        "too_large",
+        "too_long",
+        "too_many",
+        "unknown_input",
+    ];
+    for d in crate::catalog::DIAGNOSTICS {
+        assert!(
+            elsewhere.contains(&d.code) || cases.iter().any(|(c, _)| *c == d.code),
+            "{} has no case",
+            d.code
         );
     }
 }

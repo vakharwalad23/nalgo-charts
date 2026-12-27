@@ -1,0 +1,10 @@
+//@version=6
+// The three middle levels of the day before
+indicator("Central pivot range", overlay=true)
+[h, l, c] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1]], lookahead=barmerge.lookahead_on)
+pivot = (h + l + c) / 3
+bottom = (h + l) / 2
+top = 2 * pivot - bottom
+plot(pivot, "Pivot", color=color.blue)
+plot(top, "Top", color=color.gray)
+plot(bottom, "Bottom", color=color.gray)

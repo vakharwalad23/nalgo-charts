@@ -1,6 +1,6 @@
 //! The plot, line, fill, marker and background items of an indicator and their colors.
 
-use super::{Compiler, Scope};
+use super::{Compiler, Lowered, Scope};
 use crate::diag::Span;
 use crate::ir::{
     BackgroundIr, ChartIr, EdgeIr, Ex, FillIr, HlineIr, MarkerAtIr, MarkerIr, PlotIr, Ty, Value,
@@ -354,6 +354,20 @@ impl Compiler<'_> {
                     e.span,
                 );
                 DEFAULT_OPACITY
+            }
+        }
+    }
+
+    pub(crate) fn color_value(&mut self, text: &str, span: Span) -> Lowered {
+        match parse_color(text) {
+            Some(c) => Lowered::constant(Value::Color(c), Ty::Color),
+            None => {
+                self.error(
+                    "invalid_color",
+                    format!("`{text}` is not a color #rrggbb"),
+                    span,
+                );
+                Lowered::any()
             }
         }
     }

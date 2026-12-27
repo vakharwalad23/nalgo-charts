@@ -1,29 +1,37 @@
-//! Tree to text in one fixed layout: two-space indentation, one statement and one order option
+//! Tree to text in one fixed layout: two-space indentation, one statement and one option
 //! per line, a blank line between groups of items, and only the parentheses precedence needs.
 
 mod expression;
 mod items;
+#[cfg(feature = "strategy")]
+mod market;
+#[cfg(feature = "strategy")]
+mod orders;
 mod stmts;
 
 pub use expression::{expr, number, time_text};
-pub use items::{event_text, expiry_text, strike_text, timeframe_text};
-pub use stmts::{spec_text, trail_text};
+pub use items::{event_text, timeframe_text};
+#[cfg(feature = "strategy")]
+pub use market::{expiry_text, strike_text};
+#[cfg(feature = "strategy")]
+pub use orders::{spec_text, trail_text};
 
 use std::fmt::Write as _;
 
 use items::print_item;
 use stmts::body;
 
-use crate::tree::{Form, Item, Strategy};
+use crate::tree::{Form, Item, Script};
 
-/// Prints a strategy in the canonical layout.
-pub fn print(strategy: &Strategy) -> String {
+/// Prints a script in the canonical layout.
+pub fn print(script: &Script) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "{} {}", strategy.form.word(), quote(&strategy.name));
-    let mut previous: Option<&'static str> = Some("strategy");
-    let items = match strategy.form {
-        Form::Strategy => with_product(&strategy.items),
-        Form::Indicator => with_placement(&strategy.items),
+    let _ = writeln!(out, "{} {}", script.form.word(), quote(&script.name));
+    let mut previous: Option<&'static str> = Some("first line");
+    let items = match script.form {
+        #[cfg(feature = "strategy")]
+        Form::Strategy => with_product(&script.items),
+        Form::Indicator => with_placement(&script.items),
     };
     let mut pending_comments: Vec<&str> = Vec::new();
     for item in &items {
@@ -34,7 +42,7 @@ pub fn print(strategy: &Strategy) -> String {
         let group = group_of(item);
         let blank = match previous {
             Some(prev) => {
-                !(prev == "strategy" && group == "header")
+                !(prev == "first line" && group == "header")
                     && (prev != group || matches!(group, "block" | "rule"))
             }
             None => false,
@@ -59,6 +67,7 @@ pub fn print(strategy: &Strategy) -> String {
 
 /// The items with the default product written out when the strategy names none, so the text
 /// shows the product every order trades.
+#[cfg(feature = "strategy")]
 fn with_product(items: &[Item]) -> Vec<Item> {
     let product = Item::Product {
         product: crate::tree::Product::Intraday,
@@ -98,24 +107,26 @@ fn with_default(items: &[Item], present: fn(&Item) -> bool, default: Item) -> Ve
 fn group_of(item: &Item) -> &'static str {
     match item {
         Item::Comment { .. } => "comment",
-        Item::Description { .. }
-        | Item::Capital { .. }
-        | Item::Product { .. }
-        | Item::Placement { .. } => "header",
-        Item::UseIndicator { .. } => "use",
+        Item::Description { .. } | Item::Placement { .. } => "header",
         Item::Input(_) => "input",
-        Item::Instrument { .. }
-        | Item::Future { .. }
-        | Item::Option { .. }
-        | Item::Universe { .. } => "instrument",
         Item::Series { .. } => "series",
         Item::Let { .. } | Item::Define { .. } => "let",
         Item::Var(_) => "var",
-        Item::Schedule { .. } | Item::Risk { .. } => "block",
         Item::Rule(_) => "rule",
         Item::Plot(_) | Item::Hline(_) | Item::Fill(_) | Item::Marker(_) | Item::Background(_) => {
             "plot"
         }
+        #[cfg(feature = "strategy")]
+        Item::Capital { .. } | Item::Product { .. } => "header",
+        #[cfg(feature = "strategy")]
+        Item::UseIndicator { .. } => "use",
+        #[cfg(feature = "strategy")]
+        Item::Instrument { .. }
+        | Item::Future { .. }
+        | Item::Option { .. }
+        | Item::Universe { .. } => "instrument",
+        #[cfg(feature = "strategy")]
+        Item::Schedule { .. } | Item::Risk { .. } => "block",
     }
 }
 

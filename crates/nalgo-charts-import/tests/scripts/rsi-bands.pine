@@ -1,0 +1,11 @@
+//@version=5
+// Wilder's relative strength index with its usual levels
+indicator("RSI bands")
+len = input.int(14, "Length", minval=1)
+strength = ta.rsi(close, len)
+top = hline(70, "Overbought", color=color.gray, linestyle=hline.style_dashed)
+low_line = hline(30, "Oversold", color=color.gray, linestyle=hline.style_dashed)
+fill(top, low_line, color=color.new(color.purple, 90))
+plot(strength, "RSI", color=color.purple)
+plotshape(ta.crossover(strength, 30), "Leaves oversold", shape.triangleup, location.belowbar, color.green)
+plotshape(ta.crossunder(strength, 70), "Leaves overbought", shape.triangledown, location.abovebar, color.red)

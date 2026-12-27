@@ -231,7 +231,7 @@ fn unknown_name(name: &str, pos: Pos) -> Miss {
     } else if name.starts_with("strategy.") {
         (
             name,
-            "strategy() scripts are written in the strategy language".to_owned(),
+            "orders and positions are not part of an indicator".to_owned(),
         )
     } else {
         (name, format!("`{name}` has no counterpart"))

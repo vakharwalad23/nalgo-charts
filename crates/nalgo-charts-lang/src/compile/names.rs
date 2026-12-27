@@ -1,4 +1,4 @@
-//! Names, vars, lets, fields of series and members, and history indexing.
+//! Names, lets, fields of series, and history indexing.
 
 use super::{Binding, Clock, Compiler, Lowered, Scope, Symbol};
 use crate::catalog::BAR_FIELDS;
@@ -25,6 +25,7 @@ impl Compiler<'_> {
     pub(super) fn name(&mut self, name: &str, span: Span, scope: &Scope) -> Lowered {
         match scope.lookup(name) {
             Some(Binding::Value(l)) => return l.clone(),
+            #[cfg(feature = "strategy")]
             Some(Binding::Loop { slot, .. }) => {
                 return Lowered::new(Ex::Loop(*slot), Ty::Instrument, Clock::dynamic());
             }
@@ -51,9 +52,11 @@ impl Compiler<'_> {
                     .unwrap_or((Value::Na, Ty::Any));
                 Lowered::constant(value, ty)
             }
+            #[cfg(feature = "strategy")]
             Symbol::Instrument(i) => {
                 Lowered::new(Ex::Instrument(i), Ty::Instrument, Clock::default())
             }
+            #[cfg(feature = "strategy")]
             Symbol::Universe(u) => Lowered::new(
                 Ex::Members {
                     universe: u,
@@ -79,7 +82,14 @@ impl Compiler<'_> {
                 );
                 Lowered::any()
             }
+            #[cfg(feature = "strategy")]
             Symbol::Var(v) => self.var_value(name, v, None, span, scope),
+            #[cfg(not(feature = "strategy"))]
+            Symbol::Var(v) => {
+                let ty = self.vars.get(v).map_or(Ty::Any, |d| d.ty);
+                Lowered::new(Ex::Var(v), ty, Clock::dynamic())
+            }
+            #[cfg(feature = "strategy")]
             Symbol::Leg(_) | Symbol::Group(_) => {
                 self.error(
                     "not_a_value",
@@ -91,6 +101,7 @@ impl Compiler<'_> {
                 );
                 Lowered::any()
             }
+            #[cfg(feature = "strategy")]
             Symbol::Indicator(_) => {
                 self.error(
                     "not_a_value",
@@ -102,38 +113,6 @@ impl Compiler<'_> {
                 Lowered::any()
             }
         }
-    }
-
-    fn var_value(
-        &mut self,
-        name: &str,
-        v: usize,
-        of: Option<Ex>,
-        span: Span,
-        scope: &Scope,
-    ) -> Lowered {
-        let Some(def) = self.vars.get(v) else {
-            return Lowered::any();
-        };
-        let (ty, per) = (def.ty, def.per);
-        let ex = match (per, of) {
-            (Some(_), Some(member)) => Ex::VarOf(v, Box::new(member)),
-            (Some(u), None) if !scope.binds(u) => {
-                let universe = self
-                    .universes
-                    .get(u)
-                    .map(|d| d.name.clone())
-                    .unwrap_or_default();
-                self.error(
-                    "var_needs_member",
-                    format!("`{name}` is kept per member of {universe}; read it inside a loop over {universe} or as {name}[member]"),
-                    span,
-                );
-                return Lowered::any();
-            }
-            (_, _) => Ex::Var(v),
-        };
-        Lowered::new(ex, ty, Clock::dynamic())
     }
 
     fn let_value(&mut self, name: &str, item: usize, span: Span, scope: &Scope) -> Lowered {
@@ -205,7 +184,7 @@ impl Compiler<'_> {
         field: &str,
         back: usize,
         span: Span,
-        scope: &Scope,
+        #[cfg_attr(not(feature = "strategy"), expect(unused_variables))] scope: &Scope,
     ) -> Lowered {
         let Some(bar_field) = BarField::parse(field) else {
             let names: Vec<&str> = BAR_FIELDS.iter().map(|(n, _)| *n).collect();
@@ -221,7 +200,8 @@ impl Compiler<'_> {
         };
         let mut clock = Clock::default();
         clock.series.insert(s);
-        if let Some(u) = self.series_universe.get(s).copied().flatten() {
+        #[cfg(feature = "strategy")]
+        if let Some(u) = self.strategy.series_universe.get(s).copied().flatten() {
             if !self.require_member(u, s, span, scope) {
                 return Lowered::any();
             }
@@ -249,35 +229,6 @@ impl Compiler<'_> {
         out
     }
 
-    /// Whether the scope has a current member of `universe`, reporting when it does not.
-    pub(crate) fn require_member(
-        &mut self,
-        universe: usize,
-        series: usize,
-        span: Span,
-        scope: &Scope,
-    ) -> bool {
-        if scope.binds(universe) {
-            return true;
-        }
-        let u = self
-            .universes
-            .get(universe)
-            .map(|d| d.name.clone())
-            .unwrap_or_default();
-        let s = self
-            .series
-            .get(series)
-            .map(|d| d.name.clone())
-            .unwrap_or_default();
-        self.error(
-            "universe_outside_loop",
-            format!("`{s}` has one series per member of {u}; read it inside `for x in {u}`, in a ranking `by:`, or in `on bar {s}`"),
-            span,
-        );
-        false
-    }
-
     pub(super) fn index(
         &mut self,
         target: &Expr,
@@ -285,6 +236,7 @@ impl Compiler<'_> {
         span: Span,
         scope: &Scope,
     ) -> Lowered {
+        #[cfg(feature = "strategy")]
         if let ExprKind::Name { name } = &target.kind {
             match self.resolve(name, scope) {
                 Some(Symbol::Var(v)) if self.vars.get(v).is_some_and(|d| d.per.is_some()) => {

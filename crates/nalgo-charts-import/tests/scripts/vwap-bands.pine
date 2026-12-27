@@ -1,0 +1,11 @@
+//@version=5
+// The volume weighted average price of the day with bands of the close's deviation
+indicator("VWAP bands", overlay=true)
+n = input.int(20, "Length", minval=2)
+k = input.float(2.0, "Deviations", step=0.1)
+fair = ta.vwap(hlc3)
+wide = k * ta.stdev(close, n)
+plot(fair, "VWAP", color=color.orange)
+hi = plot(fair + wide, "Upper", color=color.gray)
+lo = plot(fair - wide, "Lower", color=color.gray)
+fill(hi, lo, color=color.new(color.orange, 92))

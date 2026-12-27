@@ -1,5 +1,5 @@
-//! Tolerances and sizes of the detector. They are fixed in code so the chart, strategies and
-//! alerts find the same patterns.
+//! Tolerances and sizes of the detector. They are fixed in code so a chart and the
+//! indicators on it find the same patterns.
 
 use serde::{Deserialize, Serialize};
 

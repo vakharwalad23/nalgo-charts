@@ -177,6 +177,8 @@ pub(super) enum Sym {
 pub(super) struct VarInfo {
     pub name: String,
     pub ty: Ty,
+    /// Holds a value before the first bar, which its history must not show.
+    pub started: bool,
     /// `name_prev`, `name_prev2`, ...: the value one, two, ... bars ago.
     pub chain: Vec<String>,
 }
@@ -253,14 +255,16 @@ impl Mapper {
             ));
         };
         let name = self.names.fresh(wanted);
+        let initial = initial.filter(|t| t.constant && t.ty != Ty::Na);
         let text = match initial {
-            Some(t) if t.constant && t.ty != Ty::Na => format!("var {name} = {}", t.text),
-            _ => format!("var {name}: {type_word} = {start}"),
+            Some(t) => format!("var {name} = {}", t.text),
+            None => format!("var {name}: {type_word} = {start}"),
         };
         self.model.vars.push(Unit::line(pos, wanted, text));
         self.vars.push(VarInfo {
             name,
             ty,
+            started: initial.is_some(),
             chain: Vec::new(),
         });
         Ok(self.vars.len() - 1)

@@ -7,7 +7,7 @@ use super::rename::Renamer;
 use super::walk::mentioned;
 use super::{Instance, Loaded, Refused, first_error};
 use crate::compile::Limits;
-use crate::tree::{Expr, ExprKind, Item, NamedArg, Strategy, Timeframe};
+use crate::tree::{Expr, ExprKind, Item, NamedArg, Script, Timeframe};
 
 /// The strategy series a call reads.
 struct SeriesRead {
@@ -19,7 +19,7 @@ struct SeriesRead {
 
 /// One copy of an indicator for one call.
 pub(super) struct Copier<'a> {
-    pub strategy: &'a Strategy,
+    pub strategy: &'a Script,
     pub source: &'a Loaded,
     pub alias: &'a str,
     pub number: usize,

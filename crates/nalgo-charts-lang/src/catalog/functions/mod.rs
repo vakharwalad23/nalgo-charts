@@ -2,10 +2,15 @@
 
 mod indicators;
 mod other;
+#[cfg(feature = "strategy")]
+mod strategy;
+
+#[cfg(feature = "strategy")]
+pub use strategy::STRATEGY_FUNCTIONS;
 
 use std::sync::LazyLock;
 
-use super::ParamKind::{Choice, Instrument, Leg, Length, Numeric, Series};
+use super::ParamKind::{Choice, Length, Numeric, Series};
 use super::{Category, FnSpec, Func, Param, ParamKind, Returns, reference_text};
 
 const fn req(name: &'static str, kind: ParamKind) -> Param {
@@ -19,6 +24,7 @@ const fn req(name: &'static str, kind: ParamKind) -> Param {
     }
 }
 
+#[cfg(feature = "strategy")]
 const fn opt(name: &'static str, kind: ParamKind) -> Param {
     Param {
         name,
@@ -92,8 +98,6 @@ const fn variadic(spec: FnSpec) -> FnSpec {
 const X: Param = req("x", Numeric);
 const S: Param = req("series", Series);
 const N: Param = req("n", Length);
-const I: Param = req("instrument", Instrument);
-const LEG: Param = req("leg", Leg);
 const NONE: &str = "";
 const R: Returns = Returns::Number;
 const SAME: Returns = Returns::SameAsFirst;
@@ -102,9 +106,13 @@ const B: Returns = Returns::Bool;
 
 /// Every built-in function.
 pub static FUNCTIONS: LazyLock<Vec<FnSpec>> = LazyLock::new(|| {
-    indicators::INDICATORS
-        .iter()
-        .chain(other::OTHER)
-        .copied()
-        .collect()
+    let shared = shared_functions();
+    #[cfg(feature = "strategy")]
+    let shared = shared.chain(STRATEGY_FUNCTIONS);
+    shared.copied().collect()
 });
+
+/// The functions every script can call.
+pub(super) fn shared_functions() -> impl Iterator<Item = &'static FnSpec> {
+    indicators::INDICATORS.iter().chain(other::OTHER)
+}

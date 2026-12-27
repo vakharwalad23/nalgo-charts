@@ -1,11 +1,11 @@
-//! Legs, groups and members named by arguments, universes, rankings, held sets and user functions.
+//! Legs, groups and members named by arguments, universes, rankings and held sets.
 
 use super::calls::Bound;
-use super::{Binding, Clock, Compiler, Lowered, Scope, Symbol, suggest};
+use super::{Clock, Compiler, Lowered, Scope, Symbol, suggest};
 use crate::catalog::{FnSpec, Func, ParamKind};
 use crate::diag::Span;
 use crate::ir::{Arg, Ex, GroupRef, LegRef, MemberSel, Pick, Ty, Value};
-use crate::tree::{Expr, ExprKind, Item, NamedArg};
+use crate::tree::{Expr, ExprKind};
 
 impl Compiler<'_> {
     /// A leg or group named by an argument, with the member it means.
@@ -30,12 +30,12 @@ impl Compiler<'_> {
         };
         match self.resolve(name, scope) {
             Some(Symbol::Leg(l)) if kind != ParamKind::Group => {
-                let per = self.legs.get(l).and_then(|d| d.per);
+                let per = self.strategy.legs.get(l).and_then(|d| d.per);
                 let member = self.member_sel(per, member, name, require, e.span, scope)?;
                 Some(Bound::Leg(LegRef { leg: l, member }))
             }
             Some(Symbol::Group(g)) if kind != ParamKind::Leg => {
-                let per = self.groups.get(g).and_then(|d| d.per);
+                let per = self.strategy.groups.get(g).and_then(|d| d.per);
                 let member = self.member_sel(per, member, name, require, e.span, scope)?;
                 Some(Bound::Group(GroupRef { group: g, member }))
             }
@@ -61,10 +61,11 @@ impl Compiler<'_> {
 
     pub(crate) fn unknown_leg(&mut self, name: &str, span: Span) {
         let names = self
+            .strategy
             .legs
             .iter()
             .map(|l| l.name.as_str())
-            .chain(self.groups.iter().map(|g| g.name.as_str()));
+            .chain(self.strategy.groups.iter().map(|g| g.name.as_str()));
         let hint = suggest(name, names)
             .map(|s| format!("; did you mean `{s}`?"))
             .unwrap_or_default();
@@ -102,6 +103,7 @@ impl Compiler<'_> {
             (Some(_), None) if !require => Some(MemberSel::None),
             (Some(u), None) => {
                 let universe = self
+                    .strategy
                     .universes
                     .get(u)
                     .map(|d| d.name.clone())
@@ -219,80 +221,128 @@ impl Compiler<'_> {
         }
     }
 
-    pub(super) fn define_call(
+    /// Whether the scope has a current member of `universe`, reporting when it does not.
+    pub(crate) fn require_member(
+        &mut self,
+        universe: usize,
+        series: usize,
+        span: Span,
+        scope: &Scope,
+    ) -> bool {
+        if scope.binds(universe) {
+            return true;
+        }
+        let u = self
+            .strategy
+            .universes
+            .get(universe)
+            .map(|d| d.name.clone())
+            .unwrap_or_default();
+        let s = self
+            .series
+            .get(series)
+            .map(|d| d.name.clone())
+            .unwrap_or_default();
+        self.error(
+            "universe_outside_loop",
+            format!("`{s}` has one series per member of {u}; read it inside `for x in {u}`, in a ranking `by:`, or in `on bar {s}`"),
+            span,
+        );
+        false
+    }
+
+    pub(super) fn var_value(
         &mut self,
         name: &str,
-        item: usize,
-        args: &[Expr],
-        named: &[NamedArg],
+        v: usize,
+        of: Option<Ex>,
         span: Span,
         scope: &Scope,
     ) -> Lowered {
-        let tree = self.tree;
-        let Some(Item::Define { params, body, .. }) = tree.items.get(item) else {
+        let Some(def) = self.vars.get(v) else {
             return Lowered::any();
         };
-        if !named.is_empty() {
+        let (ty, per) = (def.ty, def.per);
+        let ex = match (per, of) {
+            (Some(_), Some(member)) => Ex::VarOf(v, Box::new(member)),
+            (Some(u), None) if !scope.binds(u) => {
+                let universe = self
+                    .strategy
+                    .universes
+                    .get(u)
+                    .map(|d| d.name.clone())
+                    .unwrap_or_default();
+                self.error(
+                    "var_needs_member",
+                    format!("`{name}` is kept per member of {universe}; read it inside a loop over {universe} or as {name}[member]"),
+                    span,
+                );
+                return Lowered::any();
+            }
+            (_, _) => Ex::Var(v),
+        };
+        Lowered::new(ex, ty, Clock::dynamic())
+    }
+
+    /// A call that ranks, counts or names members; `None` for any other function.
+    pub(super) fn set_call(
+        &mut self,
+        spec: &FnSpec,
+        slots: &[Option<&Expr>],
+        span: Span,
+        scope: &Scope,
+    ) -> Option<Lowered> {
+        Some(match spec.func {
+            Func::Top | Func::Bottom => self.rank(spec, slots, span, scope),
+            Func::Held => self.held(slots, span, scope),
+            Func::Size => self.set_size(slots, span, scope),
+            Func::Member => {
+                if scope.member.is_none() {
+                    self.error(
+                        "member_outside_event",
+                        "member() is only known in rules on a universe series or a per-member leg",
+                        span,
+                    );
+                    return Some(Lowered::any());
+                }
+                Lowered::new(
+                    Ex::Call {
+                        func: Func::Member,
+                        args: Vec::new(),
+                    },
+                    Ty::Instrument,
+                    Clock::dynamic(),
+                )
+            }
+            _ => return None,
+        })
+    }
+
+    /// An instrument-valued argument.
+    pub(crate) fn instrument_arg(&mut self, e: &Expr, scope: &Scope) -> Ex {
+        let l = self.lower(e, scope);
+        if !Ty::Instrument.accepts(l.ty) {
             self.error(
-                "unknown_argument",
-                format!("`{name}` takes its arguments in order, without names"),
-                span,
+                "type_mismatch",
+                format!("expected an instrument, found {}", l.ty.name()),
+                e.span,
             );
-            return Lowered::any();
         }
-        if args.len() != params.len() {
+        l.ex
+    }
+
+    /// Whether an expression reads series of more than one universe, reporting when it does.
+    pub(super) fn has_mixed_universes(&mut self, clock: &Clock, what: &str, span: Span) -> bool {
+        let mixed = clock.universes.len() > 1;
+        if mixed {
             self.error(
-                "wrong_argument_count",
+                "mixed_universes",
                 format!(
-                    "`{name}` takes {} arguments, given {}",
-                    params.len(),
-                    args.len()
+                    "{what} reads series of two universes; one value per member needs one universe"
                 ),
                 span,
             );
-            return Lowered::any();
         }
-        if self.define_stack.iter().any(|n| n == name) {
-            self.error(
-                "recursive_define",
-                format!("`{name}` calls itself; functions cannot recurse"),
-                span,
-            );
-            return Lowered::any();
-        }
-        let mut locals = Vec::with_capacity(params.len());
-        for (param, arg) in params.iter().zip(args) {
-            let alias = match &arg.kind {
-                ExprKind::Name { name }
-                    if scope.lookup(name).is_none()
-                        || matches!(scope.lookup(name), Some(Binding::Alias(_))) =>
-                {
-                    match self.resolve(name, scope) {
-                        Some(
-                            s @ (Symbol::Series(_)
-                            | Symbol::Leg(_)
-                            | Symbol::Group(_)
-                            | Symbol::Universe(_)),
-                        ) => Some(s),
-                        _ => None,
-                    }
-                }
-                _ => None,
-            };
-            let binding = match alias {
-                Some(symbol) => Binding::Alias(symbol),
-                None => Binding::Value(self.lower(arg, scope)),
-            };
-            locals.push((param.clone(), binding));
-        }
-        let inner = Scope {
-            locals,
-            bound: scope.bound.clone(),
-            member: scope.member,
-        };
-        self.define_stack.push(name.to_owned());
-        let out = self.lower(body, &inner);
-        self.define_stack.pop();
-        out
+        mixed
     }
 }

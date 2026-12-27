@@ -24,11 +24,6 @@ pub(crate) fn valid_name(name: &str) -> bool {
         && !RESERVED.contains(&name)
 }
 
-/// Whether `key` looks like an instrument key.
-pub(super) fn valid_key(key: &str) -> bool {
-    !key.is_empty() && key.len() <= 128 && key.chars().all(|c| c.is_ascii_graphic())
-}
-
 pub(crate) fn parse_date(text: &str) -> Option<Date> {
     let mut parts = text.splitn(3, '-');
     let mut next = || {
@@ -51,6 +46,7 @@ pub(crate) const fn ty_of(name: TypeName) -> Ty {
         TypeName::Duration => Ty::Duration,
         TypeName::Date => Ty::Date,
         TypeName::Text => Ty::Text,
+        #[cfg(feature = "strategy")]
         TypeName::Instrument => Ty::Instrument,
     }
 }
@@ -58,34 +54,29 @@ pub(crate) const fn ty_of(name: TypeName) -> Ty {
 impl Compiler<'_> {
     /// Gives every declared name its symbol, so declarations may appear in any order.
     pub(crate) fn declare_names(&mut self) {
-        let mut counts = [0usize; 5];
+        let mut counts = [0usize; 3];
+        #[cfg(feature = "strategy")]
+        let mut counted = super::strategy::Counted::default();
         let mut seen_once: Vec<&'static str> = Vec::new();
-        let (mut rules, mut schedules, mut risks) = (0usize, 0usize, 0usize);
+        let mut rules = 0usize;
         let tree = self.tree;
         let items = &tree.items;
         if self.is_indicator() {
             // The chart series is declared before every other series, so it is series 0
             self.symbols.insert(
                 super::CHART.to_owned(),
-                Symbol::Series(bump(&mut counts[3])),
+                Symbol::Series(bump(&mut counts[1])),
             );
             self.used.insert(super::CHART.to_owned());
         }
         for (index, item) in items.iter().enumerate() {
             self.push(format!("items[{index}]"));
+            #[cfg(feature = "strategy")]
             self.check_form_item(item);
             let named = match item {
                 Item::Input(i) => Some((&i.name, Symbol::Input(bump(&mut counts[0])), i.span)),
-                Item::Instrument { name, span, .. }
-                | Item::Future { name, span, .. }
-                | Item::Option { name, span, .. } => {
-                    Some((name, Symbol::Instrument(bump(&mut counts[1])), *span))
-                }
-                Item::Universe { name, span, .. } => {
-                    Some((name, Symbol::Universe(bump(&mut counts[2])), *span))
-                }
                 Item::Series { name, span, .. } => {
-                    Some((name, Symbol::Series(bump(&mut counts[3])), *span))
+                    Some((name, Symbol::Series(bump(&mut counts[1])), *span))
                 }
                 Item::Let { name, span, .. } => Some((name, Symbol::Let(index), *span)),
                 Item::Define {
@@ -115,35 +106,9 @@ impl Compiler<'_> {
                     }
                     Some((name, Symbol::Define(index), *span))
                 }
-                Item::Var(v) => Some((&v.name, Symbol::Var(bump(&mut counts[4])), v.span)),
+                Item::Var(v) => Some((&v.name, Symbol::Var(bump(&mut counts[2])), v.span)),
                 Item::Description { span, .. } => {
                     self.once(&mut seen_once, "description", *span);
-                    None
-                }
-                Item::Capital { span, .. } => {
-                    self.once(&mut seen_once, "capital", *span);
-                    None
-                }
-                Item::Product { span, .. } => {
-                    self.once(&mut seen_once, "product", *span);
-                    None
-                }
-                Item::Schedule { span, .. } => {
-                    schedules += 1;
-                    if schedules > 1 {
-                        self.error(
-                            "duplicate_block",
-                            "only one `schedule` block is allowed",
-                            *span,
-                        );
-                    }
-                    None
-                }
-                Item::Risk { span, .. } => {
-                    risks += 1;
-                    if risks > 1 {
-                        self.error("duplicate_block", "only one `risk` block is allowed", *span);
-                    }
                     None
                 }
                 Item::Rule(_) => {
@@ -157,21 +122,21 @@ impl Compiler<'_> {
                 | Item::Fill(_)
                 | Item::Marker(_)
                 | Item::Background(_) => None,
-                Item::UseIndicator { alias, span, .. } => {
-                    Some((alias, Symbol::Indicator(index), *span))
-                }
+                #[cfg(feature = "strategy")]
+                _ => self.strategy_name_of(item, index, &mut counted, &mut seen_once),
             };
             if let Some((name, symbol, span)) = named {
                 self.declare(name, symbol, span);
             }
             self.pop();
         }
+        #[cfg(feature = "strategy")]
+        self.check_counted(&counted);
         let limits = self.limits;
         for (count, limit, what) in [
             (counts[0], limits.inputs, "inputs"),
-            (counts[1], limits.instruments, "instruments and selectors"),
-            (counts[3], limits.series, "series"),
-            (counts[4], limits.vars, "vars"),
+            (counts[1], limits.series, "series"),
+            (counts[2], limits.vars, "vars"),
             (rules, limits.rules, "rules"),
         ] {
             if count > limit {
@@ -188,7 +153,7 @@ impl Compiler<'_> {
         }
     }
 
-    fn once(&mut self, seen: &mut Vec<&'static str>, what: &'static str, span: Span) {
+    pub(super) fn once(&mut self, seen: &mut Vec<&'static str>, what: &'static str, span: Span) {
         if seen.contains(&what) {
             self.error(
                 "duplicate_setting",
@@ -241,7 +206,7 @@ impl Compiler<'_> {
     }
 }
 
-fn bump(counter: &mut usize) -> usize {
+pub(super) fn bump(counter: &mut usize) -> usize {
     let value = *counter;
     *counter += 1;
     value

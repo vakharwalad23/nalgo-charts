@@ -64,7 +64,7 @@ fn drawing(name: &str) -> Option<&'static str> {
         ("str.", "text functions are not supported"),
         (
             "strategy",
-            "strategy() scripts are written in the strategy language",
+            "orders and positions are not part of an indicator",
         ),
         ("alert", "alerts are set on the chart, not in the indicator"),
         ("log.", "logging is not supported"),

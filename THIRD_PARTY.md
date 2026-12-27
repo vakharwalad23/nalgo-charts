@@ -16,8 +16,8 @@ dependencies carry their own license files; `make check` refuses any that is not
 
 - What: the definitions of the adaptive candle shapes in
   `crates/nalgo-charts-lang/src/indicators/candles/`, written in Rust for this project after the ones
-  in TA-Lib 0.6. The expected values in `crates/nalgo-charts-lang/tests/fixtures/` are its output for
-  generated bars.
+  in TA-Lib 0.6. The expected values in `crates/nalgo-charts-lang/tests/fixtures/` and
+  `crates/nalgo-charts-import/tests/fixtures/` are its output for generated bars.
 - From: <https://ta-lib.org>, by Mario Fortier.
 - License: BSD 3-Clause:
 

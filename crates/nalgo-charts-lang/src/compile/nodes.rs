@@ -18,7 +18,9 @@ impl Compiler<'_> {
                 Bound::Num(n) => consts.push(n),
                 Bound::Choice(c) => choices.push(c),
                 Bound::Series(s) => bars = Some(s),
-                Bound::Leg(_) | Bound::Group(_) | Bound::Absent => {}
+                Bound::Absent => {}
+                #[cfg(feature = "strategy")]
+                Bound::Leg(_) | Bound::Group(_) => {}
             }
         }
         if let Some(s) = bars {
@@ -107,14 +109,15 @@ impl Compiler<'_> {
         }
         if let Some(s) = bars {
             clock.series.insert(s);
-            if let Some(u) = self.series_universe.get(s).copied().flatten() {
+            #[cfg(feature = "strategy")]
+            if let Some(u) = self.strategy.series_universe.get(s).copied().flatten() {
                 clock.universes.insert(u);
             }
         }
         if clock.dynamic {
             self.error(
                 "needs_series",
-                format!("the inputs of {what} must come from series; positions, quotes, vars and the time change between bars, so keep such values in a var"),
+                format!("the inputs of {what} must come from series; vars and the time change between bars, so keep such values in a var"),
                 span,
             );
             return Lowered::any();
@@ -133,14 +136,8 @@ impl Compiler<'_> {
             );
             return Lowered::any();
         };
-        if clock.universes.len() > 1 {
-            self.error(
-                "mixed_universes",
-                format!(
-                    "{what} reads series of two universes; one value per member needs one universe"
-                ),
-                span,
-            );
+        #[cfg(feature = "strategy")]
+        if self.has_mixed_universes(&clock, what, span) {
             return Lowered::any();
         }
         let triggers: Vec<usize> = clock
@@ -184,15 +181,15 @@ impl Compiler<'_> {
             inputs: inputs.iter().map(|l| l.ex.clone()).collect(),
             bars,
             triggers,
+            #[cfg(feature = "strategy")]
             universe: clock.universes.iter().next().copied(),
             outputs: fields.len().max(1),
             warmup: settle,
             span,
         };
-        let key = format!(
-            "{:?}|{:?}|{:?}|{:?}",
-            def.kind, def.inputs, def.bars, def.universe
-        );
+        let key = format!("{:?}|{:?}|{:?}", def.kind, def.inputs, def.bars);
+        #[cfg(feature = "strategy")]
+        let key = format!("{key}|{:?}", def.universe);
         let index = match self.node_keys.get(&key) {
             Some(i) => *i,
             None => {
@@ -233,10 +230,7 @@ impl Compiler<'_> {
     }
 
     pub(super) fn pure(&mut self, spec: &FnSpec, bounds: Vec<Bound>, span: Span) -> Lowered {
-        let mut clock = if matches!(
-            spec.category,
-            Category::Market | Category::Options | Category::Time | Category::Positions
-        ) {
+        let mut clock = if spec.category.changes_between_bars() {
             Clock::dynamic()
         } else {
             Clock::default()
@@ -263,10 +257,12 @@ impl Compiler<'_> {
                     Arg::Value(Ex::Const(Value::Num(n)))
                 }
                 Bound::Choice(c) => Arg::Value(Ex::Const(Value::Text(c))),
+                #[cfg(feature = "strategy")]
                 Bound::Leg(l) => {
                     clock.dynamic = true;
                     Arg::Leg(l)
                 }
+                #[cfg(feature = "strategy")]
                 Bound::Group(g) => {
                     clock.dynamic = true;
                     Arg::Group(g)
@@ -304,8 +300,11 @@ impl Compiler<'_> {
             Returns::Bool => Ty::Bool,
             Returns::Time => Ty::Time,
             Returns::Date => Ty::Date,
+            #[cfg(feature = "strategy")]
             Returns::Instrument => Ty::Instrument,
-            Returns::Universe | Returns::Record(_) => Ty::Any,
+            #[cfg(feature = "strategy")]
+            Returns::Universe => Ty::Any,
+            Returns::Record(_) => Ty::Any,
         };
         if spec.category == Category::Math
             && all_const

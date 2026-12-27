@@ -1,9 +1,11 @@
 //! Calls: argument binding, built-in dispatch and function signatures.
 
-use super::{Clock, Compiler, Lowered, Scope, Symbol, suggest};
-use crate::catalog::{self, FnSpec, Func, Param, ParamKind};
+use super::{Compiler, Lowered, Scope, Symbol, suggest};
+use crate::catalog::{self, FnSpec, Param, ParamKind};
 use crate::diag::Span;
-use crate::ir::{Ex, GroupRef, LegRef, Ty, Value};
+#[cfg(feature = "strategy")]
+use crate::ir::{GroupRef, LegRef};
+use crate::ir::{Ty, Value};
 use crate::tree::{Expr, ExprKind, NamedArg};
 
 /// A bound argument.
@@ -12,7 +14,9 @@ pub(crate) enum Bound {
     Num(f64),
     Choice(String),
     Series(usize),
+    #[cfg(feature = "strategy")]
     Leg(LegRef),
+    #[cfg(feature = "strategy")]
     Group(GroupRef),
     Absent,
 }
@@ -27,6 +31,7 @@ impl Compiler<'_> {
         scope: &Scope,
     ) -> Lowered {
         if let Some(spec) = catalog::lookup(name) {
+            #[cfg(feature = "strategy")]
             if !self.check_indicator_function(spec, span) {
                 for a in args {
                     self.lower(a, scope);
@@ -37,6 +42,7 @@ impl Compiler<'_> {
         }
         match self.resolve(name, scope) {
             Some(Symbol::Define(item)) => self.define_call(name, item, args, named, span, scope),
+            #[cfg(feature = "strategy")]
             Some(Symbol::Indicator(item)) => {
                 self.indicator_call(name, item, args, named, span, scope)
             }
@@ -166,29 +172,9 @@ impl Compiler<'_> {
             }
             return Lowered::any();
         };
-        match spec.func {
-            Func::Top | Func::Bottom => return self.rank(spec, &slots, span, scope),
-            Func::Held => return self.held(&slots, span, scope),
-            Func::Size => return self.set_size(&slots, span, scope),
-            Func::Member => {
-                if scope.member.is_none() {
-                    self.error(
-                        "member_outside_event",
-                        "member() is only known in rules on a universe series or a per-member leg",
-                        span,
-                    );
-                    return Lowered::any();
-                }
-                return Lowered::new(
-                    Ex::Call {
-                        func: Func::Member,
-                        args: Vec::new(),
-                    },
-                    Ty::Instrument,
-                    Clock::dynamic(),
-                );
-            }
-            _ => {}
+        #[cfg(feature = "strategy")]
+        if let Some(set) = self.set_call(spec, &slots, span, scope) {
+            return set;
         }
         let mut bounds = Vec::with_capacity(slots.len());
         let mut failed = false;
@@ -210,6 +196,33 @@ impl Compiler<'_> {
         }
     }
 
+    fn value_arg(&mut self, e: &Expr, kind: ParamKind, what: &str, scope: &Scope) -> Option<Bound> {
+        let l = self.lower(e, scope);
+        let ok = match kind {
+            ParamKind::Numeric => matches!(l.ty, Ty::Number | Ty::Percent | Ty::Any),
+            ParamKind::Bool => Ty::Bool.accepts(l.ty),
+            #[cfg(feature = "strategy")]
+            ParamKind::Instrument => Ty::Instrument.accepts(l.ty),
+            _ => l.ty.is_single(),
+        };
+        if !ok {
+            let wants = match kind {
+                ParamKind::Numeric => "a number or percent",
+                ParamKind::Bool => "a bool",
+                #[cfg(feature = "strategy")]
+                ParamKind::Instrument => "an instrument",
+                _ => "a single value",
+            };
+            self.error(
+                "type_mismatch",
+                format!("{what} needs {wants}, found {}", l.ty.name()),
+                e.span,
+            );
+            return None;
+        }
+        Some(Bound::Value(l))
+    }
+
     fn bind_arg(
         &mut self,
         spec: &FnSpec,
@@ -226,30 +239,11 @@ impl Compiler<'_> {
         };
         let what = format!("`{}` of {}", param.name, spec.name);
         match param.kind {
-            ParamKind::Numeric | ParamKind::Bool | ParamKind::Instrument | ParamKind::Any => {
-                let l = self.lower(e, scope);
-                let ok = match param.kind {
-                    ParamKind::Numeric => matches!(l.ty, Ty::Number | Ty::Percent | Ty::Any),
-                    ParamKind::Bool => Ty::Bool.accepts(l.ty),
-                    ParamKind::Instrument => Ty::Instrument.accepts(l.ty),
-                    _ => !matches!(l.ty, Ty::Record | Ty::Members(_)),
-                };
-                if !ok {
-                    let wants = match param.kind {
-                        ParamKind::Numeric => "a number or percent",
-                        ParamKind::Bool => "a bool",
-                        ParamKind::Instrument => "an instrument",
-                        _ => "a single value",
-                    };
-                    self.error(
-                        "type_mismatch",
-                        format!("{what} needs {wants}, found {}", l.ty.name()),
-                        e.span,
-                    );
-                    return None;
-                }
-                Some(Bound::Value(l))
+            ParamKind::Numeric | ParamKind::Bool | ParamKind::Any => {
+                self.value_arg(e, param.kind, &what, scope)
             }
+            #[cfg(feature = "strategy")]
+            ParamKind::Instrument => self.value_arg(e, param.kind, &what, scope),
             ParamKind::Length => {
                 let min = usize::from(param.default != Some(0.0));
                 self.const_count(e, &what, min, self.limits.history)
@@ -307,7 +301,8 @@ impl Compiler<'_> {
                 if let ExprKind::Name { name } = &e.kind
                     && let Some(Symbol::Series(s)) = self.resolve(name, scope)
                 {
-                    if let Some(u) = self.series_universe.get(s).copied().flatten()
+                    #[cfg(feature = "strategy")]
+                    if let Some(u) = self.strategy.series_universe.get(s).copied().flatten()
                         && !self.require_member(u, s, e.span, scope)
                     {
                         return None;
@@ -321,9 +316,11 @@ impl Compiler<'_> {
                 );
                 None
             }
+            #[cfg(feature = "strategy")]
             ParamKind::Leg | ParamKind::LegOrGroup | ParamKind::Group => {
                 self.leg_arg(e, param.kind, true, scope)
             }
+            #[cfg(feature = "strategy")]
             ParamKind::Universe => {
                 self.error(
                     "type_mismatch",

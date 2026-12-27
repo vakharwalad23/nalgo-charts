@@ -48,9 +48,9 @@ impl Span {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
-    /// The strategy cannot run until it is fixed.
+    /// The script cannot run until it is fixed.
     Error,
-    /// The strategy can run; the finding is worth a look.
+    /// The script can run; the finding is worth a look.
     Warning,
 }
 
@@ -63,10 +63,10 @@ pub struct Diagnostic {
     pub severity: Severity,
     /// What is wrong and how to fix it.
     pub message: String,
-    /// Where in the text, when the strategy came from text.
+    /// Where in the text, when the script came from text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub span: Option<Span>,
-    /// Where in the tree, such as `rules[2].body[0].size`; empty for the whole strategy.
+    /// Where in the tree, such as `rules[2].body[0].size`; empty for the whole script.
     pub path: String,
     /// Replacements for the text at `span` that would fix the finding, best first; only some
     /// codes carry them (`unknown_instrument`: listed keys close to the one written).

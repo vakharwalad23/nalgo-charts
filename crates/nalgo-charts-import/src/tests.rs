@@ -166,6 +166,14 @@ fn history_of_a_var_uses_a_previous_value() {
 }
 
 #[test]
+fn history_of_a_var_is_missing_on_the_first_bar() {
+    let text = clean("var n = 5\nn += 1\nplot(n - n[1])");
+    has(&text, &["set n_prev = if first_bar then na else n"]);
+    let text = clean("var float n = na\nn := nz(n[1]) + 1\nplot(n)");
+    has(&text, &["set n_prev = n"]);
+}
+
+#[test]
 fn var_with_a_series_start_sets_it_on_the_first_bar() {
     let text = clean("var float start = close\nplot(close - start)");
     has(

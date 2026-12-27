@@ -162,7 +162,7 @@ impl Mapper {
             return Err(Miss::new(
                 pos,
                 "strategy",
-                "strategy() scripts are written in the strategy language; the script is read as an indicator",
+                "the script is read as an indicator, without its orders",
             ));
         }
         Ok(())

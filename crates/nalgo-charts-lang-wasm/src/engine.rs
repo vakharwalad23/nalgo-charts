@@ -27,7 +27,7 @@ pub struct Options {
 pub struct Checked {
     /// Language version.
     pub language: &'static str,
-    /// `indicator` or `strategy`, when the first line reads.
+    /// `indicator`, when the first line reads.
     pub form: Option<&'static str>,
     /// Errors and warnings.
     pub diagnostics: Vec<Diagnostic>,
@@ -48,8 +48,8 @@ pub enum Refused {
     Inputs,
     /// The chart's timeframe is not one the language reads.
     Timeframe,
-    /// The text is a strategy.
-    Strategy,
+    /// The text draws nothing on a chart.
+    NotAnIndicator,
 }
 
 fn timeframe(options: &Options) -> Option<Timeframe> {
@@ -109,14 +109,14 @@ fn bars(flat: &[f64]) -> Vec<ChartBar> {
 }
 
 impl Engine {
-    /// Compiles an indicator for a chart; the handle is 0 when it has errors, is a strategy, or
+    /// Compiles an indicator for a chart; the handle is 0 when it has errors or
     /// the chart's timeframe is unreadable.
     pub fn compile(&mut self, text: &str, options: &Options) -> (u32, Checked) {
         let (mut checked, program) = compiled(text, options);
         if timeframe(options).is_none() {
             checked.refused = Some(Refused::Timeframe);
         } else if program.as_ref().is_some_and(|p| p.chart.is_none()) {
-            checked.refused = Some(Refused::Strategy);
+            checked.refused = Some(Refused::NotAnIndicator);
         }
         let runner = match (program, timeframe(options)) {
             (Some(p), Some(tf)) => ChartRunner::new(Arc::new(p), tf, Sessions::default()).ok(),
@@ -284,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn strategies_and_errors_get_no_handle() {
+    fn texts_with_errors_get_no_handle() {
         let mut e = Engine::default();
         assert_eq!(
             e.compile("indicator \"t\"\nplot x \"x\"\n", &options("1m"))

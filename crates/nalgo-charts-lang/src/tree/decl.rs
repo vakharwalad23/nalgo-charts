@@ -1,44 +1,10 @@
-//! Declarations: products, inputs, vars, types, selectors, universes and timeframes.
+//! Declarations: inputs, vars, types and timeframes.
 
 use nalgo_charts_time::{DAY_MS, Date};
 use serde::{Deserialize, Serialize};
 
 use super::Expr;
 use crate::diag::Span;
-
-/// Order product.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Product {
-    /// Same day.
-    Intraday,
-    /// Cash delivery.
-    Delivery,
-    /// Derivatives carried overnight.
-    Carryforward,
-    /// Margin trading facility.
-    Mtf,
-}
-
-impl Product {
-    /// Keyword.
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Intraday => "intraday",
-            Self::Delivery => "delivery",
-            Self::Carryforward => "carryforward",
-            Self::Mtf => "mtf",
-        }
-    }
-
-    /// Every product.
-    pub const ALL: [Self; 4] = [
-        Self::Intraday,
-        Self::Delivery,
-        Self::Carryforward,
-        Self::Mtf,
-    ];
-}
 
 /// An input the user can change per run.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -68,6 +34,7 @@ pub struct Input {
 /// State kept between evaluations.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub struct Var {
     /// Name.
     pub name: String,
@@ -81,6 +48,7 @@ pub struct Var {
     pub daily: bool,
     /// One value per member of this universe.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg(feature = "strategy")]
     pub per: Option<String>,
     /// Where it is.
     #[serde(skip)]
@@ -90,6 +58,7 @@ pub struct Var {
 /// A type name written in a `var`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "strategy"), non_exhaustive)]
 pub enum TypeName {
     /// Number.
     Number,
@@ -106,6 +75,7 @@ pub enum TypeName {
     /// Text.
     Text,
     /// Instrument.
+    #[cfg(feature = "strategy")]
     Instrument,
 }
 
@@ -120,12 +90,13 @@ impl TypeName {
             Self::Duration => "duration",
             Self::Date => "date",
             Self::Text => "text",
+            #[cfg(feature = "strategy")]
             Self::Instrument => "instrument",
         }
     }
 
-    /// Every type name.
-    pub const ALL: [Self; 8] = [
+    /// The types every script has.
+    pub const SHARED: &[Self] = &[
         Self::Number,
         Self::Percent,
         Self::Bool,
@@ -133,119 +104,20 @@ impl TypeName {
         Self::Duration,
         Self::Date,
         Self::Text,
+    ];
+
+    /// Every type name.
+    pub const ALL: &[Self] = &[
+        Self::Number,
+        Self::Percent,
+        Self::Bool,
+        Self::Time,
+        Self::Duration,
+        Self::Date,
+        Self::Text,
+        #[cfg(feature = "strategy")]
         Self::Instrument,
     ];
-}
-
-/// Which expiry a selector picks.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "cycle", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Expiry {
-    /// The nth weekly expiry not yet settled.
-    Weekly {
-        /// 0 is the nearest.
-        n: u32,
-    },
-    /// The nth monthly expiry not yet settled.
-    Monthly {
-        /// 0 is the nearest.
-        n: u32,
-    },
-    /// The nth expiry of any cycle.
-    Nearest {
-        /// 0 is the nearest.
-        n: u32,
-    },
-    /// A fixed date.
-    Date {
-        /// `YYYY-MM-DD`.
-        date: String,
-    },
-}
-
-/// Which strike an option selector picks.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "by", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Strike {
-    /// Listed strikes from ATM: `atm`, `atm + 2`, `atm - 1`.
-    Atm {
-        /// Steps from ATM, positive above.
-        offset: Expr,
-    },
-    /// In the money by n strikes.
-    Itm {
-        /// Strikes.
-        n: Expr,
-    },
-    /// Out of the money by n strikes.
-    Otm {
-        /// Strikes.
-        n: Expr,
-    },
-    /// Nearest strike to ATM plus these points.
-    Points {
-        /// Points, signed.
-        value: Expr,
-    },
-    /// Nearest strike to the reference price moved by this percent.
-    Percent {
-        /// Percent, signed.
-        value: Expr,
-    },
-    /// Exactly this strike.
-    Strike {
-        /// Strike price.
-        value: Expr,
-    },
-    /// Nearest absolute delta.
-    Delta {
-        /// From 0 to 1.
-        value: Expr,
-    },
-    /// Nearest last price, or nearest at or below, or at or above.
-    Premium {
-        /// Rupees.
-        value: Expr,
-        /// `below` or `above`; nearest either way when absent.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        side: Option<PremiumSide>,
-    },
-}
-
-/// Side of a premium selector.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PremiumSide {
-    /// At or below the value.
-    Below,
-    /// At or above the value.
-    Above,
-}
-
-/// Call or put.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Right {
-    /// Call.
-    Call,
-    /// Put.
-    Put,
-}
-
-/// Where universe members come from.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "from", rename_all = "snake_case", deny_unknown_fields)]
-pub enum UniverseSource {
-    /// Members of an index, by the index key.
-    Members {
-        /// Index key, such as `INDEX.X`.
-        index: String,
-    },
-    /// A fixed list of instrument keys.
-    List {
-        /// Keys.
-        keys: Vec<String>,
-    },
 }
 
 /// Bar length of a series.

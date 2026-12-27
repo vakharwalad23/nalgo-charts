@@ -13,5 +13,8 @@ categories.workspace = true
 nalgo-charts-lang.workspace = true
 serde.workspace = true
 
+[dev-dependencies]
+nalgo-charts-time.workspace = true
+
 [lints]
 workspace = true

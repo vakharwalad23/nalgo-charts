@@ -119,3 +119,14 @@ test('the chart module carries no standard float formatter', () => {
   // `f64::clamp` with bounds known only at run time prints them when they are wrong
   assert.ok(!chart.includes('or either was NaN'), 'use number::within for bounds found at run time');
 });
+
+test('the language module holds no strategy code', () => {
+  const held = read('nalgo_indicators.wasm').toString('latin1');
+  assert.ok(held.includes('unknown_statement'), 'the search finds the texts of the module');
+  // Codes and words of strategies that are not on the list of reserved words
+  const words = ['square_off', 'max_loss_day', 'lock_profit', 'expiry_day', 'carryforward', 'intraday_orders'];
+  const codes = ['risk_size_needs_stop', 'not_an_underlying', 'universe_outside_loop', 'not_in_strategy', 'no_square_off'];
+  const functions = ['consecutive_losses', 'days_to_expiry', 'entry_price', 'day_change_pct', 'round_to_tick'];
+  const found = [...words, ...codes, ...functions].filter((word) => held.includes(word));
+  assert.deepEqual(found, []);
+});

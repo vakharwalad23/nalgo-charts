@@ -16,6 +16,7 @@ fn mismatch(op: BinOp, l: Ty, r: Ty) -> Mismatch {
         }
         BinOp::Mul | BinOp::Div => "numbers, percents or a duration and a number",
         BinOp::And | BinOp::Or => "two bools",
+        #[cfg(feature = "strategy")]
         BinOp::In => "an instrument and a set of universe members",
         BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
             "two values of the same kind: numbers, percents, times, durations or dates"
@@ -59,6 +60,7 @@ pub(crate) const fn symbol(op: BinOp) -> &'static str {
         BinOp::And => "and",
         BinOp::Or => "or",
         BinOp::Coalesce => "??",
+        #[cfg(feature = "strategy")]
         BinOp::In => "in",
     }
 }
@@ -135,11 +137,12 @@ pub(crate) fn binary(op: BinOp, l: &Lowered, r: &Lowered) -> Result<Ty, Mismatch
             _ => return Err(mismatch(op, a, b)),
         },
         BinOp::Coalesce => match unify(l, r) {
-            Some(Ty::Record | Ty::Members(_)) => return Err(mismatch(op, a, b)),
+            Some(t) if !t.is_single() => return Err(mismatch(op, a, b)),
             Some(t) => t,
             None if units_clash(a, b) => return Err(percent_vs_number(op)),
             None => return Err(mismatch(op, a, b)),
         },
+        #[cfg(feature = "strategy")]
         BinOp::In => match (a, b) {
             (Ty::Instrument | Any, Ty::Members(_) | Any) => Bool,
             _ => return Err(mismatch(op, a, b)),
@@ -179,6 +182,7 @@ mod tests {
         assert!(ok(BinOp::Gt, Bool, Bool).is_none());
         assert_eq!(ok(BinOp::Eq, Bool, Bool), Some(Bool));
         assert!(ok(BinOp::And, Number, Bool).is_none());
+        #[cfg(feature = "strategy")]
         assert_eq!(ok(BinOp::In, Instrument, Members(0)), Some(Bool));
         let err = binary(BinOp::Gt, &v(Percent), &v(Number)).err().unwrap();
         assert_eq!(err.code, "percent_vs_number");

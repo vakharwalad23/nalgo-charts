@@ -38,10 +38,14 @@ fn category(c: Category) -> &'static str {
         Category::Candles => "Candles",
         Category::SeriesOps => "Series operations",
         Category::Math => "Math",
+        #[cfg(feature = "strategy")]
         Category::Market => "Market",
+        #[cfg(feature = "strategy")]
         Category::Options => "Options and contracts",
         Category::Time => "Time and calendar",
+        #[cfg(feature = "strategy")]
         Category::Positions => "Positions and P&L",
+        #[cfg(feature = "strategy")]
         Category::Universes => "Universes and ranking",
     }
 }
@@ -55,10 +59,15 @@ fn kind(k: ParamKind) -> &'static str {
         ParamKind::Choice => "choice",
         ParamKind::Duration => "duration",
         ParamKind::Series => "series",
+        #[cfg(feature = "strategy")]
         ParamKind::Instrument => "instrument",
+        #[cfg(feature = "strategy")]
         ParamKind::Leg => "leg",
+        #[cfg(feature = "strategy")]
         ParamKind::LegOrGroup => "leg or group",
+        #[cfg(feature = "strategy")]
         ParamKind::Group => "group",
+        #[cfg(feature = "strategy")]
         ParamKind::Universe => "universe",
         ParamKind::Any => "any",
     }
@@ -94,12 +103,15 @@ pub fn reference_markdown(c: &LanguageCatalog) -> String {
     table(&mut out, "Declarations", &c.declarations);
     table(&mut out, "Events", &c.events);
     table(&mut out, "Statements", &c.statements);
+    #[cfg(feature = "strategy")]
     table(
         &mut out,
         "Order sizes, prices and options",
         &c.order_options,
     );
+    #[cfg(feature = "strategy")]
     table(&mut out, "Schedule entries", &c.schedule);
+    #[cfg(feature = "strategy")]
     table(&mut out, "Risk entries", &c.risk);
     table(&mut out, "Indicator items", &c.indicator);
     table(&mut out, "Bar fields", &c.bar_fields);
@@ -112,6 +124,7 @@ pub fn reference_markdown(c: &LanguageCatalog) -> String {
         "### Words\n\nReserved words (not usable as names): {}.\n",
         words(&c.keywords)
     );
+    #[cfg(feature = "strategy")]
     if !c.exit_reasons.is_empty() {
         let _ = writeln!(out, "Exit reasons: {}.\n", words(&c.exit_reasons));
     }

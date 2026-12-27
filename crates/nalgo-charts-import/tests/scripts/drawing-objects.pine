@@ -1,0 +1,10 @@
+//@version=5
+// What the importer leaves out, beside a plot it keeps
+indicator("Drawing objects", overlay=true)
+var line trend = na
+if close > high[1]
+    label.new(bar_index, high, "Break")
+trend := line.new(bar_index[1], close[1], bar_index, close)
+box.new(bar_index[5], high, bar_index, low)
+alertcondition(close > open, "Up")
+plot(ta.ema(close, 9), "Average", offset=1)

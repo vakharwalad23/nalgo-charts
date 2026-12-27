@@ -22,6 +22,7 @@ pub(crate) const fn bin_op(op: BinaryOp) -> BinOp {
         BinaryOp::And => BinOp::And,
         BinaryOp::Or => BinOp::Or,
         BinaryOp::Coalesce => BinOp::Coalesce,
+        #[cfg(feature = "strategy")]
         BinaryOp::In => BinOp::In,
     }
 }
@@ -36,7 +37,7 @@ impl Compiler<'_> {
         if self.budget == 0 {
             self.error(
                 "too_complex",
-                "the strategy expands to too many expressions; simplify nested lets or functions",
+                "the script expands to too many expressions; simplify nested lets or functions",
                 e.span,
             );
             return Lowered::any();
@@ -74,6 +75,7 @@ impl Compiler<'_> {
             }
             ExprKind::Color { value } => self.color_value(value, e.span),
             ExprKind::Name { name } => self.name(name, e.span, scope),
+            #[cfg(feature = "strategy")]
             ExprKind::Method { target, name, args } => {
                 self.method(target, name, args, e.span, scope)
             }
@@ -90,19 +92,6 @@ impl Compiler<'_> {
                 otherwise,
             } => self.conditional(condition, then, otherwise, e.span, scope),
         }
-    }
-
-    /// An instrument-valued argument.
-    pub(crate) fn instrument_arg(&mut self, e: &Expr, scope: &Scope) -> Ex {
-        let l = self.lower(e, scope);
-        if !Ty::Instrument.accepts(l.ty) {
-            self.error(
-                "type_mismatch",
-                format!("expected an instrument, found {}", l.ty.name()),
-                e.span,
-            );
-        }
-        l.ex
     }
 
     /// A whole number fixed before the run, from `min` to `max`.
