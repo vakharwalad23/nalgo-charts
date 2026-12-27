@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NalgoChart, type Chart, type ChartState } from 'nalgo-charts-react-native'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
 import { MENUS, orderAt, type Screen } from './menus'
@@ -80,7 +80,7 @@ function Example({ saved }: { saved: Saved }) {
   }
 
   const row = (labels: string[], onPress: (label: string) => void, chosen?: string) => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row}>
+    <View style={styles.row}>
       {labels.map((label) => (
         <Pressable
           key={label}
@@ -92,7 +92,7 @@ function Example({ saved }: { saved: Saved }) {
           <Text style={{ color, fontWeight: label === chosen ? '700' : '400' }}>{label}</Text>
         </Pressable>
       ))}
-    </ScrollView>
+    </View>
   )
 
   return (
@@ -138,8 +138,8 @@ function Example({ saved }: { saved: Saved }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  row: { flexGrow: 0 },
-  button: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap' },
+  button: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 10 },
   said: { paddingHorizontal: 12, paddingBottom: 6 },
   charts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
   one: { width: '100%', height: '100%' },

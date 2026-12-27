@@ -24,6 +24,11 @@ if [ "$kind" = plain ] && [ ! -d "$app/ios" ]; then
     "$app/android/gradle.properties"
   sed -i.bak "s/PRODUCT_BUNDLE_IDENTIFIER = .*/PRODUCT_BUNDLE_IDENTIFIER = $id;/" \
     "$app/ios/$name.xcodeproj/project.pbxproj"
+  # The template keeps an iPhone upright
+  for way in Left Right; do
+    /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationLandscape$way" \
+      "$app/ios/$name/Info.plist"
+  done
 fi
 cp "$example"/*.ts "$example"/*.tsx "$example/$kind"/* "$app/"
 cd "$app"
