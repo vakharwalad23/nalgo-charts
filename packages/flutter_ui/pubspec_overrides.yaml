@@ -1,0 +1,3 @@
+dependency_overrides:
+  nalgo_charts:
+    path: ../flutter

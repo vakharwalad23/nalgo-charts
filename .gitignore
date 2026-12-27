@@ -28,3 +28,12 @@ packages/flutter/example/*
 !packages/flutter/example/lib/
 !packages/flutter/example/pubspec.yaml
 !packages/flutter/example/README.md
+packages/flutter_ui/pubspec.lock
+packages/flutter_ui/lib/src/data.dart
+packages/flutter_ui/LICENSE
+packages/flutter_ui/NOTICE
+packages/flutter_ui/example/*
+!packages/flutter_ui/example/lib/
+!packages/flutter_ui/example/pubspec.yaml
+!packages/flutter_ui/example/README.md
+packages/web_ui/src/data.ts

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources libraries release-check bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources ui-sources libraries release-check bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -10,6 +10,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	npm --prefix packages/web ci --no-audit --no-fund
 	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
 	cd packages/flutter && flutter pub get
+	cd packages/flutter_ui && flutter pub get
 
 hooks: ## check commit messages, branch names and ASCII before they leave this clone
 	git config core.hooksPath .githooks
@@ -48,9 +49,10 @@ check-web:
 	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
 	cd packages/web && node_modules/.bin/ngc -p . --noEmit
 
-check-flutter: flutter-sources
-	cd packages/flutter && dart format --output=none --set-exit-if-changed lib test hook example/lib
+check-flutter: flutter-sources ui-sources
+	cd packages && dart format --page-width=100 --output=none --set-exit-if-changed $(foreach d,lib test hook example/lib,flutter/$(d)) $(foreach d,lib test example/lib,flutter_ui/$(d))
 	cd packages/flutter && flutter analyze
+	cd packages/flutter_ui && flutter analyze
 
 test: ## every test
 	@$(MAKE) --no-print-directory -j5 test-rust test-rust-published test-web test-package test-flutter
@@ -69,8 +71,9 @@ test-package: web
 	cd packages/web && node --test 'test/*.test.mjs'
 	cd packages/web && node_modules/.bin/playwright test
 
-test-flutter: flutter
+test-flutter: flutter ui-sources
 	cd packages/flutter && flutter test
+	cd packages/flutter_ui && flutter test
 	$(MAKE) --no-print-directory test-flutter-web
 
 # The WebAssembly half of the package, in the browser the web package is tested in. The test server
@@ -125,6 +128,12 @@ flutter-sources:
 	cp LICENSE NOTICE $(FLUTTER)/
 	cargo run -q -p nalgo-charts-indicators --example built_ins --locked -- dart > $(FLUTTER)/lib/src/built_ins.dart
 	cd $(FLUTTER) && dart format lib/src/built_ins.dart >/dev/null
+
+# The tables both UI packages draw from, as Dart and TypeScript
+ui-sources:
+	node scripts/ui-data.mjs
+	cp LICENSE NOTICE packages/flutter_ui/
+	dart format --page-width=100 packages/flutter_ui/lib/src/data.dart >/dev/null
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
 	scripts/libraries.sh
