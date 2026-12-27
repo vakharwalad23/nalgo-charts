@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:nalgo_charts/nalgo_charts.dart';
 
 import 'data.dart';
@@ -58,15 +59,19 @@ final class ChartDeck extends _Deck with _DeckIndicators, _DeckDrawings, _DeckTr
     super.onOrder,
     super.engine,
   }) : super(storage: storage ?? MemoryChartStorage()) {
+    // The last moment an app is sure to get before the system ends it
+    _life = AppLifecycleListener(onHide: _saver.flush);
     unawaited(_load());
   }
+
+  late final AppLifecycleListener _life;
 
   /// Shows another symbol with what was drawn on it.
   void open(ChartSymbol next) {
     if (next == symbol) {
       return;
     }
-    unawaited(_saver.flush());
+    _saver.flush();
     symbol = next;
     unawaited(_load());
   }
@@ -165,11 +170,12 @@ final class ChartDeck extends _Deck with _DeckIndicators, _DeckDrawings, _DeckTr
 
   @override
   void dispose() {
+    _life.dispose();
     _disposed = true;
     _turn++;
     _noticeTimer?.cancel();
     _play?.cancel();
-    unawaited(_saver.flush());
+    _saver.flush();
     unawaited(_heard?.cancel());
     _stopTrades();
     unawaited(_events.close());
@@ -359,6 +365,10 @@ final class ChartDeck extends _Deck with _DeckIndicators, _DeckDrawings, _DeckTr
     final state = c.saveState();
     final plugins = state['plugins']! as Map<String, Object?>;
     drawings = c.drawings();
+    hidden = switch (plugins['drawings']) {
+      {'hidden': final bool now} => now,
+      _ => false,
+    };
     selected = drawings.where((one) => one['id'] == selected?['id']).firstOrNull;
     alerts = [
       for (final one in plugins['alerts'] as List<Object?>? ?? const [])
@@ -708,7 +718,7 @@ final class _Saver {
 
   final ChartStorage _storage;
   final void Function(Object error, StackTrace stack) _failed;
-  final Map<String, Object?> _waiting = {};
+  final Set<String> _waiting = {};
   final Map<String, String> _latest = {};
   Timer? _timer;
 
@@ -724,21 +734,25 @@ final class _Saver {
 
   void write(String key, Object? document) {
     _latest[key] = jsonEncode(document);
-    _waiting[key] = document;
+    _waiting.add(key);
     _timer?.cancel();
-    _timer = Timer(chartSaveDelay, () => unawaited(flush()));
+    _timer = Timer(chartSaveDelay, flush);
   }
 
-  Future<void> flush() async {
+  /// Starts writing all that waits, so an app about to end has asked for every write.
+  void flush() {
     _timer?.cancel();
-    final keys = [..._waiting.keys];
+    for (final key in _waiting) {
+      unawaited(_write(key, _latest[key]!));
+    }
     _waiting.clear();
-    for (final key in keys) {
-      try {
-        await _storage.write(key, _latest[key]!);
-      } on Object catch (error, stack) {
-        _failed(error, stack);
-      }
+  }
+
+  Future<void> _write(String key, String text) async {
+    try {
+      await _storage.write(key, text);
+    } on Object catch (error, stack) {
+      _failed(error, stack);
     }
   }
 }

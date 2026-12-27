@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nalgo_charts/nalgo_charts.dart';
 import 'package:nalgo_charts_ui/nalgo_charts_ui.dart';
@@ -140,6 +140,21 @@ void main() {
     expect(rig.deck.notice.value, 'Your changes could not be saved.');
     await tester.pump(chartNoticeTime);
     expect(rig.deck.notice.value, isNull);
+    rig.deck.dispose();
+  });
+
+  testWidgets('an app that goes out of sight saves at once', (tester) async {
+    final rig = Rig();
+    await settle(tester, rig.deck);
+    rig.deck.change(rig.deck.setup.copyWith(scale: ChartScaleMode.log));
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    final kept = jsonDecode((await rig.storage.read('nalgo-charts/setup'))!) as Map;
+    expect(kept['scale'], 'log');
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     rig.deck.dispose();
   });
 
