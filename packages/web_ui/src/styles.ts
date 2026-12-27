@@ -439,8 +439,10 @@ export const styles = css`
 
   .phone {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(var(--nc-size-touch), 1fr);
     grid-auto-flow: column;
+    overflow: auto hidden;
+    scrollbar-width: none;
     border-top: 1px solid var(--nc-line);
     background: var(--nc-surface);
   }

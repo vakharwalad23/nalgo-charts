@@ -53,6 +53,20 @@ void main() {
     });
   }
 
+  // Four charts on a phone, and one beside other things in a low window
+  for (final size in [const Size(195, 380), const Size(400, 276)]) {
+    testWidgets('a chart of $size keeps the room for its bars', (tester) async {
+      final rig = Rig();
+      await show(tester, rig, size: size, touch: true);
+      expect(tester.takeException(), isNull);
+      expect(named('Trade from the chart'), findsNothing);
+      expect(tester.getSize(find.byType(ChartView)).height, greaterThan(size.height / 2));
+      expect(tester.getSize(named('More chart tools')).width, greaterThanOrEqualTo(40));
+      await press(tester, 'More chart tools');
+      expect(find.text('Volume profile'), findsOneWidget);
+    });
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('$brightness reads well and is big enough to press', (tester) async {
       final semantics = tester.ensureSemantics();

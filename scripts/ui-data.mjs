@@ -74,7 +74,7 @@ ${scale('size', 'ChartSizes', 'Heights of controls, in pixels.', number)}
 
 ${scale('motion', 'ChartUiMotion', 'How long a change moves.', time)}
 
-${scale('layout', 'ChartLayout', 'Widths where the layout changes, in pixels.', number)}
+${scale('layout', 'ChartLayout', 'Sizes where the layout changes, in pixels.', number)}
 
 /// Every text of the controls in English, by key.
 const Map<String, String> englishWords = {
@@ -200,7 +200,7 @@ export const typescript = ({ tokens, words, tools, palettes, look, icons }) => {
   return [
     `${NOTE}\n`,
     table('uiColors', 'The colors of the controls around a chart.', tokens.colors),
-    table('layout', 'Widths where the layout changes, in pixels.', tokens.layout),
+    table('layout', 'Sizes where the layout changes, in pixels.', tokens.layout),
     table('motion', 'How long a change moves, in milliseconds.', tokens.motion),
     table('sizeProperties', 'The sizes as CSS custom properties.', sizes.join('')),
     table('englishWords', 'Every text of the controls in English, by key.', words),
