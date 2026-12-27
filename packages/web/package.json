@@ -27,7 +27,8 @@
     "dist",
     "wasm",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "THIRD_PARTY.md"
   ],
   "exports": {
     ".": "./dist/index.js",
