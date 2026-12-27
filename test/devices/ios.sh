@@ -17,7 +17,13 @@ if [ -z "$(ls build/driver-ios/Build/Products/*.xctestrun 2>/dev/null)" ] ||
   touch build/driver-ios/Build/Products
 fi
 run=$(ls build/driver-ios/Build/Products/*.xctestrun)
-rm -rf "$out/result.xcresult"
+rm -rf "$out/result.xcresult" "$out/look"
+while sleep 0.3; do
+  [ -f "$out/look" ] || continue
+  xcrun simctl ui "$device" appearance "$(cat "$out/look")" && rm "$out/look"
+done &
+looks=$!
+trap 'kill $looks' EXIT
 TEST_RUNNER_APP=$id TEST_RUNNER_STEPS=$steps TEST_RUNNER_OUT=$(realpath "$out") \
   xcodebuild test-without-building -xctestrun "$run" -destination "id=$device" \
   -resultBundlePath "$out/result.xcresult" >"$out/log.txt" 2>&1 ||
