@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -57,7 +57,7 @@ check-web: ui-sources
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
 	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
 	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
-	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench '!bench/results'
+	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench demo '!bench/results'
 	node bench/report.mjs --check
 	cd packages/web && node_modules/.bin/ngc -p .
 	cd packages/web_ui && node_modules/.bin/tsc -p . --noEmit
@@ -139,6 +139,11 @@ web: wasm ## the npm package, in packages/web
 web-ui: web ui-sources ## the npm package of the ready-made controls, in packages/web_ui
 	rm -rf packages/web_ui/dist
 	cd packages/web_ui && node_modules/.bin/tsc -p .
+
+demo: web-ui ## the demo site, in dist/demo, and a page that serves it
+	node demo/build.mjs
+	@echo "http://127.0.0.1:4180/demo/index.html"
+	ROOT=dist PORT=4180 node packages/web/test/server.mjs
 
 FLUTTER = packages/flutter
 

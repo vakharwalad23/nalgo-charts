@@ -35,12 +35,17 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `packages/web_ui` | the npm package of the ready-made controls, as custom elements |
 | `packages/flutter_ui` | the pub.dev package of the same controls as widgets |
 | `ui/` | colors, sizes, words, tools and pictures both sets of controls draw from |
+| `demo/` | the demo site: a switch for each plugin, and the ready-made controls |
 | `bench/` | benchmarks and their saved results; `bench/web` compares with other libraries in a browser |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
 | `docs/importer.md` | what the importer reads, what it leaves out and where rules differ |
 | `docs/provenance.md` | where code, formulas and test data come from |
 | `docs/plugins.md` | the plugins, their order, writing one, and shapes of an app's own |
+| `docs/rust.md` | the chart in a Rust program: a picture, a window, painters, scenes |
+| `docs/live-data.md` | bars, trades, older bars and gaps on every platform |
+| `docs/saved-state.md` | keeping what a reader did |
+| `docs/theming.md` | colors and look |
 | `docs/web.md` | the chart on a web page: first chart, live data, frameworks, content security policy |
 | `docs/flutter.md` | the chart in a Flutter app: first chart, live data, input, libraries |
 | `docs/ui.md` | the ready-made controls: data, storage, orders, words, colors, keys |
@@ -62,6 +67,7 @@ make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks t
 make web      # the npm package, in packages/web
 make web-ui   # the npm package of the controls, in packages/web_ui
 make flutter  # what the Flutter package holds beside its sources
+make demo     # builds the demo site and serves it
 make bench    # every benchmark; opens windows for about 20 minutes
 make bench-check  # fails when the engine is clearly worse than its saved results
 make help     # everything else

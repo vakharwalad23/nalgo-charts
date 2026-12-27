@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="nalgo-charts on made-up prices, with a switch for each of its plugins"
+    />
+    <title>nalgo-charts demo</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="wasm/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>nalgo-charts</h1>
+      <nav>
+        <a href="controls.html">With ready-made controls</a>
+        <a href="https://github.com/vakharwalad23/nalgo-charts">Code and guides</a>
+      </nav>
+    </header>
+    <main>
+      <div id="chart"></div>
+      <aside>
+        <h2>Plugins</h2>
+        <p>A chart holds only the plugins an app asks for. Switch them on and off:</p>
+        <form id="plugins"></form>
+        <h2>Build</h2>
+        <form id="build">
+          <label><input type="radio" name="build" value="full" checked /> Every plugin</label>
+          <label><input type="radio" name="build" value="core" /> The core alone</label>
+        </form>
+        <h2>Theme</h2>
+        <form id="theme">
+          <label><input type="radio" name="theme" value="dark" /> Dark</label>
+          <label><input type="radio" name="theme" value="light" /> Light</label>
+        </form>
+      </aside>
+    </main>
+    <footer>
+      <output role="status"></output>
+      <span>Prices are made up in your browser. An order here is only a line.</span>
+    </footer>
+  </body>
+</html>
