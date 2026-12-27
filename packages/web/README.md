@@ -27,8 +27,8 @@ plugins, saving state, frameworks and content security policies.
 One [list of steps](https://github.com/vakharwalad23/nalgo-charts/blob/main/test/devices/README.md) ran
 on each for 0.1.0:
 
-| Where | Versions |
-|---|---|
+| Where                            | Versions       |
+| -------------------------------- | -------------- |
 | Chrome, Firefox, Safari on macOS | 159, 162, 27.0 |
 
 Not tested: browsers on Windows, on Linux and on real phones.

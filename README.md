@@ -151,9 +151,9 @@ The first five rows are the mean time the page is taken in a frame. Lightweight 
 ## Tested on
 
 One [list of steps](test/devices/README.md) ran on each of these for 0.1.0, with touches or clicks from outside
-the app, on macOS from inside it: live trades, every chart type, moving and zooming, time zones, indicators and scripts, drawings,
-alerts, orders, replay, themes, turning the device, saved state, 50,000 bars and four charts at once. A
-script checked every step, and the pictures were looked at.
+the app, on macOS from inside it: live trades, every chart type, moving and zooming, time zones, indicators
+and scripts, drawings, alerts, orders, replay, themes, turning the device, saved state, 50,000 bars and four
+charts at once. A script checked every step, and the pictures were looked at.
 
 | Where | Versions | What |
 |---|---|---|

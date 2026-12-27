@@ -34,10 +34,10 @@ data, plugins, saving state and touches.
 One [list of steps](https://github.com/vakharwalad23/nalgo-charts/blob/main/test/devices/README.md) ran
 on each for 0.1.0:
 
-| Where | Versions |
-|---|---|
-| iPhone and iPad simulators, plain and Expo | iOS 26.0 and 27.2 |
-| Android emulators, plain and Expo | Android 7.0 and 17, and 17 with pages of 16 KB |
+| Where                                      | Versions                                       |
+| ------------------------------------------ | ---------------------------------------------- |
+| iPhone and iPad simulators, plain and Expo | iOS 26.0 and 27.2                              |
+| Android emulators, plain and Expo          | Android 7.0 and 17, and 17 with pages of 16 KB |
 
 Not tested: a real iPhone or iPad, a real Android phone, and iOS before 26.
 
