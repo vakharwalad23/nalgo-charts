@@ -1,0 +1,13 @@
+body {
+  margin: 0;
+}
+nalgo-chart-deck {
+  height: 100dvh;
+}
+output {
+  position: fixed;
+  inset: auto 0 72px;
+  font: 14px system-ui;
+  pointer-events: none;
+  text-align: center;
+}

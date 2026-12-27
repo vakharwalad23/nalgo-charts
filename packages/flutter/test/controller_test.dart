@@ -265,4 +265,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     chart.dispose();
   });
+
+  testWidgets('a listener may call the chart, and events keep their order', (tester) async {
+    final chart = ChartController(FakeEngine()..tickFlags = 129);
+    final heard = <String>[];
+    var asked = false;
+    chart.events.listen((event) {
+      heard.add('first ${event.runtimeType}');
+      if (!asked) {
+        asked = true;
+        chart.undo();
+      }
+    });
+    chart.events.listen((event) => heard.add('second ${event.runtimeType}'));
+    chart.tick(DateTime.utc(2026), 1, 1);
+    expect(heard, [
+      'first ChartBarOpened',
+      'second ChartBarOpened',
+      'first ChartStateChanged',
+      'second ChartStateChanged',
+    ]);
+    chart.dispose();
+  });
 }

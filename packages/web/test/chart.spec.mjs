@@ -64,6 +64,20 @@ test('a new timeframe keeps what the reader and the app put on', async ({ page }
   expect(seen).toEqual([true, true, 1])
 })
 
+test('a state without indicators does not wait for their language', async ({ page }) => {
+  const asked = []
+  page.on('request', (request) => asked.push(request.url()))
+  const seen = await page.evaluate(async () => {
+    const { box, createChart, walk } = window.lab
+    const chart = await createChart(box, { bars: walk(300) })
+    const alerts = [{ id: 'a', price: '120', label: 'high', triggered: false }]
+    const read = chart.restoreState({ version: 1, panes: {}, plugins: { alerts } })
+    return [chart.saveState().plugins.alerts, await read]
+  })
+  expect(seen).toEqual([[expect.objectContaining({ id: 'a', price: '120' })], true])
+  expect(asked.filter((url) => url.includes('indicators'))).toEqual([])
+})
+
 test('state goes to another chart', async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const { box, createChart, walk } = window.lab

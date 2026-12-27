@@ -14,7 +14,8 @@
 - First ask whether the standard library or a few lines do the job.
 - Check its license, its upkeep, what it pulls in, and what it adds to the web module.
 - Versions are named once, in the workspace manifest.
-- The web engine package has no runtime dependency.
+- The web engine package has no runtime dependency. The controls have one each: `lit` (BSD-3) on the web
+  and `material_ui` (BSD-3) in Flutter.
 
 ## Provenance
 - Work by others that ships with the project has an entry in `THIRD_PARTY.md`: what, from where, which

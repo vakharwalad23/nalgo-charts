@@ -14,6 +14,29 @@ test('a chart is drawn under a strict content security policy', async ({ page })
   expect(seen.up).toBeGreaterThan(2000)
 })
 
+test.describe('a pixel ratio the browser only pretends to', () => {
+  test.use({ deviceScaleFactor: 1.5 })
+
+  test('fills the picture and keeps the crosshair under the pointer', async ({ page }) => {
+    await page.evaluate(async () => {
+      const { box, createChart, walk, frames } = window.lab
+      window.chart = await createChart(box, { bars: walk(300) })
+      window.chart.drawings.edit({ next: { color: '#ff00ff' } })
+      window.chart.drawings.setTool('horizontalStraightLine')
+      await frames(4)
+    })
+    await page.mouse.click(500, 250)
+    const [width, height, row] = await page.evaluate(async () => {
+      const { width, height, data } = await window.lab.pixels(window.chart)
+      // The left edge, where nothing else is drawn in that color
+      const pink = (y) => data[y * width * 4] > 200 && data[y * width * 4 + 1] < 60
+      return [width, height, Array.from({ length: height }, (_, y) => y).find(pink)]
+    })
+    expect([width, height]).toEqual([1200, 750])
+    expect(Math.abs(row - 375)).toBeLessThanOrEqual(2)
+  })
+})
+
 const devicePixels = (page) =>
   page.viewportSize() && (test.info().project.use.deviceScaleFactor ?? 1)
 

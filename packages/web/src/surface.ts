@@ -114,8 +114,13 @@ export class Surface {
 
   #measure(width: number, height: number, exact?: ResizeObserverSize): boolean {
     const scale = devicePixelRatio || 1
-    const w = exact?.inlineSize ?? Math.round(width * scale)
-    const h = exact?.blockSize ?? Math.round(height * scale)
+    // A browser that only pretends to a pixel ratio, as for a phone, leaves it out of its exact size
+    const whole = (size: number, exactly?: number): number =>
+      exactly !== undefined && Math.abs(exactly - size * scale) <= 1
+        ? exactly
+        : Math.round(size * scale)
+    const w = whole(width, exact?.inlineSize)
+    const h = whole(height, exact?.blockSize)
     if (w === this.#width && h === this.#height && scale === this.#scale) return false
     this.#width = w
     this.#height = h

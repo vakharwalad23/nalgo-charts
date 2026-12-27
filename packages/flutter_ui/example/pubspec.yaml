@@ -1,0 +1,24 @@
+name: nalgo_charts_ui_example
+description: A chart with all its controls on made-up prices.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  nalgo_charts: ^0.1.0
+  nalgo_charts_ui:
+    path: ../
+
+dependency_overrides:
+  nalgo_charts:
+    path: ../../flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

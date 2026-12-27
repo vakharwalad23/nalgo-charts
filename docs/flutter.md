@@ -49,7 +49,8 @@ chart.events.listen((event) => switch (event) {
 ```
 
 `ChartEvent` is sealed, so a `switch` without `_` names every event. The controller itself is a
-`Listenable` that tells of each frame drawn.
+`Listenable` that tells of each frame drawn. A listener may call the chart; an event that causes comes
+after the one being told.
 
 ## Plugins
 
@@ -98,7 +99,8 @@ view or the system's face.
 ## Input and accessibility
 
 Mouse, touch, pen, trackpad and keyboard work as on the [web](web.md#input). The chart takes the keyboard
-when it is pressed.
+when it is pressed. `onKey` of the view sees each key first and keeps it from the chart when it answers
+`true`.
 
 A screen reader hears the `label` and, at most once a second, the timeframe and the prices on screen.
 `describe` writes that text in another language.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -87,7 +88,12 @@ final class ChartController extends ChangeNotifier
 
   final StreamController<ChartEvent> _events = StreamController.broadcast(sync: true);
 
-  /// What happens on the chart, as it happens.
+  // A listener may change the chart, which raises the next event before this one is told to all
+  final Queue<ChartEvent> _untold = Queue();
+  bool _telling = false;
+
+  /// What happens on the chart, as it happens. A listener may call the chart; what that raises is
+  /// told once every listener heard the event before it.
   Stream<ChartEvent> get events => _events.stream;
 
   /// The cursor for where the mouse is and what it holds.
@@ -125,9 +131,18 @@ final class ChartController extends ChangeNotifier
   int frames = 0;
 
   void _emit(ChartEvent event) {
-    // A listener of an earlier event may have disposed the chart
-    if (!_disposed) {
-      _events.add(event);
+    _untold.add(event);
+    if (_telling) {
+      return;
+    }
+    _telling = true;
+    try {
+      // A listener of an earlier event may have disposed the chart
+      while (_untold.isNotEmpty && !_disposed) {
+        _events.add(_untold.removeFirst());
+      }
+    } finally {
+      _telling = false;
     }
   }
 

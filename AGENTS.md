@@ -32,6 +32,9 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `packages/web` | the npm package: painters, input, options, the custom element and the framework wrappers |
 | `packages/flutter` | the pub.dev package: controller, view, painters, the FFI and WebAssembly engines, the build hook |
+| `packages/web_ui` | the npm package of the ready-made controls, as custom elements |
+| `packages/flutter_ui` | the pub.dev package of the same controls as widgets |
+| `ui/` | colors, sizes, words, tools and pictures both sets of controls draw from |
 | `bench/` | benchmarks and their saved results |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
@@ -40,6 +43,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `docs/plugins.md` | the plugins, their order, writing one, and shapes of an app's own |
 | `docs/web.md` | the chart on a web page: first chart, live data, frameworks, content security policy |
 | `docs/flutter.md` | the chart in a Flutter app: first chart, live data, input, libraries |
+| `docs/ui.md` | the ready-made controls: data, storage, orders, words, colors, keys |
 | `docs/builds.md` | builds with a chosen set of plugins and their sizes |
 | `docs/release.md` | what a release waits for, and the devices it was tried on |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
@@ -56,6 +60,7 @@ make check    # format, lints, licenses, ASCII
 make test     # every test, the web package in real browsers too
 make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks the plugins
 make web      # the npm package, in packages/web
+make web-ui   # the npm package of the controls, in packages/web_ui
 make flutter  # what the Flutter package holds beside its sources
 make bench    # frame times and module sizes
 make help     # everything else
