@@ -3,6 +3,7 @@
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -87,17 +88,24 @@ const BARS = `window.loadBars = async (id, timeframe, before) => before ? [] : A
 }))
 `
 
+// Whether the package can be published, and it packed into a folder
+const pack = async (folder, to) => {
+  const from = path.join(root, folder)
+  const said = await run('npm', ['publish', '--dry-run', '--ignore-scripts'], from)
+  const wrong = said.stderr.split('\n').filter((line) => line.startsWith('npm warn publish'))
+  if (wrong.length > 0) throw new Error(wrong.join('\n'))
+  const packed = await run('npm', ['pack', '--silent', '--pack-destination', to], from)
+  return path.join(to, packed.stdout.trim())
+}
+
+const browserOf = () =>
+  createRequire(path.join(root, 'packages/web/package.json'))('@playwright/test').chromium.launch()
+
 const npm = async () => {
   const app = path.join(out, 'web')
   fs.mkdirSync(app)
-  for (const folder of ['packages/web', 'packages/web_ui']) {
-    const from = path.join(root, folder)
-    const said = await run('npm', ['publish', '--dry-run', '--ignore-scripts'], from)
-    const wrong = said.stderr.split('\n').filter((line) => line.startsWith('npm warn publish'))
-    if (wrong.length > 0) throw new Error(wrong.join('\n'))
-    await run('npm', ['pack', '--pack-destination', app], from)
-  }
-  const packed = fs.readdirSync(app).map((name) => `./${name}`)
+  const packed = []
+  for (const folder of ['packages/web', 'packages/web_ui']) packed.push(await pack(folder, app))
   write(path.join(app, 'package.json'), '{ "name": "first", "private": true, "type": "module" }\n')
   await run('npm', ['install', '--no-audit', '--no-fund', ...packed, VITE], app)
 
@@ -121,13 +129,10 @@ const npm = async () => {
   )
   await run('npx', ['--no-install', 'vite', 'build'], app)
 
-  const { chromium } = createRequire(path.join(root, 'packages/web/package.json'))(
-    '@playwright/test',
-  )
   const server = spawn(process.execPath, [path.join(root, 'packages/web/test/server.mjs')], {
     env: { ...process.env, ROOT: path.join(app, 'dist'), PORT: String(PORT) },
   })
-  const browser = await chromium.launch()
+  const browser = await browserOf()
   try {
     for (const name of Object.keys(pages)) {
       const page = await browser.newPage({ viewport: { width: 900, height: 500 } })
@@ -149,6 +154,109 @@ const npm = async () => {
     server.kill()
   }
   return '2 npm packages'
+}
+
+// How much of a picture of a phone, below its status bar, has the color of a candle
+const colored = async (page, file) =>
+  page.evaluate(
+    async (address) => {
+      const image = await createImageBitmap(await (await fetch(address)).blob())
+      const canvas = new OffscreenCanvas(image.width, image.height)
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0)
+      const top = Math.round(image.height / 10)
+      const { data } = context.getImageData(0, top, image.width, image.height - top)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 60) count += 1
+      }
+      return count
+    },
+    `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`,
+  )
+
+// The projects stand outside this folder, so nothing in it can stand in for what the package lacks
+const reactNative = async () => {
+  const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nalgo-dry-run-')))
+  const packed = await pack('packages/react_native', work)
+  const guide = read('docs/react-native.md')
+  const code = sample(read('README.md'), 'jsx')
+  const command = /^npm install nalgo-charts-react-native (.*)$/m.exec(guide)[1].split(' ')
+  const native = JSON.parse(read('packages/react_native/package.json')).devDependencies[
+    'react-native'
+  ]
+  const npmInstall = ['install', '--no-audit', '--no-fund', '--install-links']
+
+  const plain = async () => {
+    const app = path.join(work, 'First')
+    const cli = ['--yes', '@react-native-community/cli@latest', 'init', 'First']
+    await run('npx', [...cli, '--version', native, '--skip-install', '--skip-git-init'], work)
+    await run('npm', [...npmInstall, packed, ...command], app)
+    write(path.join(app, 'babel.config.js'), sample(guide, 'js'))
+    write(path.join(app, 'App.tsx'), code)
+    return app
+  }
+  const expo = async () => {
+    const app = path.join(work, 'second')
+    const made = ['--yes', 'create-expo-app@latest', 'second', '--template', 'blank', '--yes']
+    await run('npx', made, work, { CI: '1' })
+    await run('npx', ['expo', 'install', ...command, 'expo-dev-client'], app, { CI: '1' })
+    await run('npm', [...npmInstall, packed], app)
+    const file = path.join(app, 'app.json')
+    const config = JSON.parse(fs.readFileSync(file, 'utf8'))
+    config.expo.plugins = [
+      ...(config.expo.plugins ?? []),
+      ...JSON.parse(sample(guide, 'json')).expo.plugins,
+    ]
+    config.expo.ios = { ...config.expo.ios, bundleIdentifier: 'org.example.second' }
+    write(file, JSON.stringify(config))
+    write(path.join(app, 'App.js'), code)
+    await run('npx', ['expo', 'prebuild', '--no-install', '--platform', 'ios'], app, { CI: '1' })
+    return app
+  }
+  const build = async (name, making) => {
+    const log = path.join(out, `${name}.log`)
+    const { stdout } = await run('scripts/react-native-ios.sh', [await making(), log])
+    return stdout.trim()
+  }
+  const apps = {
+    react_native: await build('react_native', plain),
+    expo: await build('expo', expo),
+  }
+
+  const simctl = async (...args) => (await run('xcrun', ['simctl', ...args])).stdout
+  const { devices } = JSON.parse(await simctl('list', 'devices', 'available', '-j'))
+  const [runtime, kind] = Object.entries(devices)
+    .flatMap(([system, all]) => all.map((one) => [system, one.deviceTypeIdentifier]))
+    .filter(([, type]) => type.includes('.iPhone-'))
+    .at(-1)
+  const phone = (await simctl('create', 'nalgo-dry-run', kind, runtime)).trim()
+  const browser = await browserOf()
+  try {
+    await simctl('bootstatus', phone, '-b')
+    const page = await browser.newPage()
+    for (const [name, app] of Object.entries(apps)) {
+      const plist = path.join(app, 'Info.plist')
+      const asked = ['-c', 'Print CFBundleIdentifier', plist]
+      const id = (await run('/usr/libexec/PlistBuddy', asked)).stdout.trim()
+      await simctl('install', phone, app)
+      await simctl('launch', phone, id)
+      const file = path.join(out, `${name}.png`)
+      const end = Date.now() + 60_000
+      do {
+        if (Date.now() > end) throw new Error(`${name} drew no candle`)
+        await new Promise((done) => setTimeout(done, 2_000))
+        await simctl('io', phone, 'screenshot', file)
+      } while ((await colored(page, file)) < 1_000)
+      await simctl('terminate', phone, id)
+    }
+  } finally {
+    await browser.close()
+    await run('xcrun', ['simctl', 'delete', phone])
+  }
+  fs.rmSync(work, { recursive: true, force: true })
+  return 'the React Native package'
 }
 
 const pub = async () => {
@@ -231,7 +339,7 @@ void main() {
 if (import.meta.main) {
   fs.rmSync(out, { recursive: true, force: true })
   fs.mkdirSync(out, { recursive: true })
-  const all = { crates, npm, pub }
+  const all = { crates, npm, pub, 'react-native': reactNative }
   const chosen = process.argv.slice(2)
   const parts = Object.fromEntries(
     Object.entries(all).filter(([name]) => chosen.length === 0 || chosen.includes(name)),
