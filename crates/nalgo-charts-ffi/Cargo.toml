@@ -3,11 +3,13 @@ name = "nalgo-charts-ffi"
 description = "C ABI and WebAssembly exports of nalgo-charts"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
@@ -40,6 +42,9 @@ zones = ["nalgo-charts/bundled-zones"]
 [dev-dependencies]
 nalgo-charts-lang-wasm.workspace = true
 serde_json.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

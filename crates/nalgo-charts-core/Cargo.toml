@@ -3,11 +3,13 @@ name = "nalgo-charts-core"
 description = "Candle chart engine: bars, view, scales, panes, input, motion and layered painting"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [dependencies]
 nalgo-charts-time.workspace = true
@@ -16,6 +18,9 @@ serde.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

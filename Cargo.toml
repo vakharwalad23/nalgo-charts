@@ -5,9 +5,11 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.93"
 license = "Apache-2.0"
 authors = ["Dhruv Vakharwala"]
 repository = "https://github.com/vakharwalad23/nalgo-charts"
+readme = "README.md"
 keywords = ["chart", "candlestick", "trading", "finance", "wasm"]
 categories = ["visualization", "graphics", "finance"]
 
@@ -21,7 +23,8 @@ nalgo-charts-drawings = { version = "0.1.0", path = "crates/nalgo-charts-drawing
 nalgo-charts-import = { version = "0.1.0", path = "crates/nalgo-charts-import" }
 nalgo-charts-indicators = { version = "0.1.0", path = "crates/nalgo-charts-indicators" }
 nalgo-charts-lang = { version = "0.1.0", path = "crates/nalgo-charts-lang", default-features = false }
-nalgo-charts-lang-wasm = { version = "0.1.0", path = "crates/nalgo-charts-lang-wasm" }
+# Without a version, so the published crate that tests with it does not ask for it
+nalgo-charts-lang-wasm = { path = "crates/nalgo-charts-lang-wasm" }
 nalgo-charts-patterns = { version = "0.1.0", path = "crates/nalgo-charts-patterns" }
 nalgo-charts-renko = { version = "0.1.0", path = "crates/nalgo-charts-renko" }
 nalgo-charts-replay = { version = "0.1.0", path = "crates/nalgo-charts-replay" }
