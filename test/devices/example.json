@@ -1,0 +1,17 @@
+[
+  {"do": "see", "has": "Ready"},
+  {"do": "picture", "name": "01-start"},
+  {"do": "tap", "on": "Study"},
+  {"do": "tap", "on": "RSI"},
+  {"do": "see", "has": "RSI done"},
+  {"do": "tap", "on": "Imported"},
+  {"do": "see", "has": "Imported done"},
+  {"do": "wait", "s": 1},
+  {"do": "picture", "name": "02-studies"},
+  {"do": "tap", "on": "Draw"},
+  {"do": "tap", "on": "Trend line"},
+  {"do": "touch", "on": "chart-0", "at": [0.2, 0.3]},
+  {"do": "touch", "on": "chart-0", "at": [0.6, 0.15]},
+  {"do": "wait", "s": 1},
+  {"do": "picture", "name": "03-drawing"}
+]

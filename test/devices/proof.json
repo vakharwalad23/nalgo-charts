@@ -1,0 +1,17 @@
+[
+  {"do": "wait", "s": 3},
+  {"do": "picture", "name": "1-start"},
+  {"do": "drag", "from": [0.3, 0.5], "to": [0.8, 0.5]},
+  {"do": "picture", "name": "2-drag"},
+  {"do": "flick", "from": [0.2, 0.5], "to": [0.8, 0.5]},
+  {"do": "wait", "s": 3},
+  {"do": "picture", "name": "3-flick"},
+  {"do": "pinch", "scale": 2.5},
+  {"do": "wait", "s": 1.5},
+  {"do": "picture", "name": "4-pinch"},
+  {"do": "drag", "from": [0.3, 0.5], "to": [0.6, 0.35], "s": 0.8, "held": "5-crosshair"},
+  {"do": "wait", "s": 0.5},
+  {"do": "double", "at": [0.4, 0.5]},
+  {"do": "wait", "s": 1},
+  {"do": "picture", "name": "6-reset"}
+]
