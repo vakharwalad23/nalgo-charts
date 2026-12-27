@@ -75,7 +75,7 @@ deleted.
 1. Nothing in the engine assumes a country, a currency, a time zone or a market. The host supplies
    them.
 2. The engine does no I/O, reads no clock and knows no host.
-3. A tick, a hover or a pan allocates nothing and touches only visible bars.
+3. A tick, a hover or a pan touches only visible bars, and a tick on a plain chart allocates nothing.
 4. No speed claim without a number that `docs/benchmarks.md` says how to repeat.
 5. No code from GPL, AGPL or unlicensed sources, and nothing copied from another chart product.
 6. ASCII only in every committed text file.
