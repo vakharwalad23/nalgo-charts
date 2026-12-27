@@ -302,8 +302,14 @@ class _ChartViewState extends State<ChartView> {
     final c = widget.controller;
     return ValueListenableBuilder(
       valueListenable: _spoken,
-      builder: (context, spoken, child) =>
-          Semantics(label: widget.label, value: spoken, image: true, child: child),
+      builder: (context, spoken, child) => Semantics(
+        label: widget.label,
+        value: spoken,
+        image: true,
+        // A chart may be the whole app, with nothing around it that names a direction
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+        child: child,
+      ),
       child: Focus(
         focusNode: _focus,
         onKeyEvent: (_, event) {
