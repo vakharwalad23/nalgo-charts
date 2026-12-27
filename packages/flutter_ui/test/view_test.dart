@@ -155,6 +155,21 @@ void main() {
     expect(rig.deck.setup.indicators, isEmpty);
   });
 
+  testWidgets('a keyboard on a small phone leaves what is wrong in sight', (tester) async {
+    await show(tester, Rig(), size: const Size(360, 640));
+    await press(tester, 'Indicators, 0 on the chart');
+    await press(tester, 'Write an indicator');
+    tester.view.viewInsets = FakeViewPadding(bottom: 280 * tester.view.devicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(
+      find.descendant(of: named('Indicator text'), matching: find.byType(TextField)),
+      'indicator "X"\nplot nope(chart.close) "A"',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Line 2: ').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('settings show on the chart at once and reset', (tester) async {
     final rig = Rig();
     await show(tester, rig);

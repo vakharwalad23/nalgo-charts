@@ -260,6 +260,11 @@ export const styles = css`
     padding: 2px;
     overflow-y: auto;
   }
+  .page > .status {
+    flex: none;
+    max-height: 80px;
+    overflow-y: auto;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
