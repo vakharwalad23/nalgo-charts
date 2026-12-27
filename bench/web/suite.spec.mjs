@@ -68,6 +68,48 @@ test('drawing that comes before the suite in a frame is counted', async ({ page 
   expect(work).toBeGreaterThan(4)
 })
 
+// A library that waits for the next frame would else draw half as often as one that glides
+test('every library draws a move in the frame it came in', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.addInitScript(() => {
+    window.drawn = 0
+    const note = (kind, names) => {
+      for (const name of names) {
+        const own = kind[name]
+        kind[name] = function (...given) {
+          window.drawn++
+          return own.apply(this, given)
+        }
+      }
+    }
+    note(CanvasRenderingContext2D.prototype, ['fillRect', 'clearRect', 'drawImage', 'stroke'])
+    note(WebGL2RenderingContext.prototype, ['clear'])
+  })
+  for (const engine of Object.keys(ENGINES)) {
+    for (const name of ['drag', 'crosshair']) {
+      await open(page, 'run.html')
+      await page.waitForFunction(() => window.bench)
+      const share = await page.evaluate(
+        async ([engine, name]) => {
+          await window.bench.prepare(engine, name, 200)
+          let [frames, with_drawing, before] = [0, 0, window.drawn]
+          const look = () => {
+            frames++
+            if (window.drawn > before) with_drawing++
+            before = window.drawn
+            if (frames < 30) requestAnimationFrame(look)
+          }
+          requestAnimationFrame(look)
+          await window.bench.go(800)
+          return with_drawing / frames
+        },
+        [engine, name],
+      )
+      expect(share, `${engine} ${name}`).toBeGreaterThan(0.9)
+    }
+  }
+})
+
 // A screen of 120 frames a second gets through the start of a run in half the time
 test('every chart that is dragged moves on a fast screen too', async ({ page }) => {
   test.setTimeout(60_000)

@@ -1,18 +1,47 @@
 // Times frames from inside the page
 
-// A chart that is still moving asks for its next frame before the suite does, and draws first. So the
-// start of a frame is taken before whatever runs first in it, which shares its time with all the rest
+// A browser hands over the mouse and the touches of a frame first and then runs what waits for the frame,
+// so a chart draws a move in the frame it came in. A page that sends its own events from inside a frame
+// would be a frame late, and charts that draw only when asked would skip every second one. So the frames
+// of the page are given out here: first the step of the suite, then every library's own callbacks.
+let waiting = new Map()
+let running = new Map()
+let given = 0
+let asked = false
 let began = 0
-let current = null
+let input = null
+let drawn = null
+
 const ask = window.requestAnimationFrame.bind(window)
-window.requestAnimationFrame = (call) =>
-  ask((now) => {
-    if (now !== current) {
-      current = now
-      began = performance.now()
+const turn = (now) => {
+  asked = false
+  began = performance.now()
+  input?.(now)
+  running = waiting
+  waiting = new Map()
+  for (const [id, call] of running) {
+    running.delete(id)
+    try {
+      call(now)
+    } catch (error) {
+      reportError(error)
     }
-    call(now)
-  })
+  }
+  drawn?.()
+}
+const wake = () => {
+  if (!asked) ask(turn)
+  asked = true
+}
+window.requestAnimationFrame = (call) => {
+  waiting.set(++given, call)
+  wake()
+  return given
+}
+window.cancelAnimationFrame = (id) => {
+  waiting.delete(id)
+  running.delete(id)
+}
 
 const frame = () => new Promise((done) => requestAnimationFrame(done))
 
@@ -45,7 +74,7 @@ export const refresh = async (count = 40) => {
 }
 
 /**
- * Runs `step` once a frame for `ms`. `work` is the time in each frame the page can do nothing else, from
+ * Runs `step` at the start of every frame for `ms`. `work` is the time in each frame the page can do nothing else, from
  * its start until the browser has taken the picture over; `gaps` the time between two frames.
  */
 export const run = (ms, step) =>
@@ -60,15 +89,19 @@ export const run = (ms, step) =>
       work.push(performance.now() - began)
       if (last - first >= ms) done({ work, gaps })
     }
-    const next = (now) => {
+    input = (now) => {
       first ??= now
       if (last !== null) gaps.push(now - last)
       last = now
-      if (now - first < ms) requestAnimationFrame(next)
+      if (now - first < ms) wake()
+      else input = null
       step(now, i++)
-      port2.postMessage(0)
     }
-    requestAnimationFrame(next)
+    drawn = () => {
+      port2.postMessage(0)
+      if (input === null) drawn = null
+    }
+    wake()
   })
 
 /** The figures of one run; `period` is the time one frame shows. */
