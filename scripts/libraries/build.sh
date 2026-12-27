@@ -12,8 +12,11 @@ rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.t
   --profile minimal --no-self-update >/dev/null 2>&1
 rustup --quiet target add "${targets[@]}"
 cargo fetch --locked --quiet
-RUSTFLAGS="$(scripts/rust-flags.sh)"
-export RUSTFLAGS
+flags=$(scripts/rust-flags.sh)
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=$flags
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=$flags
+# Without the time in it, the same source gives the same file
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$flags -Clink-arg=-Wl,--no-insert-timestamp"
 
 args=()
 for target in "${targets[@]}"; do
