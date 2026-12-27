@@ -102,6 +102,7 @@ final class ChartController extends ChangeNotifier
   ChartFrame _frame = ChartFrame.empty();
   ChartLayers _layers = ChartLayers.empty();
   bool _scheduled = false;
+  int _frameId = 0;
   bool _disposed = false;
   bool _shown = true;
   bool _stale = false;
@@ -203,9 +204,8 @@ final class ChartController extends ChangeNotifier
       return;
     }
     _scheduled = true;
-    SchedulerBinding.instance
-      ..scheduleFrameCallback(_render)
-      ..ensureVisualUpdate();
+    _frameId = SchedulerBinding.instance.scheduleFrameCallback(_render);
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   void _render(Duration frameTime) {
@@ -518,6 +518,9 @@ final class ChartController extends ChangeNotifier
       return;
     }
     _disposed = true;
+    if (_scheduled) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(_frameId);
+    }
     _clock?.cancel();
     _disposeScenes();
     unawaited(_events.close());

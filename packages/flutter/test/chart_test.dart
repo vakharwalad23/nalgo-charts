@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -203,6 +204,19 @@ void main() {
     await tester.pump();
     expect(page.offset, greaterThan(100));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a chart closed while it moves leaves no frame waiting', (tester) async {
+    final engine = FakeEngine()..next = _sample();
+    final controller = ChartController(engine);
+    await tester.pumpWidget(_framed(controller));
+    engine.glideFrames = 4;
+    controller.tick(DateTime.utc(2026, 11, 21, 4), 24500, 1);
+    await tester.pump();
+    expect(SchedulerBinding.instance.transientCallbackCount, 1);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    expect(SchedulerBinding.instance.transientCallbackCount, 0);
   });
 
   testWidgets('a gliding tick steps once per display frame at vsync time, then stops', (
