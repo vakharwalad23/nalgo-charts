@@ -68,5 +68,5 @@ socket.addEventListener('open', async () => {
 ## Many bars
 
 On the web, in Flutter and in React Native bars may be numbers in a row, six per bar: time, open, high, low, close, volume.
-That loads faster than objects. [Benchmarks](benchmarks.md) has the times for 200,000 bars, which is the most
-a chart there holds.
+That spares reading an object for each. [Benchmarks](benchmarks.md) has the time to load 200,000 bars this
+way, the most a chart there holds.

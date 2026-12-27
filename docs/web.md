@@ -18,7 +18,7 @@ const chart = await createChart(document.querySelector('#chart'), {
 
 The chart fills its element, which needs a height of its own. Times are milliseconds since 1970. Bars
 come oldest first, as objects or as a `Float64Array` of time, open, high, low, close and volume, which
-loads faster. `apply` changes any option later; one left out stays as it is.
+spares reading an object for each. `apply` changes any option later; one left out stays as it is.
 
 ## Live data
 

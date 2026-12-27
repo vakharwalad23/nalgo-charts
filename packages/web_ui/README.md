@@ -29,4 +29,15 @@ is only an event for it.
 The [guide](https://github.com/vakharwalad23/nalgo-charts/blob/main/docs/ui.md) covers live data, search,
 orders, storage, translations, colors and keys.
 
+## Tested on
+
+One [list of steps](https://github.com/vakharwalad23/nalgo-charts/blob/main/test/devices/README.md) ran
+on each for 0.1.0:
+
+| Where                            | Versions       |
+| -------------------------------- | -------------- |
+| Chrome, Firefox, Safari on macOS | 159, 162, 27.0 |
+
+Not tested: browsers on Windows, on Linux and on real phones.
+
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.
