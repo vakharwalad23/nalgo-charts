@@ -17,20 +17,41 @@ const table = (head, rows) =>
     .join('\n')
 const kb = (bytes) => (bytes / 1000).toFixed(1)
 const digits = (value) => value.toFixed(value < 10 ? 2 : value < 100 ? 1 : 0)
+const percent = (share) => `${Math.round(share * 100)}%`
 const middle = (figure) => (figure ? digits(figure[0]) : '-')
+
+const bothOf = ({ page_cpu: [page], gpu_process: [graphics] }) => {
+  const [a, b] = [page, graphics].map((ms) => Number(digits(ms)))
+  return `${digits(a)} + ${digits(b)} = **${digits(a + b)}**`
+}
 
 const engines = Object.keys(ENGINES)
 const titles = engines.map((id) => ENGINES[id].title)
 
+// A library that draws in fewer frames than another has less to do, so its figures say so
+const FEWER = 0.9
+const shareOf = ({ pictures, frames }) => pictures[0] / frames[0]
+
 const web = (data) => {
   const { results } = data
   const row = (title, get) => [title, ...engines.map((id) => get(results[id]) ?? '-')]
-  const scenarios = (get) =>
+  const scenarios = (get, plain = false) =>
     Object.entries(SCENARIOS)
       .filter(([name]) => name !== 'burst' && engines.some((id) => results[id].scenarios[name]))
-      .map(([name, { title }]) =>
-        row(title, ({ scenarios }) => scenarios[name] && get(scenarios[name])),
-      )
+      .map(([name, { title }]) => {
+        const most = Math.max(
+          ...engines
+            .map((id) => results[id].scenarios[name])
+            .map((one) => (one ? shareOf(one) : 0)),
+        )
+        return row(title, ({ scenarios }) => {
+          const one = scenarios[name]
+          if (!one) return undefined
+          const share = shareOf(one)
+          const less = plain || share >= FEWER * most ? '' : ` (draws ${percent(share)} of frames)`
+          return get(one) + less
+        })
+      })
   return { row, scenarios }
 }
 
@@ -99,6 +120,17 @@ const parts = {
         ['', ...titles],
         scenarios(({ work_mean }) => range(work_mean)),
       ),
+      '### What was sent and what was drawn',
+      'Input events + trades sent in one run: frames with drawing of all frames.',
+      table(
+        ['', ...titles],
+        scenarios(({ inputs, trades, pictures, frames }) => {
+          const [a, b, c, d] = [inputs, trades, pictures, frames].map(([value]) =>
+            Math.round(value),
+          )
+          return `${a} + ${b}: ${c} of ${d}`
+        }, true),
+      ),
       '### The slowest frame of a hundred, milliseconds',
       table(
         ['', ...titles],
@@ -109,18 +141,11 @@ const parts = {
         ['', ...titles],
         scenarios(({ dropped }) => (dropped[0] * 100).toFixed(1)),
       ),
-      '### Processor time of the page, milliseconds a frame',
-      'Every thread of the process of the page, its share of the browser included.',
-      table(
-        ['', ...titles],
-        scenarios(({ page_cpu }) => middle(page_cpu)),
-      ),
-      '### Processor time of the graphics process, milliseconds a frame',
-      'The browser draws canvases in a process of its own, which the page does not wait for.',
-      table(
-        ['', ...titles],
-        scenarios(({ gpu_process }) => middle(gpu_process)),
-      ),
+      '### Processor time of the page and of the graphics process, milliseconds a frame',
+      'Page + graphics process = both. The page is every thread of its process, its share of the ' +
+        'browser included. The graphics process is where the browser draws canvases; the page does not ' +
+        'wait for it. This is work of the processor, not of the graphics card.',
+      table(['', ...titles], scenarios(bothOf)),
       '### Everything else',
       table(
         ['', ...titles],
@@ -155,8 +180,12 @@ const parts = {
     return [
       about(data),
       table(
-        ['mean milliseconds a frame', ...titles],
+        ['time the page is taken, mean milliseconds a frame', ...titles],
         scenarios(({ work_mean }) => middle(work_mean)),
+      ),
+      table(
+        ['processor time, page + graphics process = both, milliseconds a frame', ...titles],
+        scenarios(bothOf),
       ),
       table(
         ['frames lost, percent', ...titles],
