@@ -51,12 +51,17 @@ export function chartLocale(language, words = {}) {
       .replace(/\d+\D\d+/, '')
       .trim()
   const half = !clock(MONDAY).includes('22')
+  // Some languages name the parts of a day, such as noon and night, and a chart knows only two halves.
+  // It writes the 24 hours then
+  const halves = half && halfOf(1) === halfOf(11) && halfOf(13) === halfOf(23)
   const time = half ? { half: halfOf(22), hour12: '10' } : { hour: '22' }
   const timed = (options, parts) =>
-    template(
-      { hour: 'numeric', minute: '2-digit', ...options },
-      { ...time, minute: '34', ...parts },
-    )
+    half && !halves
+      ? undefined
+      : template(
+          { hour: 'numeric', minute: '2-digit', ...options },
+          { ...time, minute: '34', ...parts },
+        )
   const short = (value) => /^1(\D+)$/.exec(number(value, { notation: 'compact' }))?.[1]
 
   const sample = number(12_345_678.5, { useGrouping: true, minimumFractionDigits: 1 })
@@ -75,8 +80,8 @@ export function chartLocale(language, words = {}) {
     thousand: short(1e3),
     million: short(1e6),
     billion: short(1e9),
-    am: half ? halfOf(9) : undefined,
-    pm: half ? halfOf(21) : undefined,
+    am: halves ? halfOf(9) : undefined,
+    pm: halves ? halfOf(21) : undefined,
   }
   MONTHS.forEach((key, i) => (texts[key] = months(Date.UTC(2026, i, 15))))
   DAYS.forEach((key, i) => (texts[key] = days(MONDAY + i * DAY_MS)))

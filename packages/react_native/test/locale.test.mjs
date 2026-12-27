@@ -43,6 +43,21 @@ test("a language's own digits are read", () => {
   assert.match(words.clock, /\{hour12\}:\{minute\}/)
 })
 
+test('parts of a day are not taken for halves', (t) => {
+  const real = Intl.DateTimeFormat
+  t.after(() => (Intl.DateTimeFormat = real))
+  // As iOS writes Hindi: morning until noon, then afternoon, evening and night
+  Intl.DateTimeFormat = function (language, options) {
+    const part = (at) =>
+      ['night', 'morning', 'noon', 'evening'][Math.floor(new Date(at).getUTCHours() / 6)]
+    const format = real(language, options)
+    return { format: (at) => format.format(at).replace(/am|pm/i, part(at)) }
+  }
+  const { words } = chartLocale('hi-IN')
+  assert.equal(words.clock, undefined)
+  assert.equal(words.am, undefined)
+})
+
 test("the app's own words win", () => {
   assert.equal(chartLocale('de-DE', { jan: 'JAN' }).words.jan, 'JAN')
 })
