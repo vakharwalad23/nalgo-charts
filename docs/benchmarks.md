@@ -165,8 +165,8 @@ Each row is the library alone, bundled and minified the same way. Every size is 
 
 ### Without a graphics card
 
-Some remote desktops and virtual machines have none, and the browser then does the work of one on the
-processor.
+Some remote desktops and virtual machines have none. nalgo-charts then fills its pixels with the processor
+instead of using WebGL, and gives the browser only the parts that changed.
 
 <!-- software -->
 

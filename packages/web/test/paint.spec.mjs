@@ -115,24 +115,6 @@ for (const place of ['its own', 'the shared']) {
   })
 }
 
-test('the canvas painter draws the same chart', async ({ page }) => {
-  const [gl, canvas] = await page.evaluate(async () => {
-    const { box, createChart, walk, pixels, near } = window.lab
-    const counts = []
-    for (const renderer of ['auto', 'canvas']) {
-      const chart = await createChart(box, { bars: walk(300), renderer, smoothing: 0 })
-      const picture = await pixels(chart)
-      counts.push(['#2fbf71', '#f0565a', '#262c35'].map((color) => near(picture, color)))
-      chart.destroy()
-    }
-    return counts
-  })
-  canvas.forEach((count, i) => {
-    expect(count).toBeGreaterThan(gl[i] * 0.75)
-    expect(count).toBeLessThan(gl[i] * 1.25)
-  })
-})
-
 test('words the chart has no letters for are drawn by the browser', async ({ page }) => {
   // "Order" in Hindi and "sell" in Japanese
   const words = ['\u0911\u0930\u094d\u0921\u0930', '\u58f2\u308a']

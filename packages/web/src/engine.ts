@@ -94,12 +94,6 @@ interface CoreExports {
   nalgo_chart_scene_split(h: Handle, which: number): number
   nalgo_chart_atlas_rgba(h: Handle): number
   nalgo_chart_atlas_rows(h: Handle): number
-  nalgo_chart_render_layers(h: Handle): number
-  nalgo_chart_layer_split(h: Handle, layer: number): number
-  nalgo_chart_layer_words(h: Handle, layer: number): number
-  nalgo_chart_layer_word_count(h: Handle, layer: number): number
-  nalgo_chart_layer_text(h: Handle, layer: number): number
-  nalgo_chart_layer_text_len(h: Handle, layer: number): number
 }
 
 /** What a plugin adds; a build without the plugin has none of its exports. */

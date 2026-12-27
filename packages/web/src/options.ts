@@ -80,8 +80,11 @@ export interface CreateOptions extends ChartOptions {
   wasm?: WasmSource
   /** The indicator module, when it is not beside the package. */
   indicatorsWasm?: WasmSource
-  /** `canvas` draws without WebGL2, which a chart otherwise does only where there is none. */
-  renderer?: 'auto' | 'canvas'
+  /**
+   * `auto` draws with the graphics card, and with the processor where there is none. `webgl2` and
+   * `canvas` choose one; without WebGL2 a chart uses `canvas` whatever is chosen.
+   */
+  renderer?: 'auto' | 'webgl2' | 'canvas'
 }
 
 const NO_BARS: Bars = []

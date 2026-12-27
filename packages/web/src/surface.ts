@@ -3,10 +3,13 @@
 import { CanvasPainter } from './canvas.js'
 import type { Engine } from './engine.js'
 import { GlPainter } from './gl.js'
+import type { CreateOptions } from './options.js'
 import { supplyWords } from './words.js'
 
 const READY = 1
 const WANTED = 8
+// A new base and new letters
+const FRESH = 2 | 4
 // Words come in one round; a second one covers words that only show once the first are measured
 const WORD_ROUNDS = 3
 
@@ -20,9 +23,11 @@ export interface SurfaceEvents {
   redraw(): void
 }
 
+type Painter = NonNullable<CreateOptions['renderer']>
+
 export class Surface {
   readonly root: HTMLDivElement
-  // The canvas drawn on without WebGL2 or copied to from the shared context; a chart with a
+  // The canvas drawn on without WebGL or copied to from the shared context; a chart with a
   // context of its own has one only once that was lost
   #pen: CanvasRenderingContext2D | null = null
   readonly #gl: GlPainter | null
@@ -35,8 +40,9 @@ export class Surface {
   #width = 0
   #height = 0
   #scale = 1
+  #was = false
 
-  constructor(container: Element, canvasOnly: boolean, events: SurfaceEvents) {
+  constructor(container: Element, painter: Painter, events: SurfaceEvents) {
     this.#events = events
     const root = document.createElement('div')
     // Set one by one, which a content security policy allows where a style attribute is not
@@ -56,7 +62,7 @@ export class Surface {
     root.setAttribute('aria-roledescription', 'chart')
     container.append(root)
     this.root = root
-    this.#gl = canvasOnly ? null : GlPainter.create()
+    this.#gl = painter === 'canvas' ? null : GlPainter.create(painter === 'webgl2')
     if (this.#gl) this.#stops.push(this.#gl.onRestored(events.redraw))
     if (this.#gl?.canvas) this.#place(this.#gl.canvas)
 
@@ -90,7 +96,7 @@ export class Surface {
     return this.#height / this.#scale
   }
 
-  /** `webgl2`, or `canvas` without it or while its context is lost. */
+  /** `webgl2`, or `canvas` without a graphics card or while the context is lost. */
   get renderer(): 'webgl2' | 'canvas' {
     return this.#gl?.ready ? 'webgl2' : 'canvas'
   }
@@ -158,21 +164,25 @@ export class Surface {
   /** Draws what the engine shows now; false when there is no room to draw in. */
   paint(engine: Engine, font: string): boolean {
     if (this.#width === 0 || this.#height === 0) return false
-    if (this.#gl?.ready) {
-      const flags = this.#scenes(engine, font)
-      if (flags & READY) {
-        const size = { width: this.#width, height: this.#height, scale: this.#scale }
-        const own = this.#gl.canvas !== null
-        this.#gl.paint(engine, flags, size, own ? null : this.#flat())
-        if (own && this.#pen) {
-          this.#pen.canvas.remove()
-          this.#pen = null
-        }
-        return true
+    let flags = this.#scenes(engine, font)
+    if (!(flags & READY)) return false
+    // What the other painter keeps is older than what this one was told
+    const ready = this.#gl?.ready ?? false
+    if (ready !== this.#was) flags |= FRESH
+    this.#was = ready
+    if (this.#gl && ready) {
+      const size = { width: this.#width, height: this.#height, scale: this.#scale }
+      const own = this.#gl.canvas !== null
+      this.#gl.paint(engine, flags, size, own ? null : this.#flat())
+      this.#fallback.free()
+      if (own && this.#pen) {
+        this.#pen.canvas.remove()
+        this.#pen = null
       }
+      return true
     }
     const pen = this.#flat()
-    if (pen) this.#fallback.paint(engine, pen, this.#scale, font)
+    if (pen) this.#fallback.paint(engine, flags, pen, this.#scale)
     return pen !== null
   }
 
@@ -205,6 +215,7 @@ export class Surface {
     this.#ratioStop?.()
     for (const stop of this.#stops) stop()
     this.#gl?.free()
+    this.#fallback.free()
     this.root.remove()
   }
 }

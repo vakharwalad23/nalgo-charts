@@ -157,7 +157,12 @@ in another language.
 
 ## Painting
 
-The chart draws with WebGL2, and with a 2D canvas where there is none or while the context is lost. Up to
-four charts have a WebGL context of their own; more share one, because a browser takes contexts away
+The chart draws with WebGL2 on a graphics card. Where the browser says WebGL would run in software, where
+there is none, and while a context is lost, a second painter draws the same picture with the processor,
+which takes [far less work](benchmarks.md#without-a-graphics-card) than WebGL in software.
+`createChart(box, { renderer: 'canvas' })` or `'webgl2'` chooses one, and `chart.renderer` says which is
+in use. A browser that hides its graphics card counts as having one.
+
+Up to four charts have a WebGL context of their own; more share one, because a browser takes contexts away
 when a page has too many. A frame is drawn only when something changed, and none while the chart is out
 of sight. `destroy()` takes the chart off the page and lets go of everything.

@@ -29,9 +29,9 @@ export class GlPainter {
   readonly #context: GlContext
   #kept: Kept | null = null
 
-  /** A painter, or null when the browser has no WebGL2. */
-  static create(): GlPainter | null {
-    const context = takeContext()
+  /** A painter, or null without WebGL2 or, unless `forced`, a graphics card. */
+  static create(forced: boolean): GlPainter | null {
+    const context = takeContext(forced)
     return context && new GlPainter(context)
   }
 
