@@ -1,0 +1,10 @@
+{
+  "obsidian": {"background":"#0b0c0f","grid":"#1c1f25","text":"#e8eaee","muted":"#959ba7","up":"#10c08a","down":"#f63d55","accent":"#5b8cff","edge":"#2c3038","session":"#3c414b","crosshair":"#a4abb8","tag":"#eceef2","tagText":"#0b0c0f"},
+  "midnight": {"background":"#0a1124","grid":"#1a2542","text":"#e3e9f8","muted":"#8f9dc0","up":"#1fd6a2","down":"#ff4f73","accent":"#4d9bff","edge":"#2a3860","session":"#34457a","crosshair":"#9fb0dc","tag":"#dfe7fb","tagText":"#0a1124"},
+  "graphite": {"background":"#1b1d22","grid":"#2c2f37","text":"#eceef1","muted":"#a4a9b4","up":"#3ecf8e","down":"#ff6464","accent":"#8ab4ff","edge":"#3b3f49","session":"#4a4f5b","crosshair":"#b4bac6","tag":"#eceef1","tagText":"#1b1d22"},
+  "emerald": {"background":"#061512","grid":"#12302a","text":"#e2f3ec","muted":"#86ab9f","up":"#2fe39b","down":"#ff6b57","accent":"#35d0c0","edge":"#1c463d","session":"#265a4f","crosshair":"#9cc4b7","tag":"#dcf5ea","tagText":"#061512"},
+  "ember": {"background":"#17100b","grid":"#32241a","text":"#f8ecdf","muted":"#b9a08a","up":"#f2a33a","down":"#ec4a4a","accent":"#ffb84d","edge":"#4a3626","session":"#5b4330","crosshair":"#d0b79f","tag":"#fbe9d3","tagText":"#17100b"},
+  "aurora": {"background":"#110c20","grid":"#291f45","text":"#ece6fb","muted":"#a297c6","up":"#21d4dd","down":"#f24fa0","accent":"#a57bff","edge":"#3a2d61","session":"#4c3d7c","crosshair":"#b9add9","tag":"#ece6fb","tagText":"#110c20"},
+  "daylight": {"background":"#ffffff","grid":"#eceff3","text":"#131722","muted":"#5d6675","up":"#05825c","down":"#dc2a45","accent":"#2962ff","edge":"#d5dae2","session":"#bcc4d0","crosshair":"#6b7482","tag":"#131722","tagText":"#ffffff"},
+  "paper": {"background":"#faf5ea","grid":"#ece4d2","text":"#2a241a","muted":"#6b6150","up":"#2b7a4b","down":"#bb3b32","accent":"#9a5b12","edge":"#dacfb8","session":"#c6b99f","crosshair":"#7d725e","tag":"#2a241a","tagText":"#faf5ea"}
+}
