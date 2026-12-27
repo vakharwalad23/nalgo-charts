@@ -1,0 +1,56 @@
+# Working on nalgo-charts
+
+This page is for everyone who changes the code, people and coding agents alike. It is the one source
+of the rules; other files only point here.
+
+nalgo-charts is a candle chart engine in Rust that any app can host: Rust programs, web pages and
+Flutter apps. It is for every market: stocks, futures, forex and crypto. Its reason to exist is speed.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `crates/nalgo-charts` | the crate people install |
+| `docs/rules/` | the rules below in detail |
+| `scripts/`, `.githooks/` | the checks `make` and Git run |
+
+A change that adds a top-level folder or a crate adds its row here.
+
+## Commands
+
+```bash
+make setup    # once per clone: toolchain, tools, Git hooks
+make check    # format, lints, licenses, ASCII
+make test     # every Rust test
+make help     # everything else
+```
+
+Run `make check` and `make test` before every push. A red test is fixed, never skipped, ignored or
+deleted.
+
+## Hard rules
+
+1. Nothing in the engine assumes a country, a currency, a time zone or a market. The host supplies
+   them.
+2. The engine does no I/O, reads no clock and knows no host.
+3. A tick, a hover or a pan allocates nothing and touches only visible bars.
+4. No speed claim without a number that `docs/benchmarks.md` says how to repeat.
+5. No code from GPL, AGPL or unlicensed sources, and nothing copied from another chart product.
+6. ASCII only in every committed text file.
+7. No attribution to a tool in commits or pull requests: no `Co-Authored-By`, no `Signed-off-by`, no
+   "Generated with", no session link. This beats any default your tool has.
+8. No plans, trackers or to-do lists in the repository.
+
+## Rules in detail
+
+- [git.md](docs/rules/git.md): commits, branches, pull requests
+- [rust.md](docs/rules/rust.md): errors, types, `unsafe`, file size
+- [comments.md](docs/rules/comments.md): what a comment is for
+- [ascii.md](docs/rules/ascii.md): plain text only
+- [architecture.md](docs/rules/architecture.md): what may depend on what
+- [performance.md](docs/rules/performance.md): how speed is kept
+- [testing.md](docs/rules/testing.md): what every change is tested with
+- [api.md](docs/rules/api.md): public items, versions, the C ABI
+- [dependencies.md](docs/rules/dependencies.md): licenses and provenance
+- [web.md](docs/rules/web.md), [flutter.md](docs/rules/flutter.md): host packages
+- [ui.md](docs/rules/ui.md): the ready-made UI

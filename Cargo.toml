@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+authors = ["Dhruv Vakharwala"]
+repository = "https://github.com/vakharwalad23/nalgo-charts"
+keywords = ["chart", "candlestick", "trading", "finance", "wasm"]
+categories = ["visualization", "graphics", "finance"]
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# A module that runs once per load and once per tick: small over fast, and a panic stops it
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+panic = "abort"
+
+# A module that draws every frame: fast over small
+[profile.wasm-chart]
+inherits = "wasm"
+opt-level = 3
+
+# Line tables keep backtraces readable while test binaries stay small
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
