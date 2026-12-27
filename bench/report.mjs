@@ -106,6 +106,9 @@ const about = ({ day, commit, machine, browser, versions, settings, display, pow
     ` Power: ${powerOf(power)}.`,
   ].join('')
 
+// A size is the same on every screen, so it comes from whichever browser run was the last one
+const newest = () => read('software')
+
 const PAGES = {
   'README.md': ['summary'],
   'docs/benchmarks.md': ['web', 'software', 'engine'],
@@ -120,7 +123,8 @@ const parts = {
       names.map((name) => rows.find(([title]) => title === SCENARIOS[name].title))
     const times = scenarios(({ work_mean }) => middle(work_mean))
     const [[, ...drag]] = pick(scenarios(bothOf), 'drag')
-    const size = (...names) => kb(names.reduce((all, one) => all + data.sizes[one].brotli_11, 0))
+    const size = (...names) =>
+      kb(names.reduce((all, one) => all + newest().sizes[one].brotli_11, 0))
     return [
       about(data),
       table(
@@ -207,8 +211,9 @@ const parts = {
       ),
       '### Download size, KB',
       'Each row is the library alone, bundled and minified the same way. Every size is given with the ' +
-        'same two compressions, gzip at level 9 and Brotli at level 11. 1 KB is 1,000 bytes.',
-      ...sizeTables(data.sizes),
+        'same two compressions, gzip at level 9 and Brotli at level 11. 1 KB is 1,000 bytes. ' +
+        `Sizes are those of commit \`${newest().commit}\`.`,
+      ...sizeTables(newest().sizes),
     ].join('\n\n')
   },
 

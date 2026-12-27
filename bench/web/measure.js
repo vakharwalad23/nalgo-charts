@@ -19,14 +19,15 @@ let touched = false
 // that can be measured
 const note = (kind, name, counts) => {
   const own = kind[name]
-  kind[name] = function (a, b, c, d) {
+  kind[name] = function (...all) {
     if (!touched && counts(this)) touched = true
-    return own.call(this, a, b, c, d)
+    return own.apply(this, all)
   }
 }
 const onPage = ({ canvas }) => canvas.isConnected
 note(CanvasRenderingContext2D.prototype, 'clearRect', onPage)
 note(CanvasRenderingContext2D.prototype, 'fillRect', onPage)
+note(CanvasRenderingContext2D.prototype, 'putImageData', onPage)
 note(WebGL2RenderingContext.prototype, 'clear', () => true)
 
 const ask = window.requestAnimationFrame.bind(window)
