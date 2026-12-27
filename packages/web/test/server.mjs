@@ -1,9 +1,9 @@
-// Serves the package to the tests under a strict content security policy
+// Serves a package, this one or the folder in ROOT, to its tests under a strict content security policy
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 
-const root = path.resolve(import.meta.dirname, '..')
+const root = path.resolve(process.env.ROOT ?? path.join(import.meta.dirname, '..'))
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',

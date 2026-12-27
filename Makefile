@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources ui-sources libraries release-check bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -8,6 +8,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	rustup toolchain install --no-self-update
 	command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
 	npm --prefix packages/web ci --no-audit --no-fund
+	npm --prefix packages/web_ui ci --no-audit --no-fund
 	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
 	cd packages/flutter && flutter pub get
 	cd packages/flutter_ui && flutter pub get
@@ -42,12 +43,14 @@ check-lints-published:
 check-licenses:
 	cargo deny --log-level error check
 
-# The types of the loader are all it needs of the modules
-check-web:
+# The types of the loader are all it needs of the modules, and the controls need those of the package
+check-web: ui-sources
 	mkdir -p packages/web/wasm
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
 	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
-	cd packages/web && node_modules/.bin/ngc -p . --noEmit
+	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
+	cd packages/web && node_modules/.bin/ngc -p .
+	cd packages/web_ui && node_modules/.bin/tsc -p . --noEmit
 
 check-flutter: flutter-sources ui-sources
 	cd packages && dart format --page-width=100 --output=none --set-exit-if-changed $(foreach d,lib test hook example/lib,flutter/$(d)) $(foreach d,lib test example/lib,flutter_ui/$(d))
@@ -55,7 +58,7 @@ check-flutter: flutter-sources ui-sources
 	cd packages/flutter_ui && flutter analyze
 
 test: ## every test
-	@$(MAKE) --no-print-directory -j5 test-rust test-rust-published test-web test-package test-flutter
+	@$(MAKE) --no-print-directory -j6 test-rust test-rust-published test-web test-package test-web-ui test-flutter
 
 test-rust:
 	cargo test --workspace --all-features --locked
@@ -70,6 +73,11 @@ test-web: wasm
 test-package: web
 	cd packages/web && node --test 'test/*.test.mjs'
 	cd packages/web && node_modules/.bin/playwright test
+
+# The controls in the same browsers
+test-web-ui: web-ui
+	cd packages/web_ui && node --test 'test/*.test.mjs'
+	cd packages/web_ui && node_modules/.bin/playwright test
 
 test-flutter: flutter ui-sources
 	cd packages/flutter && flutter test
@@ -117,6 +125,10 @@ web: wasm ## the npm package, in packages/web
 	cp LICENSE NOTICE packages/web/
 	cd packages/web && node_modules/.bin/ngc -p .
 
+web-ui: web ui-sources ## the npm package of the ready-made controls, in packages/web_ui
+	rm -rf packages/web_ui/dist
+	cd packages/web_ui && node_modules/.bin/tsc -p .
+
 FLUTTER = packages/flutter
 
 flutter: wasm flutter-sources ## the files the Flutter package holds beside its sources
@@ -133,6 +145,7 @@ flutter-sources:
 ui-sources:
 	node scripts/ui-data.mjs
 	cp LICENSE NOTICE packages/flutter_ui/
+	cp LICENSE NOTICE packages/web_ui/
 	dart format --page-width=100 packages/flutter_ui/lib/src/data.dart >/dev/null
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker

@@ -37,3 +37,5 @@ packages/flutter_ui/example/*
 !packages/flutter_ui/example/pubspec.yaml
 !packages/flutter_ui/example/README.md
 packages/web_ui/src/data.ts
+packages/web_ui/LICENSE
+packages/web_ui/NOTICE
