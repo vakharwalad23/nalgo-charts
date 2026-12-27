@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -150,6 +150,16 @@ ui-sources:
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
 	scripts/libraries.sh
+
+# Outside of the tracked files, since signing for a phone changes its Xcode project
+phone-app: flutter-sources ui-sources ## an app in build/phone with the libraries of the release, to try on a phone
+	mkdir -p build/phone
+	cd build/phone && flutter create . --project-name nalgo_charts_phone --org io.github.vakharwalad23 --platforms ios,android --empty >/dev/null
+	rm -rf build/phone/lib && cp -R packages/flutter_ui/example/lib build/phone/lib
+	sed -e 's#^name: .*#name: nalgo_charts_phone#' -e 's#path: \.\./\.\./flutter#path: ../../packages/flutter#' \
+		-e 's#path: \.\./$$#path: ../../packages/flutter_ui#' packages/flutter_ui/example/pubspec.yaml > build/phone/pubspec.yaml
+	printf 'hooks:\n  user_defines:\n    nalgo_charts:\n      libraries: ../../dist/libraries/\n' >> build/phone/pubspec.yaml
+	cd build/phone && flutter pub get >/dev/null
 
 release-check: ## stop a release that is not tried on real devices, see docs/release.md
 	node scripts/release-check.mjs
