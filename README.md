@@ -151,7 +151,7 @@ The first five rows are the mean time the page is taken in a frame. Lightweight 
 ## Tested on
 
 One [list of steps](test/devices/README.md) ran on each of these for 0.1.0, with touches or clicks from outside
-the app, on macOS from inside it: live trades, every chart type, moving and zooming, time zones, indicators
+the app, on macOS and Windows from inside it: live trades, every chart type, moving and zooming, time zones, indicators
 and scripts, drawings, alerts, orders, replay, themes, turning the device, saved state, 50,000 bars and four
 charts at once. A script checked every step, and the pictures were looked at.
 
@@ -161,11 +161,13 @@ charts at once. A script checked every step, and the pictures were looked at.
 | iPhone and iPad simulators | iOS 26.0 and 27.2 | Flutter with its controls, React Native, Expo |
 | Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB | Flutter with its controls, React Native, Expo |
 | macOS | 27.0, arm64 | Flutter with its controls |
+| Windows | Server 2025, x86-64, a virtual machine of GitHub | Flutter with its controls |
 | Linux | glibc 2.31 in a container, arm64 and x86-64 | the library alone: it loads and builds a chart |
 
 No real phone was tested yet, neither an Android phone nor an iPhone, and no real tablet. Also not tested:
-Windows, a Flutter window on Linux, and iOS before 26, whose simulators could not be installed. Simulators and emulators say nothing about speed, so
-[the benchmarks](docs/benchmarks.md) come from a Mac only.
+a Windows computer that is not a virtual machine, browsers on Windows and on Linux, a Flutter window on Linux,
+and iOS before 26, whose simulators could not be installed. Simulators, emulators and virtual machines say
+nothing about speed, so [the benchmarks](docs/benchmarks.md) come from a Mac only.
 
 ## Guides
 

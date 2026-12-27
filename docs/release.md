@@ -35,7 +35,8 @@ picked in the Xcode project first.
 
 ## Tried by hand for 0.1.0
 
-- [ ] Windows library: never run. It was built and inspected on another system.
+- [x] Windows library: 2026-12-27, Windows Server 2025 on x86-64, a virtual machine of GitHub. `windows.yml`
+  loaded it, ran the tests and took the example app through the same list, and its pictures were looked at.
 - [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.2 and iPhone 17 with iOS 26.0. The whole list
   of `make test-devices` passed, with touches from outside the app, and its pictures were looked at.
 - [x] Android emulator: 2026-12-27, Android 7.0, 17, and 17 with pages of 16 KB. The same list passed on
@@ -58,8 +59,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    make release-dry-run
    ```
 
-   Worked when every package is said to be drawn and only the Windows line is reported as open. Look at the
-   pictures in `build/dry-run`.
+   Worked when every package is said to be drawn and nothing is reported as open. Look at the pictures in
+   `build/dry-run`.
 
 2. **Make the repository public.** An app in Flutter downloads its library from the release on GitHub, and
    the pages of the registries show links and pictures from here:
@@ -71,8 +72,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    Worked when https://github.com/vakharwalad23/nalgo-charts opens in a private window. Then add the
    triggers named at the top of `.github/workflows/ci.yml`.
 
-3. **Check Windows.** It builds the library, loads it, runs the tests and takes the example app through the
-   list of steps:
+3. **Check Windows**, unless its line above is ticked for the library of this release. It
+   builds the library, loads it, runs the tests and takes the example app through the list of steps:
 
    ```bash
    gh workflow run windows.yml
@@ -82,8 +83,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
 
    Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
    `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above,
-   take Windows out of what the readmes call not tested, and merge that. The packages carry these readmes, so
-   get them before going on. The check must end without a word:
+   name what was tried in the readmes, and merge that. The packages carry these readmes, so get them before
+   going on. The check must end without a word:
 
    ```bash
    git pull

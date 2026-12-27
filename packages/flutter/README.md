@@ -34,9 +34,10 @@ on each for 0.1.0:
 | iPhone and iPad simulators | iOS 26.0 and 27.2 |
 | Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB |
 | macOS | 27.0, arm64 |
+| Windows, a virtual machine of GitHub | Server 2025, x86-64 |
 | Linux, the library without Flutter | glibc 2.31, arm64 and x86-64 |
 
 No real phone was tested yet, neither an Android phone nor an iPhone, and no real tablet. Also not tested:
-Windows, a window on Linux, and iOS before 26.
+a Windows computer that is not a virtual machine, a window on Linux, and iOS before 26.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.
