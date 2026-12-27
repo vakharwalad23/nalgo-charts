@@ -1,4 +1,4 @@
-// Writes the tables of docs/benchmarks.md from the saved results: `node bench/report.mjs [--check]`
+// Writes the tables of docs/benchmarks.md and the README from the saved results: `node bench/report.mjs [--check]`
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -6,7 +6,6 @@ import { ENGINES } from './web/engines.js'
 import { SCENARIOS } from './web/scenarios.js'
 
 const root = path.join(import.meta.dirname, '..')
-const page = path.join(root, 'docs/benchmarks.md')
 const MACHINE = 'apple-m3-pro'
 const read = (kind) =>
   JSON.parse(fs.readFileSync(path.join(root, `bench/results/${MACHINE}-${kind}.json`), 'utf8'))
@@ -107,7 +106,46 @@ const about = ({ day, commit, machine, browser, versions, settings, display, pow
     ` Power: ${powerOf(power)}.`,
   ].join('')
 
+const PAGES = {
+  'README.md': ['summary'],
+  'docs/benchmarks.md': ['web', 'software', 'engine'],
+}
+
 const parts = {
+  // The few rows a reader of the README looks for, losses among them
+  summary() {
+    const data = read('web')
+    const { row, scenarios } = web(data)
+    const pick = (rows, ...names) =>
+      names.map((name) => rows.find(([title]) => title === SCENARIOS[name].title))
+    const times = scenarios(({ work_mean }) => middle(work_mean))
+    const [[, ...drag]] = pick(scenarios(bothOf), 'drag')
+    const size = (...names) => kb(names.reduce((all, one) => all + data.sizes[one].brotli_11, 0))
+    return [
+      about(data),
+      table(
+        ['', ...titles],
+        [
+          ...pick(times, 'ticks', 'drag', 'crosshair', 'studies', 'long_ticks').map(
+            ([title, ...cells]) => [`${title}, ms a frame`, ...cells],
+          ),
+          ['Drag, processor time of the page + the graphics process, ms a frame', ...drag],
+          row('Load 200,000 bars, ms', ({ loads }) => middle(loads[200_000].busy)),
+          row('First chart on a line of 10 Mbit/s, ms', ({ first }) => middle(first.mobile.ms)),
+          [
+            'Download, KB with Brotli',
+            size('nalgo_js', 'nalgo_full_module', 'nalgo_language_module'),
+            size('nalgo_js', 'nalgo_core_module'),
+            size('lightweight_candles'),
+            size('klinecharts'),
+          ],
+        ],
+      ),
+      'The first five rows are the mean time the page is taken in a frame. Lightweight Charts and the core ' +
+        'have no indicators or drawing tools built in; KLineChart and the full build do.',
+    ].join('\n\n')
+  },
+
   web() {
     const data = read('web')
     const { row, scenarios } = web(data)
@@ -258,15 +296,21 @@ const parts = {
   },
 }
 
-const before = fs.readFileSync(page, 'utf8')
-const after = Object.entries(parts).reduce((text, [name, make]) => {
-  const [start, end] = [`<!-- ${name} -->`, `<!-- end of ${name} -->`]
-  const [from, to] = [text.indexOf(start), text.indexOf(end)]
-  if (from < 0 || to < from) throw new Error(`docs/benchmarks.md has no place for ${name}`)
-  return `${text.slice(0, from + start.length)}\n\n${make()}\n\n${text.slice(to)}`
-}, before)
-if (!process.argv.includes('--check')) fs.writeFileSync(page, after)
-else if (after !== before) {
-  console.error('docs/benchmarks.md differs from the saved results: run `node bench/report.mjs`')
+const stale = Object.entries(PAGES).filter(([name, places]) => {
+  const page = path.join(root, name)
+  const before = fs.readFileSync(page, 'utf8')
+  const after = places.reduce((text, place) => {
+    const [start, end] = [`<!-- ${place} -->`, `<!-- end of ${place} -->`]
+    const [from, to] = [text.indexOf(start), text.indexOf(end)]
+    if (from < 0 || to < from) throw new Error(`${name} has no place for ${place}`)
+    return `${text.slice(0, from + start.length)}\n\n${parts[place]()}\n\n${text.slice(to)}`
+  }, before)
+  if (after === before) return false
+  if (!process.argv.includes('--check')) fs.writeFileSync(page, after)
+  return true
+})
+if (process.argv.includes('--check') && stale.length > 0) {
+  const names = stale.map(([name]) => name).join(' and ')
+  console.error(`${names} differ from the saved results: run \`node bench/report.mjs\``)
   process.exit(1)
 }
