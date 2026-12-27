@@ -228,5 +228,11 @@ export const stage = async (adapter, name, box) => {
     const count = (more) => (taken += more)
     return start({ charts, feeds, pointer: pointer(cells[0]), width, height, count })
   }
-  return { charts, begin, taken: () => taken, destroy: () => charts.forEach((c) => c.destroy()) }
+  return {
+    name,
+    charts,
+    begin,
+    taken: () => taken,
+    destroy: () => charts.forEach((c) => c.destroy()),
+  }
 }

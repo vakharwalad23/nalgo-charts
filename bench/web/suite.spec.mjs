@@ -52,12 +52,53 @@ for (const [engine, { plugins: has = true }] of Object.entries(ENGINES)) {
   }
 }
 
+test('drawing that comes before the suite in a frame is counted', async ({ page }) => {
+  await open(page, 'run.html')
+  await page.waitForFunction(() => window.bench)
+  const work = await page.evaluate(async () => {
+    await window.bench.prepare('nalgo_core', 'crosshair', 0)
+    const busy = () => {
+      const until = performance.now() + 4
+      while (performance.now() < until);
+      requestAnimationFrame(busy)
+    }
+    requestAnimationFrame(busy)
+    return (await window.bench.go(400)).work_p50
+  })
+  expect(work).toBeGreaterThan(4)
+})
+
+// A screen of 120 frames a second gets through the start of a run in half the time
+test('every chart that is dragged moves on a fast screen too', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.addInitScript(() => {
+    let waiting = []
+    let id = 0
+    setInterval(() => {
+      const [now, calls] = [performance.now(), waiting]
+      waiting = []
+      for (const [, call] of calls) call(now)
+    }, 1000 / 120)
+    window.requestAnimationFrame = (call) => (waiting.push([++id, call]), id)
+    window.cancelAnimationFrame = (gone) => (waiting = waiting.filter(([one]) => one !== gone))
+  })
+  for (const engine of Object.keys(ENGINES)) {
+    for (const name of ['drag', 'flick', 'zoom']) {
+      const wrong = await open(page, 'run.html')
+      await page.waitForFunction(() => window.bench)
+      await page.evaluate(([engine, name]) => window.bench.prepare(engine, name, 0), [engine, name])
+      await page.evaluate(() => window.bench.go(500))
+      expect(wrong).toEqual([])
+    }
+  }
+})
+
 test('a visitor runs it and sees every figure', async ({ page }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   const wrong = await open(page, 'index.html?ms=100')
   for (const name of ['KLineChart', 'Lightweight Charts']) await page.getByLabel(name).uncheck()
   await page.getByRole('button', { name: 'Run' }).click()
-  await expect(page.getByRole('status')).toHaveText('Done.', { timeout: 80_000 })
+  await expect(page.getByRole('status')).toHaveText('Done.', { timeout: 110_000 })
   const rows = page.getByRole('row')
   await expect(rows).toHaveCount(Object.keys(SCENARIOS).length + 3)
   await expect(rows.filter({ hasText: 'Load 50,000 bars' })).toContainText(/\d+\.\d/)

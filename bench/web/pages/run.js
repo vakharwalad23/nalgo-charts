@@ -5,6 +5,8 @@ import { barsOf, LOADS, SCENARIOS, SPACING, stage } from '../scenarios.js'
 import { walk } from '../../../packages/web/test/walk.js'
 
 const LOAD_RUNS = 5
+// Nobody presses in the first moments of a page, and KLineChart ignores the mouse in its first 500 ms
+const REST = 700
 const box = document.querySelector('#box')
 let staged = null
 let step = null
@@ -18,6 +20,7 @@ window.bench = {
     staged = await stage(await ENGINES[engine].load(), name, box)
     await shown()
     period = await refresh()
+    await run(REST, () => {})
     const begun = staged.begin()
     // The scenario goes on from where the warm-up left it
     step = (now) => begun((clock = now), ran++)
@@ -27,7 +30,14 @@ window.bench = {
 
   async go(ms) {
     const [before, from] = [staged.taken(), performance.now()]
+    // Looked at between frames, to know that the chart moved all along
+    const places = []
+    const look = setInterval(() => places.push(JSON.stringify(window.bench.range())), ms / 10)
     const figures = sum(await run(ms, step), period)
+    clearInterval(look)
+    if (SCENARIOS[staged.name].moves && new Set(places).size < places.length / 2) {
+      throw new Error(`${staged.name}: the chart did not move`)
+    }
     const trades = staged.taken() - before
     if (trades > 0) figures.trades_per_s = (trades / (performance.now() - from)) * 1000
     return figures

@@ -1,5 +1,19 @@
 // Times frames from inside the page
 
+// A chart that is still moving asks for its next frame before the suite does, and draws first. So the
+// start of a frame is taken before whatever runs first in it, which shares its time with all the rest
+let began = 0
+let current = null
+const ask = window.requestAnimationFrame.bind(window)
+window.requestAnimationFrame = (call) =>
+  ask((now) => {
+    if (now !== current) {
+      current = now
+      began = performance.now()
+    }
+    call(now)
+  })
+
 const frame = () => new Promise((done) => requestAnimationFrame(done))
 
 /** Resolves once what was drawn last has left the page. */
@@ -39,7 +53,6 @@ export const run = (ms, step) =>
     const work = []
     const gaps = []
     const { port1, port2 } = new MessageChannel()
-    let began = 0
     let first = null
     let last = null
     let i = 0
@@ -47,9 +60,7 @@ export const run = (ms, step) =>
       work.push(performance.now() - began)
       if (last - first >= ms) done({ work, gaps })
     }
-    // Asked for first, so it comes before what the chart asks for during `step`
     const next = (now) => {
-      began = performance.now()
       first ??= now
       if (last !== null) gaps.push(now - last)
       last = now
