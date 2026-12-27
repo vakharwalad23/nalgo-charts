@@ -111,12 +111,26 @@ void main() {
     expect(rig.deck.setup.indicators, isEmpty);
   });
 
+  testWidgets('a screen reader finds the close button apart from the title', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rig = Rig();
+    await show(tester, rig);
+    await press(tester, 'Indicators, 0 on the chart');
+    final close = find.semantics.byLabel('Close').evaluate().single;
+    expect(close.rect.width, lessThan(60));
+    semantics.dispose();
+  });
+
   testWidgets('an own indicator is checked, saved and shown', (tester) async {
     final rig = Rig();
     await show(tester, rig);
     await press(tester, 'Indicators, 0 on the chart');
     await press(tester, 'Write an indicator');
     final text = find.descendant(of: named('Indicator text'), matching: find.byType(TextField));
+    // A phone must not turn the quotes of the language into curly ones
+    final field = tester.widget<TextField>(text);
+    expect(field.smartQuotesType, SmartQuotesType.disabled);
+    expect(field.smartDashesType, SmartDashesType.disabled);
     await tester.enterText(text, 'indicator "X"\nplot nope(chart.close) "A"');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();

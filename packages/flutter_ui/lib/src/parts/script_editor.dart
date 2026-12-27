@@ -181,6 +181,9 @@ class _ScriptEditorState extends State<ScriptEditor> {
                               maxLines: null,
                               minLines: 10,
                               autocorrect: false,
+                              // An iPhone would turn the quotes around a title into curly ones
+                              smartQuotesType: SmartQuotesType.disabled,
+                              smartDashesType: SmartDashesType.disabled,
                               enableSuggestions: false,
                               onChanged: _typed,
                               style: code.copyWith(color: c.text),
