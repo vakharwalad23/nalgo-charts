@@ -8,7 +8,10 @@ export const test = base.extend({
     const wrong = []
     page.on('pageerror', (error) => wrong.push(error.message))
     page.on('console', (message) => {
-      if (message.type() === 'error') wrong.push(message.text())
+      // Firefox looks for an icon by itself, which the policy of the page refuses
+      if (message.type() === 'error' && !message.text().includes('/favicon.ico')) {
+        wrong.push(message.text())
+      }
     })
     await page.goto('page.html')
     await page.waitForFunction(() => window.lab)
