@@ -16,7 +16,7 @@ flags=$(scripts/rust-flags.sh)
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS=$flags
 export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=$flags
 # Without the time in it, the same source gives the same file
-export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$flags -Clink-arg=-Wl,--no-insert-timestamp"
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$flags -Lnative=/windows -Clink-arg=-Wl,--no-insert-timestamp"
 
 args=()
 for target in "${targets[@]}"; do
@@ -33,6 +33,14 @@ for target in "${targets[@]}"; do
   esac
   cp "$CARGO_TARGET_DIR/$target/release/$file" "/build/out/nalgo_charts_ffi-$target.${file##*.}"
 done
+
+# Windows refuses a library that looks for a function in the wrong DLL, and no test here runs on Windows
+library=/build/out/nalgo_charts_ffi-x86_64-pc-windows-gnu.dll
+if [ -f "$library" ] && x86_64-w64-mingw32-objdump -p "$library" |
+  awk '/DLL Name:/ { dll = tolower($3) } /WaitOnAddress|WakeByAddress/ && dll == "kernel32.dll" { bad = 1 } END { exit !bad }'; then
+  echo "the Windows library looks for WaitOnAddress in kernel32.dll" >&2
+  exit 1
+fi
 
 # Runs each Linux library, the one of the other processor through Docker's emulation
 for cpu in aarch64 x86_64; do
