@@ -15,23 +15,31 @@ On the machine below:
 
 - **Download.** Compressed with Brotli, the core alone is 114 KB, more than twice either of the
   others (46 and 54 KB). With indicators and drawings it is 371 KB beside 54 KB for KLineChart.
-- **First chart on a slow line.** On 10 Mbit/s the core shows it after 291 ms and the full build after
-  379 ms, the other two after 177 and 179 ms.
-- **Work of the graphics process.** nalgo-charts gives it more to do than both others on trades, drags,
-  zooms and four charts: 3.0 ms a frame of a drag beside 1.9 and 1.8. In a flick, with nine charts and
-  with indicators one of the two needs less. On 50,000 bars both need less in every row.
-- **No graphics card.** Without one, trades take the page 4.7 ms a frame beside 3.4 and 3.1, and with
-  indicators 4.7 beside 4.7 and 3.9. KLineChart is ahead on the crosshair too, and by a little on a drag.
-- **Processor time of the page while dragging.** All three are level.
+- **First chart on a slow line.** On 10 Mbit/s the core shows it after 280 ms and the full build after
+  378 ms, the other two after 179 and 183 ms.
+- **Graphics process while dragging.** 3.02 ms a frame beside 2.87 for Lightweight Charts and 2.49 for
+  KLineChart. Page and graphics process together, KLineChart needs least on a drag, and on 50,000 bars both
+  need less than nalgo-charts.
+- **Processor time with trades alone.** On one chart of 2,000 bars both others need less in all, 3.56 and
+  3.69 ms beside 3.99, as they draw half as many frames.
+- **Graphics process with many charts or bars.** Lightweight Charts needs less with 4 and with 9 charts.
+  With trades on 50,000 bars both need less, and KLineChart also with indicators there. They draw fewer
+  frames in these rows.
+- **No graphics card.** The graphics process then does the work of one and takes about 31 to 33 ms of
+  processor time a frame, beside 2 to 4 for the others. The page is taken longer too on trades and on a
+  crosshair move.
 
 With one chart of 2,000 bars no library lost a frame on this machine, so there the difference is room to
 spare, not something you see.
+
+An earlier version of the suite sent input in the middle of a frame, so on drag, zoom and crosshair some
+libraries drew only every second move. Input now comes before the frame, and drawn frames are counted.
 
 ## Beside other libraries
 
 <!-- web -->
 
-Taken on 2026-12-27 at commit `7701c8c` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 5 rounds, 2 seconds a run. The screen showed 120 / 120 / 120 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
+Taken on 2026-12-27 at commit `7a6a83c` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 5 rounds, 2 seconds a run. The screen showed 120 / 120 / 120 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
 
 ### Time the page is taken in each frame, mean in milliseconds
 
@@ -39,97 +47,97 @@ The median of the rounds, with the lowest and highest in brackets.
 
 |  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 0.64 (0.60 to 0.68) | 0.62 (0.60 to 0.67) | 1.17 (1.15 to 1.20) | 1.17 (1.13 to 1.22) |
-| Drag with the mouse | 0.89 (0.83 to 0.91) | 0.86 (0.81 to 0.89) | 1.12 (1.09 to 1.16) | 1.17 (1.11 to 1.21) |
-| Flick with a finger | 0.70 (0.65 to 0.74) | 0.67 (0.65 to 0.70) | 0.98 (0.95 to 1.05) | 1.14 (1.11 to 1.18) |
-| Zoom with the wheel | 0.82 (0.78 to 0.86) | 0.80 (0.74 to 0.88) | 1.10 (1.08 to 1.13) | 1.29 (1.27 to 1.31) |
-| Move the crosshair | 0.54 (0.47 to 0.59) | 0.50 (0.46 to 0.53) | 1.08 (1.07 to 1.12) | 0.97 (0.96 to 1.01) |
-| Trades and crosshair with 3 indicators and 10 drawings | 0.98 (0.94 to 1.04) | - | 2.33 (2.27 to 2.35) | 1.57 (1.50 to 1.59) |
-| 60 trades a second on 50,000 bars | 0.64 (0.62 to 0.69) | 0.59 (0.59 to 0.62) | 6.01 (5.74 to 6.88) | 2.02 (1.95 to 2.11) |
-| Drag on 50,000 bars | 0.88 (0.87 to 0.96) | 0.87 (0.80 to 0.88) | 1.19 (1.13 to 1.19) | 1.19 (1.11 to 1.21) |
-| Trades with 3 indicators and 10 drawings on 50,000 bars | 0.76 (0.73 to 0.77) | - | 32.1 (31.4 to 32.8) | 4.95 (4.72 to 5.03) |
-| 4 charts, 60 trades a second each | 0.66 (0.63 to 0.69) | 0.65 (0.61 to 0.68) | 1.90 (1.74 to 1.92) | 1.42 (1.41 to 1.44) |
-| 9 charts, 60 trades a second each | 0.43 (0.39 to 0.45) | 0.42 (0.33 to 0.49) | 2.56 (2.31 to 2.74) | 1.72 (1.64 to 1.77) |
+| 60 trades a second | 0.66 (0.64 to 0.70) | 0.66 (0.59 to 0.71) | 1.25 (1.22 to 1.26) (draws 50% of frames) | 1.20 (1.18 to 1.26) (draws 50% of frames) |
+| Drag with the mouse | 0.89 (0.87 to 0.92) | 0.87 (0.84 to 1.04) | 1.24 (1.05 to 1.30) | 1.44 (1.38 to 1.67) |
+| Flick with a finger | 0.74 (0.72 to 0.86) | 0.70 (0.62 to 0.70) | 0.96 (0.95 to 1.00) | 1.36 (1.33 to 1.39) |
+| Zoom with the wheel | 0.84 (0.82 to 0.91) | 0.79 (0.75 to 0.82) | 1.27 (1.25 to 1.29) | 1.82 (1.77 to 1.85) |
+| Move the crosshair | 0.77 (0.74 to 0.79) | 0.74 (0.72 to 0.75) | 1.54 (1.49 to 1.59) | 1.44 (1.33 to 1.47) |
+| Trades and crosshair with 3 indicators and 10 drawings | 1.02 (0.91 to 1.07) | - | 2.33 (2.29 to 2.39) | 1.72 (1.62 to 1.72) |
+| 60 trades a second on 50,000 bars | 0.65 (0.64 to 0.69) | 0.64 (0.58 to 0.68) | 14.2 (12.6 to 15.4) (draws 84% of frames) | 2.09 (2.01 to 2.13) (draws 51% of frames) |
+| Drag on 50,000 bars | 0.90 (0.86 to 0.92) | 0.88 (0.86 to 0.88) | 1.14 (1.09 to 1.31) | 1.44 (1.38 to 1.67) |
+| Trades with 3 indicators and 10 drawings on 50,000 bars | 0.79 (0.77 to 0.82) | - | 63.4 (63.1 to 63.9) | 4.99 (4.79 to 5.08) (draws 52% of frames) |
+| 4 charts, 60 trades a second each | 0.66 (0.63 to 0.68) | 0.65 (0.62 to 0.66) | 1.92 (1.87 to 1.98) (draws 50% of frames) | 1.46 (1.42 to 1.56) (draws 50% of frames) |
+| 9 charts, 60 trades a second each | 0.47 (0.35 to 0.52) | 0.39 (0.32 to 0.44) | 2.65 (2.64 to 2.68) (draws 50% of frames) | 1.81 (1.78 to 1.82) (draws 51% of frames) |
+
+### What was sent and what was drawn
+
+Input events + trades sent in one run: frames with drawing of all frames.
+
+|  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
+| --- | --: | --: | --: | --: |
+| 60 trades a second | 0 + 121: 241 of 241 | 0 + 120: 241 of 241 | 0 + 121: 121 of 242 | 0 + 120: 121 of 242 |
+| Drag with the mouse | 241 + 0: 241 of 241 | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 |
+| Flick with a finger | 33 + 0: 242 of 242 | 33 + 0: 242 of 242 | 33 + 0: 239 of 242 | 33 + 0: 239 of 242 |
+| Zoom with the wheel | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 |
+| Move the crosshair | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 241 + 0: 241 of 241 |
+| Trades and crosshair with 3 indicators and 10 drawings | 241 + 120: 241 of 241 | - | 242 + 121: 239 of 242 | 242 + 121: 241 of 242 |
+| 60 trades a second on 50,000 bars | 0 + 121: 242 of 242 | 0 + 121: 242 of 242 | 0 + 117: 117 of 140 | 0 + 116: 116 of 229 |
+| Drag on 50,000 bars | 242 + 0: 242 of 242 | 242 + 0: 242 of 242 | 241 + 0: 241 of 241 | 241 + 0: 241 of 241 |
+| Trades with 3 indicators and 10 drawings on 50,000 bars | 0 + 121: 242 of 242 | - | 0 + 33: 33 of 33 | 0 + 117: 117 of 227 |
+| 4 charts, 60 trades a second each | 0 + 484: 241 of 241 | 0 + 480: 241 of 241 | 0 + 484: 121 of 242 | 0 + 484: 121 of 241 |
+| 9 charts, 60 trades a second each | 0 + 1089: 242 of 242 | 0 + 1089: 242 of 242 | 0 + 1089: 121 of 242 | 0 + 1080: 121 of 239 |
 
 ### The slowest frame of a hundred, milliseconds
 
 |  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 1.08 | 1.08 | 3.13 | 3.52 |
-| Drag with the mouse | 1.36 | 1.33 | 2.71 | 3.15 |
-| Flick with a finger | 1.11 | 1.13 | 2.23 | 3.25 |
-| Zoom with the wheel | 1.28 | 1.33 | 2.90 | 2.98 |
-| Move the crosshair | 1.07 | 0.99 | 3.31 | 2.25 |
-| Trades and crosshair with 3 indicators and 10 drawings | 1.70 | - | 4.83 | 3.02 |
-| 60 trades a second on 50,000 bars | 1.11 | 1.04 | 32.7 | 3.71 |
-| Drag on 50,000 bars | 1.36 | 1.33 | 2.98 | 3.21 |
-| Trades with 3 indicators and 10 drawings on 50,000 bars | 1.28 | - | 93.8 | 11.4 |
-| 4 charts, 60 trades a second each | 1.28 | 1.23 | 4.33 | 2.79 |
-| 9 charts, 60 trades a second each | 0.82 | 0.72 | 5.94 | 3.58 |
+| 60 trades a second | 1.04 | 1.15 | 3.14 (draws 50% of frames) | 3.75 (draws 50% of frames) |
+| Drag with the mouse | 1.36 | 1.36 | 2.65 | 1.83 |
+| Flick with a finger | 1.19 | 1.13 | 2.19 | 1.81 |
+| Zoom with the wheel | 1.23 | 1.24 | 2.58 | 2.43 |
+| Move the crosshair | 1.16 | 1.09 | 2.96 | 2.03 |
+| Trades and crosshair with 3 indicators and 10 drawings | 1.70 | - | 4.72 | 2.92 |
+| 60 trades a second on 50,000 bars | 1.11 | 1.04 | 33.5 (draws 84% of frames) | 3.33 (draws 51% of frames) |
+| Drag on 50,000 bars | 1.39 | 1.37 | 2.54 | 1.81 |
+| Trades with 3 indicators and 10 drawings on 50,000 bars | 1.28 | - | 78.6 | 11.3 (draws 52% of frames) |
+| 4 charts, 60 trades a second each | 1.24 | 1.27 | 4.25 (draws 50% of frames) | 2.81 (draws 50% of frames) |
+| 9 charts, 60 trades a second each | 0.81 | 0.77 | 5.52 (draws 50% of frames) | 3.44 (draws 51% of frames) |
 
 ### Frames lost, percent
 
 |  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 0.0 | 0.0 | 0.0 | 0.0 |
+| 60 trades a second | 0.0 | 0.0 | 0.0 (draws 50% of frames) | 0.0 (draws 50% of frames) |
 | Drag with the mouse | 0.0 | 0.0 | 0.0 | 0.0 |
 | Flick with a finger | 0.0 | 0.0 | 0.0 | 0.0 |
 | Zoom with the wheel | 0.0 | 0.0 | 0.0 | 0.0 |
 | Move the crosshair | 0.0 | 0.0 | 0.0 | 0.0 |
 | Trades and crosshair with 3 indicators and 10 drawings | 0.0 | - | 0.0 | 0.0 |
-| 60 trades a second on 50,000 bars | 0.0 | 0.0 | 7.5 | 5.0 |
+| 60 trades a second on 50,000 bars | 0.0 | 0.0 | 42.3 (draws 84% of frames) | 5.0 (draws 51% of frames) |
 | Drag on 50,000 bars | 0.0 | 0.0 | 0.0 | 0.0 |
-| Trades with 3 indicators and 10 drawings on 50,000 bars | 0.0 | - | 75.5 | 6.6 |
-| 4 charts, 60 trades a second each | 0.0 | 0.0 | 0.0 | 0.4 |
-| 9 charts, 60 trades a second each | 0.0 | 0.0 | 0.0 | 1.2 |
+| Trades with 3 indicators and 10 drawings on 50,000 bars | 0.0 | - | 86.8 | 6.2 (draws 52% of frames) |
+| 4 charts, 60 trades a second each | 0.0 | 0.0 | 0.0 (draws 50% of frames) | 0.4 (draws 50% of frames) |
+| 9 charts, 60 trades a second each | 0.0 | 0.0 | 0.0 (draws 50% of frames) | 1.2 (draws 51% of frames) |
 
-### Processor time of the page, milliseconds a frame
+### Processor time of the page and of the graphics process, milliseconds a frame
 
-Every thread of the process of the page, its share of the browser included.
-
-|  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
-| --- | --: | --: | --: | --: |
-| 60 trades a second | 1.68 | 1.63 | 1.89 | 1.91 |
-| Drag with the mouse | 1.86 | 1.84 | 1.85 | 1.84 |
-| Flick with a finger | 1.74 | 1.67 | 1.79 | 1.78 |
-| Zoom with the wheel | 1.80 | 1.80 | 1.83 | 1.98 |
-| Move the crosshair | 1.39 | 1.31 | 1.86 | 1.64 |
-| Trades and crosshair with 3 indicators and 10 drawings | 2.08 | - | 3.51 | 2.51 |
-| 60 trades a second on 50,000 bars | 1.69 | 1.56 | 14.3 | 3.98 |
-| Drag on 50,000 bars | 1.83 | 1.83 | 1.89 | 1.77 |
-| Trades with 3 indicators and 10 drawings on 50,000 bars | 1.90 | - | 65.9 | 15.1 |
-| 4 charts, 60 trades a second each | 1.64 | 1.60 | 2.92 | 2.38 |
-| 9 charts, 60 trades a second each | 1.05 | 0.94 | 4.44 | 2.61 |
-
-### Processor time of the graphics process, milliseconds a frame
-
-The browser draws canvases in a process of its own, which the page does not wait for.
+Page + graphics process = both. The page is every thread of its process, its share of the browser included. The graphics process is where the browser draws canvases; the page does not wait for it. This is work of the processor, not of the graphics card.
 
 |  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 2.16 | 2.19 | 1.79 | 1.68 |
-| Drag with the mouse | 3.02 | 3.06 | 1.94 | 1.83 |
-| Flick with a finger | 2.50 | 2.40 | 2.73 | 1.81 |
-| Zoom with the wheel | 2.52 | 2.56 | 1.92 | 1.80 |
-| Move the crosshair | 1.46 | 1.41 | 1.99 | 2.20 |
-| Trades and crosshair with 3 indicators and 10 drawings | 2.17 | - | 2.09 | 2.20 |
-| 60 trades a second on 50,000 bars | 2.17 | 2.11 | 0.72 | 1.50 |
-| Drag on 50,000 bars | 3.09 | 3.12 | 1.84 | 1.81 |
-| Trades with 3 indicators and 10 drawings on 50,000 bars | 2.13 | - | 1.77 | 1.28 |
-| 4 charts, 60 trades a second each | 3.21 | 3.28 | 2.56 | 3.07 |
-| 9 charts, 60 trades a second each | 4.06 | 4.04 | 3.42 | 4.12 |
+| 60 trades a second | 1.76 + 2.23 = **3.99** | 1.68 + 2.25 = **3.93** | 1.88 + 1.68 = **3.56** (draws 50% of frames) | 1.91 + 1.78 = **3.69** (draws 50% of frames) |
+| Drag with the mouse | 1.83 + 3.02 = **4.85** | 1.82 + 3.04 = **4.86** | 2.12 + 2.87 = **4.99** | 2.21 + 2.49 = **4.70** |
+| Flick with a finger | 1.77 + 2.45 = **4.22** | 1.74 + 2.50 = **4.24** | 1.81 + 2.76 = **4.57** | 2.13 + 2.44 = **4.57** |
+| Zoom with the wheel | 1.91 + 2.65 = **4.56** | 1.82 + 2.60 = **4.42** | 2.13 + 2.95 = **5.08** | 2.74 + 2.74 = **5.48** |
+| Move the crosshair | 1.75 + 2.14 = **3.89** | 1.70 + 2.13 = **3.83** | 2.37 + 2.33 = **4.70** | 2.22 + 2.82 = **5.04** |
+| Trades and crosshair with 3 indicators and 10 drawings | 2.05 + 2.12 = **4.17** | - | 3.61 + 2.61 = **6.22** | 2.76 + 2.79 = **5.55** |
+| 60 trades a second on 50,000 bars | 1.70 + 2.15 = **3.85** | 1.68 + 2.26 = **3.94** | 31.1 + 1.53 = **32.6** (draws 84% of frames) | 4.01 + 1.65 = **5.66** (draws 51% of frames) |
+| Drag on 50,000 bars | 1.84 + 3.17 = **5.01** | 1.83 + 3.10 = **4.93** | 2.04 + 2.68 = **4.72** | 2.01 + 2.46 = **4.47** |
+| Trades with 3 indicators and 10 drawings on 50,000 bars | 1.91 + 2.16 = **4.07** | - | 133 + 3.49 = **136** | 15.0 + 1.50 = **16.5** (draws 52% of frames) |
+| 4 charts, 60 trades a second each | 1.66 + 3.20 = **4.86** | 1.57 + 3.17 = **4.74** | 2.99 + 2.74 = **5.73** (draws 50% of frames) | 2.43 + 3.21 = **5.64** (draws 50% of frames) |
+| 9 charts, 60 trades a second each | 1.10 + 4.24 = **5.34** | 0.87 + 3.95 = **4.82** | 4.51 + 3.55 = **8.06** (draws 50% of frames) | 2.75 + 4.53 = **7.28** (draws 51% of frames) |
 
 ### Everything else
 
 |  | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| Trades taken a second, thousands | 1,784 | 7,671 | 63 | 99 |
-| Load 2,000 bars, ms | 0.83 | 0.84 | 4.67 | 7.70 |
-| Load 50,000 bars, ms | 5.25 | 5.12 | 46.6 | 92.4 |
-| Load 200,000 bars, ms | 6.12 | 6.54 | 179 | 357 |
-| Memory with 50,000 bars, MB | 51.8 | 51.6 | 109 | 68.4 |
-| First chart, candles only, server on the same machine, ms | 67.5 | 64.5 | 77.5 | 72.6 |
-| First chart, candles only, 10 Mbit/s and 40 ms, ms | 379 | 291 | 177 | 179 |
+| Trades taken a second, thousands | 1,783 | 7,774 | 52 | 97 |
+| Load 2,000 bars, ms | 0.70 | 0.75 | 4.91 | 8.56 |
+| Load 50,000 bars, ms | 4.44 | 4.88 | 46.2 | 94.3 |
+| Load 200,000 bars, ms | 6.47 | 7.29 | 178 | 358 |
+| Memory with 50,000 bars, MB | 54.0 | 52.2 | 99.5 | 68.0 |
+| First chart, candles only, server on the same machine, ms | 68.0 | 65.7 | 76.5 | 73.0 |
+| First chart, candles only, 10 Mbit/s and 40 ms, ms | 378 | 280 | 179 | 183 |
 
 ### Download size, KB
 
@@ -162,14 +170,21 @@ processor.
 
 <!-- software -->
 
-Taken on 2026-12-27 at commit `7701c8c` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 3 rounds, 1 seconds a run. The screen showed 60 / 60 / 60 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
+Taken on 2026-12-27 at commit `7a6a83c` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 3 rounds, 1 seconds a run. The screen showed 60 / 60 / 60 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
 
-| mean milliseconds a frame | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
+| time the page is taken, mean milliseconds a frame | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 4.70 | 4.69 | 3.42 | 3.12 |
-| Drag with the mouse | 3.31 | 3.28 | 3.46 | 3.22 |
-| Move the crosshair | 2.35 | 2.37 | 2.55 | 1.62 |
-| Trades and crosshair with 3 indicators and 10 drawings | 4.74 | - | 4.70 | 3.92 |
+| 60 trades a second | 4.66 | 4.62 | 4.12 | 4.42 |
+| Drag with the mouse | 3.30 | 3.29 | 4.36 | 4.85 |
+| Move the crosshair | 4.69 | 4.62 | 3.48 | 1.87 |
+| Trades and crosshair with 3 indicators and 10 drawings | 4.82 | - | 5.61 | 5.55 |
+
+| processor time, page + graphics process = both, milliseconds a frame | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
+| --- | --: | --: | --: | --: |
+| 60 trades a second | 1.65 + 31.8 = **33.5** | 1.74 + 31.7 = **33.4** | 5.44 + 2.24 = **7.68** | 5.75 + 3.03 = **8.78** |
+| Drag with the mouse | 1.39 + 31.0 = **32.4** | 1.39 + 30.5 = **31.9** | 6.03 + 2.42 = **8.45** | 6.13 + 3.03 = **9.16** |
+| Move the crosshair | 1.81 + 32.8 = **34.6** | 1.87 + 32.3 = **34.2** | 5.21 + 2.98 = **8.19** | 2.71 + 4.24 = **6.95** |
+| Trades and crosshair with 3 indicators and 10 drawings | 1.92 + 33.4 = **35.3** | - | 8.17 + 2.41 = **10.6** | 6.78 + 2.81 = **9.59** |
 
 | frames lost, percent | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
@@ -189,23 +204,57 @@ Taken on 2026-12-27 at commit `7701c8c` on an Apple M3 Pro with macOS 27.0.1, Ch
   axes. Everything else is as each library comes: `nalgo-charts` glides prices for 40 ms after a trade,
   nalgo-charts and KLineChart write the prices of a bar over the chart, and KLineChart has volume in a
   pane of its own.
-- Mouse, wheel and touch are the events a browser sends, made in the page, one a frame.
+- The real mouse is kept away from the charts, as one that rests over the window would turn a crosshair on.
+- Mouse, wheel and touch are the events a browser sends, made in the page, one a frame. They come before
+  anything a chart does in that frame, as in a browser, so every library draws every move.
+- A drag or a crosshair move changes the picture in every frame for all of them. With 60 trades a second on
+  a screen of 120 frames, the other two draw 60 pictures and nalgo-charts 120, as it glides to the new price.
 - The page is taken from the start of a frame until the browser has the picture. That includes waiting
   for the browser, as the page can do nothing else meanwhile.
 - Compare the libraries within a row, not one row with another. A processor slows down when it has little
   to do: here the same fixed sum took 1.9 to 2.4 ms in the frames of one chart and 1.2 ms in those of nine.
   That is why nine charts can show less time than one. It can also make the lighter library of a row look
   slower than it is.
-- The indicators are three EMAs, RSI and MACD, and the drawings ten trend lines. Lightweight Charts has
-  neither built in, so the suite works the values out for it, only for the newest bar on a trade, and
-  draws the lines as a series primitive. That code is in its figures and in no download size.
+- A trade goes to each library through the call its docs name for live data, and never loads the bars
+  again: `chart.tick` here, [`series.update`](https://tradingview.github.io/lightweight-charts/docs) for each
+  series of Lightweight Charts, and the callback of
+  [`subscribeBar`](https://klinecharts.com/en-US/guide/data-integration) in KLineChart.
 - Loading is the time the page is busy from the call until the bars show. The objects a library takes
   are made before.
 - Memory is what the page and the graphics process hold more after 50,000 bars than before, once the
   suite has let go of its own copies.
 - The size is that of each library alone, bundled and minified with esbuild, and compressed by the same two
   programs for all.
-- The charts of each library live in `bench/web/adapters`. A better way to use one of them is welcome.
+- The charts of each library live in `bench/web/adapters`, in the build its package
+  gives by default. A better way to use one of them is welcome.
+
+### How indicators and drawings are made
+
+Every chart gets EMA 9, 21 and 50, RSI 14, MACD 12, 26, 9 and ten trend lines at the same places.
+
+| | nalgo-charts | Lightweight Charts | KLineChart |
+| --- | --- | --- | --- |
+| Indicators | three scripts in its indicator language, run by its language module | it has none: the suite works the values out, as an app would, and gives them to 6 line and 1 histogram series | its built-in `EMA`, `RSI` and `MACD` |
+| On a trade | works out the newest bar | the suite works out the newest bar and calls `update` on all 9 series | works them out itself |
+| Trend lines | its `segment` drawing | it has none: a series primitive for each line, which its docs name for drawing tools | its built-in `segment` overlay |
+
+The code the suite adds for Lightweight Charts is in its times and in no download size.
+
+### Long histories
+
+Lightweight Charts slows down with 50,000 bars although a trade only updates the newest one. The call
+itself is quick, 0.7 ms for candles and volume; the picture after it goes through every bar of each series
+again. A page with only its own standalone build, set up as its docs show, takes 14 ms a frame for the same
+trades. `enableConflation`, its option for long histories, changes nothing here, as it joins bars only once
+they are less than half a pixel wide. An app that keeps fewer bars loaded does not have this cost.
+
+### What the graphics process does
+
+Most of that time is the browser taking over one canvas and showing it, not the chart. In a test at 60
+frames a second without a window, 2.3 of 2.7 ms of a drag stayed with all triangles and uploads of
+nalgo-charts left out and only an empty picture handed over.
+The first four charts of a page draw straight on their own canvas, so nothing is copied from a shared one,
+and there is no antialiasing by the graphics card.
 
 ## The engine alone
 

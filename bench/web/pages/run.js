@@ -1,7 +1,8 @@
 // One page for one scenario of one library, driven by the runner or by the page of the suite
 import { ENGINES } from '../engines.js'
 import { quantile, refresh, run, shown, sum } from '../measure.js'
-import { barsOf, LOADS, SCENARIOS, SPACING, stage } from '../scenarios.js'
+import { barsOf, LOADS, pointer, SCENARIOS, SPACING, stage } from '../scenarios.js'
+import { guard } from './guard.js'
 import { walk } from '../../../packages/web/test/walk.js'
 
 const LOAD_RUNS = 5
@@ -17,6 +18,7 @@ let clock = 0
 window.bench = {
   /** Makes the charts and runs the scenario for `warm` milliseconds that do not count. */
   async prepare(engine, name, warm) {
+    guard(box)
     staged = await stage(await ENGINES[engine].load(), name, box)
     await shown()
     period = await refresh()
@@ -29,27 +31,32 @@ window.bench = {
   },
 
   async go(ms) {
-    const [before, from] = [staged.taken(), performance.now()]
-    // Looked at between frames, to know that the chart moved all along
+    const [before, sent, from] = [staged.taken(), staged.sent(), performance.now()]
+    // Looked at between frames, to know that the chart moved. KLineChart tells whole bars, so the slow end
+    // of a glide shows the same place more than once
     const places = []
     const look = setInterval(() => places.push(JSON.stringify(window.bench.range())), ms / 10)
     const figures = sum(await run(ms, step), period)
     clearInterval(look)
-    if (SCENARIOS[staged.name].moves && new Set(places).size < places.length / 2) {
+    if (SCENARIOS[staged.name].moves && new Set(places).size < places.length / 4) {
       throw new Error(`${staged.name}: the chart did not move`)
     }
+    figures.inputs = staged.sent() - sent
     const trades = staged.taken() - before
-    if (trades > 0) figures.trades_per_s = (trades / (performance.now() - from)) * 1000
+    figures.trades = trades
+    if (staged.name === 'burst') figures.trades_per_s = (trades / (performance.now() - from)) * 1000
     return figures
   },
 
   range: () => staged.charts[0].range(),
+  pointer: () => pointer(box),
 
   /**
    * Milliseconds the page is busy with bars it is handed until they show, by count of bars. The time
    * on the clock would end with a frame of the screen, whatever the library does.
    */
   async loads(engine) {
+    guard(box)
     const adapter = await ENGINES[engine].load()
     const cell = document.createElement('div')
     box.replaceChildren(cell)
@@ -79,6 +86,7 @@ window.bench = {
 
   /** Shows bars and lets go of every copy the suite itself has of them. */
   async hold(engine, count) {
+    guard(box)
     const adapter = await ENGINES[engine].load()
     const cell = document.createElement('div')
     box.replaceChildren(cell)

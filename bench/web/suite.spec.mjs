@@ -68,6 +68,115 @@ test('drawing that comes before the suite in a frame is counted', async ({ page 
   expect(work).toBeGreaterThan(4)
 })
 
+// A library that waits for the next frame would else draw half as often as one that glides
+test('every library draws a move in the frame it came in', async ({ page }) => {
+  test.setTimeout(60_000)
+  for (const engine of Object.keys(ENGINES)) {
+    for (const name of ['drag', 'crosshair']) {
+      await open(page, 'run.html')
+      await page.waitForFunction(() => window.bench)
+      const { frames, pictures, inputs } = await page.evaluate(
+        async ([engine, name]) => {
+          await window.bench.prepare(engine, name, 200)
+          return window.bench.go(800)
+        },
+        [engine, name],
+      )
+      expect(inputs, `${engine} ${name}`).toBe(frames)
+      expect(pictures / frames, `${engine} ${name}`).toBeGreaterThan(0.9)
+    }
+  }
+})
+
+// The suite makes its own events, so they are held against those of a real mouse and a real finger
+test('input comes as a browser delivers it', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true })
+  const page = await context.newPage()
+  await page.goto('run.html')
+  await page.waitForFunction(() => window.bench)
+  await page.evaluate(() => {
+    const box = document.querySelector('#box')
+    box.style.touchAction = 'none'
+    window.seen = []
+    const kinds = ['over', 'enter', 'down', 'move', 'up', 'out', 'leave'].flatMap((k) => [
+      `pointer${k}`,
+      `mouse${k}`,
+    ])
+    for (const kind of [...kinds, 'wheel', 'touchstart', 'touchmove', 'touchend']) {
+      box.addEventListener(kind, ({ type, target, buttons, pointerType }) => {
+        window.seen.push([type, target.id, buttons, pointerType].join(' '))
+      })
+    }
+  })
+  const seen = () => page.evaluate(() => window.seen.splice(0))
+  const pause = () => page.waitForTimeout(100)
+  const mouse = [
+    () => page.mouse.move(300, 200),
+    () => page.mouse.move(320, 210),
+    () => page.mouse.down(),
+    () => page.mouse.move(340, 220),
+    () => page.mouse.wheel(0, 30),
+  ]
+  const real = []
+  for (const act of mouse) {
+    await act()
+    await pause()
+    real.push(await seen())
+  }
+  await page.mouse.up()
+  await page.mouse.move(-1, -1)
+  const tools = await context.newCDPSession(page)
+  for (const [type, x] of [
+    ['touchStart', 300],
+    ['touchMove', 340],
+    ['touchEnd', null],
+  ]) {
+    await pause()
+    await seen()
+    const touchPoints = x === null ? [] : [{ x, y: 200 }]
+    await tools.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await pause()
+    real.push(await seen())
+  }
+  const made = await page.evaluate(() => {
+    const { mouse, wheel, touch } = window.bench.pointer()
+    const acts = [
+      () => mouse('move', 300, 200),
+      () => mouse('move', 320, 210),
+      () => mouse('down', 320, 210, 1),
+      () => mouse('move', 340, 220, 1),
+      () => wheel(30, 340, 220),
+      () => touch('down', 300, 200),
+      () => touch('move', 340, 200),
+      () => touch('up', 340, 200),
+    ]
+    return acts.map((act) => (act(), window.seen.splice(0)))
+  })
+  expect(made).toEqual(real)
+  await context.close()
+})
+
+test('a mouse that rests over the window reaches no chart', async ({ page }) => {
+  await open(page, 'run.html')
+  await page.waitForFunction(() => window.bench)
+  await page.evaluate(() => window.bench.prepare('lightweight', 'crosshair', 0))
+  await page.evaluate(() => {
+    window.real = 0
+    window.made = 0
+    for (const name of ['pointerover', 'mouseenter', 'mousemove', 'mousedown', 'wheel']) {
+      for (const node of document.querySelectorAll('#box *')) {
+        node.addEventListener(name, ({ isTrusted }) => (isTrusted ? window.real++ : window.made++))
+      }
+    }
+  })
+  await page.mouse.move(400, 300)
+  await page.mouse.move(420, 310)
+  await page.mouse.wheel(0, 20)
+  await page.evaluate(() => window.bench.go(200))
+  expect(await page.evaluate(() => window.real)).toBe(0)
+  expect(await page.evaluate(() => window.made)).toBeGreaterThan(0)
+})
+
 // A screen of 120 frames a second gets through the start of a run in half the time
 test('every chart that is dragged moves on a fast screen too', async ({ page }) => {
   test.setTimeout(60_000)
