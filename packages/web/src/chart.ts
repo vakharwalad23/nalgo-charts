@@ -355,9 +355,13 @@ export class Chart {
     return JSON.parse(this.#engine.out() || '{}') as ChartState
   }
 
-  /** Puts back a saved state, with the bars loaded; false when it does not read. */
+  /**
+   * Puts back a saved state, with the bars loaded; false when it does not read. One that names
+   * indicators waits for their language, any other is back at once.
+   */
   async restoreState(state: ChartState): Promise<boolean> {
-    if (this.has('indicators')) await this.indicators.load()
+    const plugins = (state.plugins ?? {}) as object
+    if (this.has('indicators') && 'indicators' in plugins) await this.indicators.load()
     return !this.#gone && this.#restore(state)
   }
 
