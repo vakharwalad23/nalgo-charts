@@ -260,7 +260,7 @@ export const styles = css`
     padding: 2px;
     overflow-y: auto;
   }
-  .page > .status {
+  .page > .found {
     flex: none;
     max-height: 80px;
     overflow-y: auto;

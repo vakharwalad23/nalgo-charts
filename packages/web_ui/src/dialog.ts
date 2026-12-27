@@ -84,7 +84,7 @@ export abstract class DeckDialog<Answer = void> extends DeckPart {
           ${iconButton('close', this.word('close'), () => this.close())}
         </div>
         <div class="body">${body}</div>
-        ${status ? html`<div class="status">${status}</div>` : nothing}
+        ${status ? html`<div class="found">${status}</div>` : nothing}
         ${actions ? html`<div class="actions">${actions}</div>` : nothing}
       </div>
     </dialog>`
