@@ -41,6 +41,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `docs/web.md` | the chart on a web page: first chart, live data, frameworks, content security policy |
 | `docs/flutter.md` | the chart in a Flutter app: first chart, live data, input, libraries |
 | `docs/builds.md` | builds with a chosen set of plugins and their sizes |
+| `docs/release.md` | what a release waits for, and the devices it was tried on |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |

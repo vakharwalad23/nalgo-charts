@@ -73,6 +73,7 @@ if grep -rlaE '/Users/|/home/|/root/|\.cargo/registry' "$out"; then
   echo "these libraries name folders of this machine" >&2
   exit 1
 fi
+node scripts/android-pages.mjs "$out"
 
 {
   echo '{'

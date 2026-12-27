@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:code_assets/code_assets.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nalgo_charts/src/native/cargo.dart';
@@ -28,6 +29,11 @@ void main() {
     expect(list.fileFor('x86_64-pc-windows-msvc'), endsWith('windows-gnu.dll'));
     expect(list.fileFor('aarch64-pc-windows-msvc'), isNull);
     expect('${list.home}', endsWith('/releases/download/v1.2.3/'));
+  });
+
+  test('a library built from source fits the 16 KB pages of Android', () {
+    expect(linkArguments(OS.android), ['-Clink-arg=-Wl,-z,max-page-size=16384']);
+    expect(linkArguments(OS.linux), isEmpty);
   });
 
   test('a library is taken once, checked, and kept', () async {

@@ -60,6 +60,9 @@
       "optional": true
     }
   },
+  "scripts": {
+    "prepublishOnly": "make -C ../.. release-check"
+  },
   "devDependencies": {
     "@angular/common": "22.3.4",
     "@angular/compiler": "22.3.4",
