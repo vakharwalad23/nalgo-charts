@@ -49,7 +49,8 @@ It does not know whether the picture is right. Each run leaves about fifty pictu
 | `wait`, `picture` | Waits `s` seconds, or saves the screen under `name` |
 
 `on` is the exact name of an element, `has` a part of it. A step with `unless` is left out when an element
-of that name is there, as phones and tablets differ.
+of that name is there, as phones and tablets differ. `nth` says which field is meant on Android before 9,
+where Flutter gives fields no names.
 
 ## Browsers
 
@@ -64,3 +65,15 @@ Chrome and Firefox open no window. Safari opens one, and first wants `safaridriv
 differences to a phone: a mouse drags and draws, a pinch is the wheel events of a trackpad, and turning the
 device is a window of another shape. Safari takes no finger from a test, so there the button for the newest
 bar stands in for the double tap, and the theme is set on the controls instead of on the Mac.
+
+## Desktop
+
+The same list runs in the example as a macOS or Windows app, with the library of `dist/libraries`:
+
+```bash
+make test-desktop SYSTEM=macos
+```
+
+It opens one window and leaves your mouse alone: Flutter's own test tools make the clicks, drags and
+pinches inside the app, so this does not try how the system delivers them. The pictures are drawn from what
+the window shows. There is a button for the double tap, and nothing to rotate.
