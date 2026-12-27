@@ -116,7 +116,7 @@ Taken on 2026-12-27 at commit `7a6a83c` on an Apple M3 Pro with macOS 27.0.1, Ch
 | Drag, processor time of the page + the graphics process, ms a frame | 1.83 + 3.02 = **4.85** | 1.82 + 3.04 = **4.86** | 2.12 + 2.87 = **4.99** | 2.21 + 2.49 = **4.70** |
 | Load 200,000 bars, ms | 6.47 | 7.29 | 178 | 358 |
 | First chart on a line of 10 Mbit/s, ms | 378 | 280 | 179 | 183 |
-| Download, KB with Brotli | 371.4 | 113.7 | 46.3 | 54.0 |
+| Download, KB with Brotli | 372.8 | 115.0 | 46.3 | 54.0 |
 
 The first five rows are the mean time the page is taken in a frame. Lightweight Charts and the core have no indicators or drawing tools built in; KLineChart and the full build do.
 
