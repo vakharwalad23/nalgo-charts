@@ -1,35 +1,86 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nalgo_charts/nalgo_charts.dart';
 import 'package:nalgo_charts_ui/nalgo_charts_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
-void main() => runApp(const Example());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final folder = kIsWeb ? '' : (await getApplicationSupportDirectory()).path;
+  runApp(Example(storage: LocalChartStorage(folder)));
+}
 
-/// Three made-up companies.
+/// Three made-up companies, each in a time zone of its own.
 const List<ChartSymbol> symbols = [
-  ChartSymbol(id: 'acme', label: 'ACME', name: 'Acme Works'),
-  ChartSymbol(id: 'birch', label: 'BIRCH', name: 'Birch Mills'),
+  ChartSymbol(id: 'acme', label: 'ACME', name: 'Acme Works', zone: 'America/New_York'),
+  ChartSymbol(id: 'birch', label: 'BIRCH', name: 'Birch Mills', zone: 'Asia/Kolkata'),
   ChartSymbol(id: 'cobalt', label: 'COBALT', name: 'Cobalt Shipping'),
 ];
 
-/// An app around one chart.
+/// An app around one chart, four charts, or one with 50,000 bars.
 class Example extends StatefulWidget {
-  /// The app.
-  const Example({super.key});
+  /// The app; what is set up on its charts is kept in `storage`.
+  const Example({super.key, required this.storage});
+
+  /// Where the charts keep their setup.
+  final ChartStorage storage;
 
   @override
   State<Example> createState() => _ExampleState();
 }
 
+enum _Screen {
+  one('One chart', 1),
+  four('Four charts', 4),
+  many('50,000 bars', 1);
+
+  const _Screen(this.title, this.charts);
+
+  final String title;
+  final int charts;
+}
+
 class _ExampleState extends State<Example> {
-  late final ChartDeck _deck = ChartDeck(
-    source: ChartSource(bars: madeUpBars, search: _search, trades: madeUpTrades),
-    symbol: symbols.first,
-    onOrder: _order,
-    onError: (error, stack) => debugPrint('$error\n$stack'),
-  );
+  _Screen _screen = _Screen.one;
+  late List<ChartDeck> _decks = _open(_Screen.one);
+
+  List<ChartDeck> _open(_Screen screen) => [
+    for (var i = 0; i < screen.charts; i++)
+      ChartDeck(
+        source: ChartSource(
+          bars: screen == _Screen.many ? _manyBars : madeUpBars,
+          search: _search,
+          trades: madeUpTrades,
+        ),
+        symbol: symbols[i % symbols.length],
+        storage: widget.storage,
+        prefix: '${screen.name}-$i',
+        timeframes: const ['1s', '1m', '5m', '1h', '1d', '1mo'],
+        onOrder: _order,
+        onError: (error, stack) => debugPrint('$error\n$stack'),
+      ),
+  ];
+
+  void _show(_Screen screen) {
+    final before = _decks;
+    setState(() {
+      _screen = screen;
+      _decks = _open(screen);
+    });
+    // The views let go of the old charts in the frame this asks for
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final deck in before) {
+        deck.dispose();
+      }
+    });
+  }
+
+  Future<ChartHistory> _manyBars(ChartSymbol symbol, String timeframe, {DateTime? before}) =>
+      madeUpBars(symbol, timeframe, before: before, count: 50000);
+
   final GlobalKey<ScaffoldMessengerState> _messages = GlobalKey();
 
   Future<List<ChartSymbol>> _search(String text) async => [
@@ -48,7 +99,9 @@ class _ExampleState extends State<Example> {
 
   @override
   void dispose() {
-    _deck.dispose();
+    for (final deck in _decks) {
+      deck.dispose();
+    }
     super.dispose();
   }
 
@@ -60,7 +113,40 @@ class _ExampleState extends State<Example> {
     theme: ThemeData.light(),
     darkTheme: ThemeData.dark(),
     home: Scaffold(
-      body: SafeArea(child: ChartDeckView(deck: _deck)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                for (final screen in _Screen.values)
+                  TextButton(
+                    onPressed: screen == _screen ? null : () => _show(screen),
+                    child: Text(screen.title),
+                  ),
+              ],
+            ),
+            Expanded(
+              child: _screen == _Screen.four
+                  ? Column(
+                      children: [
+                        for (final row in [0, 2])
+                          Expanded(
+                            child: Row(
+                              children: [
+                                for (final deck in _decks.sublist(row, row + 2))
+                                  Expanded(
+                                    child: ChartDeckView(key: ObjectKey(deck), deck: deck),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    )
+                  : ChartDeckView(key: ObjectKey(_decks.first), deck: _decks.first),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -73,16 +159,22 @@ double _priceAt(ChartSymbol symbol, int ms) {
   final hours = ms / 3600000 + seed;
   final wander =
       sin(hours / 700) * 14 + sin(hours / 90) * 6 + sin(hours / 11) * 2.5 + sin(hours * 1.7) * 0.8;
-  return 100 + seed / 20 + wander + _noise(ms ~/ 15000 + seed) * 0.5;
+  final ripple = sin(ms / 23000) * 0.12 + sin(ms / 5100) * 0.05 + _noise(ms ~/ 125 + seed) * 0.1;
+  return 100 + seed / 20 + wander + ripple;
 }
 
-/// 1,500 bars of a symbol up to now, or up to a time.
-Future<ChartHistory> madeUpBars(ChartSymbol symbol, String timeframe, {DateTime? before}) async {
+/// Bars of a symbol up to now, or up to a time.
+Future<ChartHistory> madeUpBars(
+  ChartSymbol symbol,
+  String timeframe, {
+  DateTime? before,
+  int count = 1500,
+}) async {
   final step = timeframeMs(timeframe)!;
   final now = DateTime.now().millisecondsSinceEpoch;
   final end = before == null ? now ~/ step : before.millisecondsSinceEpoch ~/ step - 1;
   return ChartHistory.of([
-    for (var i = end - 1499; i <= end; i++)
+    for (var i = end - count + 1; i <= end; i++)
       () {
         final path = [
           for (var part = 0; part <= 8; part++) _priceAt(symbol, i * step + part * step ~/ 8),
@@ -93,7 +185,7 @@ Future<ChartHistory> madeUpBars(ChartSymbol symbol, String timeframe, {DateTime?
           high: path.reduce(max),
           low: path.reduce(min),
           close: path.last,
-          volume: 400 + 600 * (path.reduce(max) - path.reduce(min)),
+          volume: step / 200 * (0.6 + 0.2 * (path.reduce(max) - path.reduce(min))),
         );
       }(),
   ], lastForming: before == null);
@@ -106,6 +198,6 @@ Stream<ChartTrade> madeUpTrades(ChartSymbol symbol) =>
       return (
         time: now,
         price: _priceAt(symbol, now.millisecondsSinceEpoch) + _noise(i) * 0.1,
-        volume: 5 + 20 * (_noise(i) + 0.5),
+        volume: 0.4 + 0.8 * (_noise(i) + 0.5),
       );
     });
