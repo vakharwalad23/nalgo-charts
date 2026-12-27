@@ -23,6 +23,7 @@ class ChartView extends StatefulWidget {
     required this.label,
     this.fontFamily,
     this.describe,
+    this.onKey,
   });
 
   /// The chart.
@@ -33,6 +34,9 @@ class ChartView extends StatefulWidget {
 
   /// Writes what a screen reader hears after the label, to translate it; English when null.
   final String Function(ChartSummary summary)? describe;
+
+  /// Gets each key pressed on the chart before the chart does; true keeps it from the chart.
+  final bool Function(KeyEvent event)? onKey;
 
   /// Face for text the engine's own letters cannot write; the system's when null.
   final String? fontFamily;
@@ -306,7 +310,9 @@ class _ChartViewState extends State<ChartView> {
           if (event is KeyUpEvent) {
             return KeyEventResult.ignored;
           }
-          return c.key(event) ? KeyEventResult.handled : KeyEventResult.ignored;
+          return (widget.onKey?.call(event) ?? false) || c.key(event)
+              ? KeyEventResult.handled
+              : KeyEventResult.ignored;
         },
         // A finger on the chart moves the chart, never a page that scrolls around it
         child: RawGestureDetector(
