@@ -5,7 +5,8 @@ export type {
   IndicatorSummary,
   WasmSource,
 } from '../wasm/nalgo_chart.mjs'
-export { createChart, type Chart, type ChartState } from './chart.js'
+export type { ChartState } from './base.js'
+export { createChart, type Chart, type CreateOptions } from './chart.js'
 export type {
   Anchor,
   ChartEventName,
@@ -16,15 +17,7 @@ export type {
   ShapeEvent,
 } from './events.js'
 export type { Dash, Look } from './look.js'
-export type {
-  Bar,
-  Bars,
-  ChartOptions,
-  ChartType,
-  CreateOptions,
-  Magnet,
-  ScaleMode,
-} from './options.js'
+export type { Bar, Bars, ChartOptions, ChartType, Magnet, ScaleMode } from './options.js'
 export type { Drawing, DrawingChange, DrawingStyle, DrawingTool } from './drawings.js'
 export { IndicatorError, type IndicatorSettings } from './indicators.js'
 export type { PluginName } from './plugins.js'

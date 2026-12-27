@@ -2,12 +2,18 @@
 // go in and out of its memory. The memory can grow in any call, which detaches the views over it,
 // so a view is taken after the call and used before the next one.
 
-import { loadChart, type ChartModule, type WasmSource } from '../wasm/nalgo_chart.mjs'
+import {
+  loadChart,
+  type ChartModule,
+  type IndicatorCheck,
+  type IndicatorOptions,
+  type WasmSource,
+} from '../wasm/nalgo_chart.mjs'
+import { zoneOffsets } from '../wasm/zone.mjs'
+import type { ChartCalls, Handle } from './calls.js'
 
-type Handle = number
-
-/** What every build of the chart module exports. */
-interface CoreExports {
+/** What only a module with memory of its own exports. */
+interface MemoryExports {
   memory: WebAssembly.Memory
   nalgo_chart_new(): Handle
   nalgo_chart_free(h: Handle): void
@@ -15,64 +21,12 @@ interface CoreExports {
   nalgo_chart_text_input(h: Handle, bytes: number): number
   nalgo_chart_out_text(h: Handle): number
   nalgo_chart_out_len(h: Handle): number
-  nalgo_chart_configure(h: Handle, periodMs: number, textLen: number): number
-  nalgo_chart_theme(
-    h: Handle,
-    bg: number,
-    grid: number,
-    text: number,
-    muted: number,
-    up: number,
-    down: number,
-    accent: number,
-    line: number,
-  ): void
-  nalgo_chart_resize(h: Handle, width: number, height: number): void
-  nalgo_chart_load(h: Handle, count: number, lastForming: number): void
-  nalgo_chart_catch_up(h: Handle, count: number, lastForming: number): number
-  nalgo_chart_prepend(h: Handle, count: number): number
-  nalgo_chart_tick(h: Handle, at: number, price: number, volume: number): number
-  nalgo_chart_quote(h: Handle, bid: number, ask: number, previousClose: number): number
-  nalgo_chart_set_trades(h: Handle, trades: number): void
   nalgo_chart_set_zones(h: Handle, shown: number, exchange: number): number
-  nalgo_chart_set_sessions(h: Handle, count: number): void
-  nalgo_chart_set_session_open(h: Handle, at: number): void
-  nalgo_chart_set_terms(h: Handle, textLen: number): number
-  nalgo_chart_set_volume(h: Handle, on: number): void
-  nalgo_chart_set_scale_mode(h: Handle, mode: number): void
-  nalgo_chart_set_chart_type(h: Handle, kind: number): void
-  nalgo_chart_set_magnet(h: Handle, mode: number): void
-  nalgo_chart_set_now(h: Handle, now: number): number
-  nalgo_chart_set_smoothing(h: Handle, ms: number): void
-  nalgo_chart_look(h: Handle, textLen: number): number
-  nalgo_chart_locale(h: Handle, textLen: number): number
   nalgo_chart_view(h: Handle): number
-  nalgo_chart_screen_price(h: Handle, top: number): number
-  nalgo_chart_reset_view(h: Handle): void
-  nalgo_chart_pane_share(h: Handle, textLen: number): number
-  nalgo_chart_set_pane_share(h: Handle, textLen: number, share: number): number
-  nalgo_chart_save_state(h: Handle): number
-  nalgo_chart_restore_state(h: Handle, textLen: number): number
-  nalgo_chart_undo(h: Handle): number
-  nalgo_chart_redo(h: Handle): number
-  nalgo_chart_pointer(
-    h: Handle,
-    kind: number,
-    id: number,
-    device: number,
-    x: number,
-    y: number,
-    at: number,
-  ): number
-  nalgo_chart_wheel(h: Handle, dx: number, dy: number, x: number, y: number, at: number): number
-  nalgo_chart_pinch(h: Handle, factor: number, x: number, y: number): number
-  nalgo_chart_key(h: Handle, textLen: number, modifiers: number, repeat: number): number
   nalgo_chart_cursor(h: Handle): number
-  nalgo_chart_holding(h: Handle): number
   nalgo_chart_next_event(h: Handle): number
   nalgo_chart_event_text(h: Handle): number
   nalgo_chart_event_text_len(h: Handle): number
-  nalgo_chart_advance(h: Handle, now: number): number
   nalgo_chart_render_scenes(h: Handle, scale: number): number
   nalgo_chart_wanted_texts(h: Handle): number
   nalgo_chart_supply_text(
@@ -96,65 +50,16 @@ interface CoreExports {
   nalgo_chart_atlas_rows(h: Handle): number
 }
 
-/** What a plugin adds; a build without the plugin has none of its exports. */
-interface PluginExports {
-  nalgo_chart_brick_size(h: Handle): number
-  nalgo_chart_set_bands(h: Handle, textLen: number): number
-  nalgo_chart_set_bands_visible(h: Handle, on: number): void
-  nalgo_chart_set_volume_profile(h: Handle, rows: number): void
-  nalgo_chart_set_compare(h: Handle, textLen: number, count: number, color: number): number
-  nalgo_chart_remove_compare(h: Handle, textLen: number): number
-  nalgo_chart_compare_tick(h: Handle, textLen: number, at: number, price: number): number
-  nalgo_chart_set_indicator(h: Handle, textLen: number): number
-  nalgo_chart_remove_indicator(h: Handle, textLen: number): number
-  nalgo_chart_set_indicator_visible(h: Handle, textLen: number, on: number): number
-  nalgo_chart_set_indicator_colors(h: Handle, textLen: number): number
-  nalgo_chart_set_patterns(h: Handle, scales: number, minQuality: number): void
-  nalgo_chart_focus_pattern(h: Handle, id: number): number
-  nalgo_chart_clear_pattern(h: Handle): number
-  nalgo_chart_copy_pattern(h: Handle): number
-  nalgo_chart_set_shapes(h: Handle, textLen: number): number
-  nalgo_chart_put_shape(h: Handle, textLen: number): number
-  nalgo_chart_remove_shape(h: Handle, textLen: number): number
-  nalgo_chart_set_drawings(h: Handle, textLen: number): number
-  nalgo_chart_drawings(h: Handle): number
-  nalgo_chart_set_tool(h: Handle, textLen: number): number
-  nalgo_chart_edit_drawings(h: Handle, textLen: number): number
-  nalgo_chart_copy_drawing(h: Handle): number
-  nalgo_chart_paste_drawing(h: Handle): number
-  nalgo_chart_start_replay(h: Handle, at: number): number
-  nalgo_chart_replay_step(h: Handle): number
-  nalgo_chart_replay_back(h: Handle): number
-  nalgo_chart_stop_replay(h: Handle): number
-  nalgo_chart_set_replay_pick(h: Handle, on: number): void
-  nalgo_chart_replay_shown(h: Handle): number
-  nalgo_chart_set_alert(h: Handle, textLen: number): number
-  nalgo_chart_remove_alert(h: Handle, textLen: number): number
-  nalgo_chart_set_lines(h: Handle, textLen: number): number
-  nalgo_chart_set_follow_exits(h: Handle, on: number): void
-  nalgo_chart_set_click_trade(h: Handle, side: number): void
-  nalgo_chart_set_trade_marks(h: Handle, textLen: number): number
-}
-
 /** The exports of the chart module. */
-export type ChartExports = CoreExports & Partial<PluginExports>
+export type ChartExports = MemoryExports & ChartCalls
 
-/** Bits an input or a trade answers with. */
-export const FLAG = {
-  redraw: 1,
-  needHistory: 2,
-  drawingsChanged: 4,
-  panesChanged: 8,
-  replayChanged: 32,
-  event: 64,
-  barOpened: 128,
-} as const
+const zones = new Map<string, Float64Array>()
 
-/** Numbers of one bar: time, open, high, low, close, volume. */
-export const BAR_FIELDS = 6
-
-/** Most bars one call takes. */
-export const MAX_BARS = 200_000
+const offsets = (zone: string): Float64Array => {
+  let pairs = zones.get(zone)
+  if (!pairs) zones.set(zone, (pairs = zoneOffsets(zone)))
+  return pairs
+}
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -179,7 +84,11 @@ export class Engine {
   /** Zero once the chart is gone, which every call takes for "do nothing". */
   h: Handle
 
-  constructor(readonly module: ChartModule) {
+  constructor(
+    readonly module: ChartModule,
+    /** Where the indicator module is, when it is not beside the package. */
+    private readonly indicators?: WasmSource,
+  ) {
     // The loader has checked the version of these exports
     this.x = module.exports as unknown as ChartExports
     this.h = this.x.nalgo_chart_new()
@@ -198,10 +107,37 @@ export class Engine {
     return value.length
   }
 
-  /** Room for `count` numbers in the number input, to fill before the next call. */
-  numbers(count: number): Float64Array {
+  /** Has `fill` write `count` numbers into the number input. */
+  numbers(count: number, fill: (to: Float64Array) => void): void {
     const at = this.x.nalgo_chart_numbers(this.h, count)
-    return at === 0 ? new Float64Array(count) : new Float64Array(this.x.memory.buffer, at, count)
+    if (at !== 0) fill(new Float64Array(this.x.memory.buffer, at, count))
+  }
+
+  /** The eight numbers of the view; none once the chart is gone. */
+  view(): ArrayLike<number> {
+    const at = this.x.nalgo_chart_view(this.h)
+    return at === 0 ? [] : new Float64Array(this.x.memory.buffer, at, 8)
+  }
+
+  /** Sets the zone times are shown in and the one of the exchange, null for the same. */
+  setZones(shown: string, exchange: string | null): void {
+    const first = offsets(shown)
+    const second = exchange === null ? new Float64Array(0) : offsets(exchange)
+    this.numbers(first.length + second.length, (to) => {
+      to.set(first)
+      to.set(second, first.length)
+    })
+    this.x.nalgo_chart_set_zones(this.h, first.length / 2, second.length / 2)
+  }
+
+  /** Loads the indicator language, once for all charts. */
+  loadIndicators(): Promise<void> {
+    return this.module.loadIndicators(this.indicators)
+  }
+
+  /** What compiling an indicator's text finds. */
+  check(source: string, options: IndicatorOptions): IndicatorCheck {
+    return this.module.check(source, options)
   }
 
   /** The text the last call wrote. */

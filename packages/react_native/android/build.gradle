@@ -1,0 +1,74 @@
+apply plugin: 'com.android.library'
+apply plugin: 'com.facebook.react'
+
+def fromApp(name, fallback) {
+  rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback
+}
+
+def nodePackage(name, from = rootDir) {
+  def script = "process.stdout.write(require('path').dirname(require.resolve('${name}/package.json')))"
+  providers.exec {
+    workingDir from
+    commandLine 'node', '-e', script
+  }.standardOutput.asText.get()
+}
+
+def skia = nodePackage('@shopify/react-native-skia')
+
+// The engine is built for these; an emulator of 32-bit x86 has none
+def built = ['arm64-v8a', 'armeabi-v7a', 'x86_64']
+def wanted = (findProperty('reactNativeArchitectures') ?: built.join(',')).split(',')
+
+android {
+  namespace 'io.github.vakharwalad23.nalgocharts'
+  compileSdk fromApp('compileSdkVersion', 36)
+  if (rootProject.ext.has('ndkVersion')) {
+    ndkVersion rootProject.ext.ndkVersion
+  }
+
+  defaultConfig {
+    minSdk fromApp('minSdkVersion', 24)
+    externalNativeBuild {
+      cmake {
+        abiFilters(*built.intersect(wanted as List))
+        arguments '-DANDROID_STL=c++_shared',
+          "-DREACT_NATIVE_DIR=${nodePackage('react-native')}",
+          "-DSKIA_DIR=${skia}/cpp",
+          "-DSKIA_LIBS=${nodePackage('react-native-skia-android', skia)}/libs",
+          '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+      }
+    }
+  }
+
+  externalNativeBuild {
+    cmake {
+      path 'CMakeLists.txt'
+    }
+  }
+
+  buildFeatures {
+    prefab true
+  }
+
+  packagingOptions {
+    // The app has these from React Native and Skia
+    jniLibs.excludes += [
+      '**/libc++_shared.so', '**/libfbjni.so', '**/libjsi.so', '**/libreactnative.so', '**/librnskia.so'
+    ]
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+def checkLibraries = tasks.register('checkLibraries', Exec) {
+  commandLine 'node', file('../check-libraries.cjs').path, 'android/'
+}
+tasks.named('preBuild') { dependsOn checkLibraries }
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation project(':shopify_react-native-skia')
+}

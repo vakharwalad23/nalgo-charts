@@ -3,7 +3,7 @@
 Two optional packages put a toolbar, drawing tools, indicators with an editor, settings, looks,
 replay, comparison, alerts and an order bar around the chart: `nalgo-charts-ui` for the web and
 `nalgo_charts_ui` for Flutter. Both show the same controls and save the same documents, so a reader
-finds their setup on either.
+finds their setup on either. There are none for React Native yet.
 
 A control shows only when the engine holds its plugin. The packages call no server, and an order is only
 an event for the app.

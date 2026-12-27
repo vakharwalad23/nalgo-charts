@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web test-react-native docs wasm web web-ui react-native react-native-sources react-native-apps flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -10,6 +10,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	npm --prefix packages/web ci --no-audit --no-fund
 	npm --prefix packages/web_ui ci --no-audit --no-fund
 	npm --prefix bench/web ci --no-audit --no-fund
+	npm --prefix packages/react_native ci --no-audit --no-fund
 	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
 	cd packages/flutter && flutter pub get
 	cd packages/flutter_ui && flutter pub get
@@ -24,7 +25,7 @@ LOADER = $(addprefix crates/nalgo-charts-ffi/web/,$(foreach m,nalgo_chart zone l
 BROWSERS = chromium webkit firefox
 
 check: ## format, lints, types, licenses and ASCII, all at once
-	@$(MAKE) --no-print-directory -j7 check-text check-format check-lints check-lints-published check-licenses check-web check-flutter
+	@$(MAKE) --no-print-directory -j8 check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native
 
 check-text:
 	scripts/ascii-check.sh
@@ -67,8 +68,12 @@ check-flutter: flutter-sources ui-sources
 	cd packages/flutter && flutter analyze
 	cd packages/flutter_ui && flutter analyze
 
+check-react-native: react-native-sources
+	cd packages/react_native && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check 'src/*.ts*' '!src/built_ins.ts' test example '*.json' '*.mjs' '*.cjs' README.md '!libraries.json'
+	cd packages/react_native && node_modules/.bin/tsc -p . --noEmit
+
 test: ## every test
-	@$(MAKE) --no-print-directory -j7 test-rust test-rust-published test-web test-package test-web-ui test-flutter test-bench
+	@$(MAKE) --no-print-directory -j8 test-rust test-rust-published test-web test-package test-web-ui test-flutter test-react-native test-bench
 
 test-rust:
 	cargo test --workspace --all-features --locked
@@ -101,6 +106,10 @@ test-flutter-web:
 	ln -sfn ../../../../wasm packages/flutter/test/assets/packages/nalgo_charts/wasm
 	cd packages/flutter && CHROME_EXECUTABLE="$$(cd ../web && node -p "require('@playwright/test').chromium.executablePath()")" \
 		flutter test --platform chrome test/web_engine_test.dart
+
+# What needs no phone; `make test-devices` draws and touches charts in simulators
+test-react-native: react-native-sources
+	cd packages/react_native && node --test 'test/*.test.mjs'
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
@@ -144,6 +153,23 @@ demo: web-ui ## the demo site, in dist/demo, and a page that serves it
 	node demo/build.mjs
 	@echo "http://127.0.0.1:4180/demo/index.html"
 	ROOT=dist PORT=4180 node packages/web/test/server.mjs
+
+RN = packages/react_native
+
+react-native: react-native-sources ## the npm package for React Native, in dist; needs what `make libraries` made
+	scripts/react-native-libraries.sh
+	node scripts/notices.mjs $(RN)
+	rm -rf $(RN)/dist
+	cd $(RN) && node_modules/.bin/tsc -p .
+	npm pack ./$(RN) --silent --pack-destination dist >/dev/null
+	mv dist/nalgo-charts-react-native-*.tgz dist/nalgo-charts-react-native.tgz
+
+react-native-sources:
+	scripts/react-native-sources.sh
+
+react-native-apps: react-native ## the example apps for React Native and Expo, in build/react-native
+	scripts/react-native-app.sh plain
+	scripts/react-native-app.sh expo
 
 FLUTTER = packages/flutter
 

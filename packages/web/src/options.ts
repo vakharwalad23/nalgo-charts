@@ -1,4 +1,3 @@
-import type { WasmSource } from '../wasm/nalgo_chart.mjs'
 import type { Look } from './look.js'
 import type { ChartSummary } from './summary.js'
 import type { Theme } from './theme.js'
@@ -72,19 +71,6 @@ export interface ChartOptions {
   describe?: ((summary: ChartSummary) => string) | null
   /** CSS font family of words the chart's own face cannot write, such as Hindi or Japanese. */
   font?: string
-}
-
-/** What is chosen once, when a chart is made. */
-export interface CreateOptions extends ChartOptions {
-  /** The chart module, when it is not beside the package: `nalgo-charts/core` has a smaller one. */
-  wasm?: WasmSource
-  /** The indicator module, when it is not beside the package. */
-  indicatorsWasm?: WasmSource
-  /**
-   * `auto` draws with the graphics card, and with the processor where there is none. `webgl2` and
-   * `canvas` choose one; without WebGL2 a chart uses `canvas` whatever is chosen.
-   */
-  renderer?: 'auto' | 'webgl2' | 'canvas'
 }
 
 const NO_BARS: Bars = []

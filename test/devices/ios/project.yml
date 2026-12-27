@@ -1,0 +1,32 @@
+name: Driver
+options:
+  deploymentTarget:
+    iOS: "15.1"
+settings:
+  CODE_SIGNING_ALLOWED: "NO"
+  SWIFT_VERSION: "5.0"
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.vakharwalad23.nalgocharts.driver
+      GENERATE_INFOPLIST_FILE: "YES"
+  Driver:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Driver]
+    dependencies:
+      - target: Host
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.vakharwalad23.nalgocharts.driver.tests
+      GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  Driver:
+    build:
+      targets:
+        Host: all
+        Driver: [test]
+    test:
+      targets: [Driver]

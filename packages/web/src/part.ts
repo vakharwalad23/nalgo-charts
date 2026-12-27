@@ -2,7 +2,8 @@
 // there do nothing. What an app hands over is kept on this side too, since a new timeframe starts the
 // module's chart over.
 
-import type { ChartExports, Engine } from './engine.js'
+import type { ChartCalls } from './calls.js'
+import type { Engine } from './engine.js'
 import type { Bars } from './options.js'
 
 /** What a plugin needs of its chart. */
@@ -26,7 +27,7 @@ export abstract class Part {
     this.host = host
   }
 
-  protected get x(): ChartExports {
+  protected get x(): ChartCalls {
     return this.host.engine.x
   }
 
