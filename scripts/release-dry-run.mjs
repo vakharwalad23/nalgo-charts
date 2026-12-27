@@ -1,5 +1,5 @@
 // Packages everything a release publishes, installs it into empty projects and draws a chart with each.
-// Nothing leaves this machine. Run through `make release-dry-run`, which builds the packages first
+// Nothing leaves this machine. Names of parts, such as `npm`, try only those. Run through `make release-dry-run`, which builds the packages first
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -90,15 +90,14 @@ const BARS = `window.loadBars = async (id, timeframe, before) => before ? [] : A
 const npm = async () => {
   const app = path.join(out, 'web')
   fs.mkdirSync(app)
-  const packed = []
   for (const folder of ['packages/web', 'packages/web_ui']) {
     const from = path.join(root, folder)
     const said = await run('npm', ['publish', '--dry-run', '--ignore-scripts'], from)
     const wrong = said.stderr.split('\n').filter((line) => line.startsWith('npm warn publish'))
     if (wrong.length > 0) throw new Error(wrong.join('\n'))
-    const { stdout } = await run('npm', ['pack', '--json', '--pack-destination', app], from)
-    packed.push(`./${JSON.parse(stdout)[0].filename}`)
+    await run('npm', ['pack', '--pack-destination', app], from)
   }
+  const packed = fs.readdirSync(app).map((name) => `./${name}`)
   write(path.join(app, 'package.json'), '{ "name": "first", "private": true, "type": "module" }\n')
   await run('npm', ['install', '--no-audit', '--no-fund', ...packed, VITE], app)
 
@@ -216,6 +215,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await expectLater(find.byType(ChartDeckView), matchesGoldenFile('../../flutter_controls.png'));
     await tester.pumpWidget(const SizedBox());
+    deck.dispose();
   });
 }
 `,
@@ -231,7 +231,11 @@ void main() {
 if (import.meta.main) {
   fs.rmSync(out, { recursive: true, force: true })
   fs.mkdirSync(out, { recursive: true })
-  const parts = { crates, npm, pub }
+  const all = { crates, npm, pub }
+  const chosen = process.argv.slice(2)
+  const parts = Object.fromEntries(
+    Object.entries(all).filter(([name]) => chosen.length === 0 || chosen.includes(name)),
+  )
   const done = await Promise.allSettled(Object.values(parts).map((part) => part()))
   done.forEach(({ status, value, reason }, i) => {
     if (status === 'fulfilled') console.log(`${value}: packed, installed and drawn`)

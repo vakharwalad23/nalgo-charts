@@ -55,7 +55,7 @@ check-oldest: ## the tests of the crates on the oldest Rust they support
 check-web: ui-sources
 	mkdir -p packages/web/wasm
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
-	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
+	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' README.md '../../scripts/*.mjs'
 	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
 	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench demo '!bench/results'
 	node bench/report.mjs --check

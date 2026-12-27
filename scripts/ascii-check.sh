@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 binary_globs=(
-  ':!:*.png' ':!:*.jpg' ':!:*.jpeg' ':!:*.gif' ':!:*.ico' ':!:*.pdf' ':!:*.zip'
+  ':!:*.png' ':!:*.jpg' ':!:*.jpeg' ':!:*.gif' ':!:*.webp' ':!:*.ico' ':!:*.pdf' ':!:*.zip'
   ':!:*.gz' ':!:*.woff' ':!:*.woff2' ':!:*.ttf' ':!:*.otf' ':!:*.parquet' ':!:*.mp4'
 )
 

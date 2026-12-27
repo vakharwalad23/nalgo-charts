@@ -70,6 +70,7 @@ make flutter  # what the Flutter package holds beside its sources
 make demo     # builds the demo site and serves it
 make bench    # every benchmark; opens windows for about 20 minutes
 make bench-check  # fails when the engine is clearly worse than its saved results
+make release-dry-run  # packs every package and draws with each in an empty project
 make help     # everything else
 ```
 
