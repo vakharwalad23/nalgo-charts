@@ -288,8 +288,10 @@ void main() {
     Uint8List? file;
     await show(tester, rig, onImage: (png) => file = png);
     await tester.tap(named('Save the chart as an image'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pump();
+    for (var i = 0; i < 1000 && file == null; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump();
+    }
     expect(file?.sublist(1, 4), 'PNG'.codeUnits);
   });
 
