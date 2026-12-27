@@ -12,3 +12,7 @@ The first release:
 - `nalgo-charts-react-native` for React Native and Expo, drawn with Skia, on iOS and Android.
 - `nalgo-charts-ui` and `nalgo_charts_ui`, ready-made controls for the web and Flutter.
 - An indicator language with 31 indicators, and an importer for Pine Script indicators.
+
+Known issues:
+
+- On a narrow chart the label of the highest price can cover a value in the legend.
