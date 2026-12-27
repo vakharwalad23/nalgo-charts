@@ -12,6 +12,8 @@ if [ test/devices/android/src/Driver.java -nt build/driver-android.apk ]; then
   test/devices/android/build.sh
 fi
 app=$("$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)/aapt2" dump packagename "$apk")
+# What an earlier run saved must not help or hurt this one
+$adb uninstall "$app" >/dev/null 2>&1 || true
 $adb install -r -t "$apk" >/dev/null
 $adb install -r -t build/driver-android.apk >/dev/null
 $adb shell am force-stop "$app"

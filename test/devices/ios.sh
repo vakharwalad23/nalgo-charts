@@ -6,6 +6,8 @@ device=$1 app=$2 steps=$(realpath "$3") out=$4
 mkdir -p "$out"
 id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl bootstatus "$device" -b >/dev/null
+# What an earlier run saved must not help or hurt this one
+xcrun simctl uninstall "$device" "$id" 2>/dev/null || true
 xcrun simctl install "$device" "$app"
 if [ -z "$(ls build/driver-ios/Build/Products/*.xctestrun 2>/dev/null)" ] ||
   [ test/devices/ios/Driver/Driver.swift -nt build/driver-ios/Build/Products ]; then

@@ -66,17 +66,21 @@ public class Driver extends Instrumentation {
       answer.putString("stream", "passed\n");
       finish(Activity.RESULT_OK, answer);
     } catch (Throwable error) {
-      answer.putString("stream", "failed: " + error + "\n");
+      StringBuilder said = new StringBuilder();
+      tell(root(), said);
+      picture("failed");
+      answer.putString("stream", "on screen:" + said + "\nfailed: " + error + "\n");
       finish(Activity.RESULT_CANCELED, answer);
     }
   }
 
   private void run(JSONObject step) throws Exception {
+    if (step.has("unless") && look(root(), step.getString("unless"), null) != null) return;
     long ms = Math.round(step.optDouble("s", 0) * 1000);
     switch (step.getString("do")) {
       case "wait": SystemClock.sleep(ms); break;
       case "tap": {
-        Rect box = box(find(step));
+        Rect box = settled(step);
         tap(box.exactCenterX(), box.exactCenterY());
         break;
       }
@@ -97,6 +101,21 @@ public class Driver extends Instrumentation {
       case "flick": move(at(step, "from"), at(step, "to"), 0, 120, 0); break;
       case "pinch": pinch(step); break;
       case "type": shell("input text " + step.getString("text").replace(" ", "%s")); break;
+      case "replace": {
+        Rect place = settled(step);
+        tap(place.exactCenterX(), place.exactCenterY());
+        SystemClock.sleep(1000);
+        AccessibilityNodeInfo field = editable(find(step));
+        check(field != null, "nothing to write in for " + step);
+        android.os.Bundle text = new android.os.Bundle();
+        text.putCharSequence(
+            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, step.getString("text"));
+        check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text), "not written");
+        break;
+      }
+      case "look":
+        shell("cmd uimode night " + ("light".equals(step.optString("to")) ? "no" : "yes"));
+        break;
       case "rotate":
         device.setRotation("portrait".equals(step.optString("to"))
             ? UiAutomation.ROTATION_FREEZE_0 : UiAutomation.ROTATION_FREEZE_90);
@@ -127,6 +146,8 @@ public class Driver extends Instrumentation {
     if (intent == null) throw new AssertionError(app + " is not there or cannot be opened");
     shell("am start -W -n " + intent.getComponent().flattenToString());
     until(() -> root() != null, "the app does not open");
+    // Places are wrong while the window still grows out of its icon
+    SystemClock.sleep(1000);
   }
 
   private AccessibilityNodeInfo root() {
@@ -148,9 +169,34 @@ public class Driver extends Instrumentation {
       if (said == null) continue;
       if (has != null ? said.toString().contains(has) : said.toString().equals(on)) return node;
     }
+    if (on != null && node.isEditable() && label(node).contains(on)) return node;
     if (has == null && (id.equals(on) || id.endsWith("/" + on))) return node;
     for (int i = 0; i < node.getChildCount(); i++) {
       AccessibilityNodeInfo found = look(node.getChild(i), on, has);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  // What a field is called; before Android 8 that was part of its text
+  private static String label(AccessibilityNodeInfo node) {
+    boolean apart = android.os.Build.VERSION.SDK_INT >= 26;
+    return String.valueOf(apart ? node.getHintText() : node.getText());
+  }
+
+  // Every text on screen, to see what a step could have named
+  private static void tell(AccessibilityNodeInfo node, StringBuilder said) {
+    if (node == null) return;
+    said.append("\n  ").append(node.isEditable() ? "field " : "")
+        .append(node.getContentDescription()).append(" | ").append(node.getText())
+        .append(" | ").append(label(node)).append(" ").append(box(node).toShortString());
+    for (int i = 0; i < node.getChildCount(); i++) tell(node.getChild(i), said);
+  }
+
+  private static AccessibilityNodeInfo editable(AccessibilityNodeInfo node) {
+    if (node == null || node.isEditable()) return node;
+    for (int i = 0; i < node.getChildCount(); i++) {
+      AccessibilityNodeInfo found = editable(node.getChild(i));
       if (found != null) return found;
     }
     return null;
@@ -166,7 +212,11 @@ public class Driver extends Instrumentation {
   private String text(JSONObject step) {
     AccessibilityNodeInfo node = find(step);
     CharSequence said = node.getText() != null ? node.getText() : node.getContentDescription();
-    return String.valueOf(said);
+    String all = String.valueOf(said);
+    if (!step.has("part")) return all;
+    java.util.regex.Matcher part =
+        java.util.regex.Pattern.compile(step.optString("part")).matcher(all);
+    return part.find() ? part.group(1) : "nothing like " + step.optString("part") + " in " + all;
   }
 
   private void compare(JSONObject step, boolean equal) throws JSONException {
@@ -176,8 +226,22 @@ public class Driver extends Instrumentation {
 
   private static Rect box(AccessibilityNodeInfo node) {
     Rect box = new Rect();
+    // The system remembers nodes and may still know the place of a moment ago
+    node.refresh();
     node.getBoundsInScreen(box);
     return box;
+  }
+
+  // Where an element is once it stands still, such as an entry of a menu that opens
+  private Rect settled(JSONObject step) {
+    Rect[] last = {box(find(step))};
+    until(() -> {
+      SystemClock.sleep(100);
+      Rect before = last[0];
+      last[0] = box(find(step));
+      return last[0].equals(before);
+    }, "never stands still: " + step);
+    return last[0];
   }
 
   // A place in parts of the width and height of an element, or of the app when none is named

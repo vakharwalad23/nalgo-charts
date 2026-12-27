@@ -15,7 +15,9 @@ nohup "$ANDROID_HOME/emulator/emulator" -avd "$name" -port "$port" -no-window -n
   -no-boot-anim -no-snapshot -gpu host >"build/$name.log" 2>&1 &
 for _ in $(seq 90); do
   if [ "$($adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
-    $adb shell settings put global window_animation_scale 0
+    for scale in window_animation transition_animation animator_duration; do
+      $adb shell settings put global "${scale}_scale" 0
+    done
     exit 0
   fi
   kill -0 $! 2>/dev/null || break

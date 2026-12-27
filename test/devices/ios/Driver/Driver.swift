@@ -23,10 +23,11 @@ final class Driver: XCTestCase {
   }
 
   private func run(_ what: String, _ step: Step) throws {
+    if let other = step["unless"] as? String, query(["on": other]).exists { return }
     let seconds = step["s"] as? Double ?? 0
     switch what {
     case "wait": Thread.sleep(forTimeInterval: seconds)
-    case "tap": find(step).tap()
+    case "tap": settled(step).tap()
     case "touch": at(step, "at").tap()
     case "double": at(step, "at").doubleTap()
     case "hold": at(step, "at").press(forDuration: max(seconds, 0.8))
@@ -48,6 +49,15 @@ final class Driver: XCTestCase {
       let scale = step["scale"] as? Double ?? 2
       area(step).pinch(withScale: scale, velocity: scale > 1 ? 2 : -2)
     case "type": app.typeText(step["text"] as? String ?? "")
+    case "replace":
+      at(step.merging(["end": [0.95, 0.95]]) { a, _ in a }, "end").tap()
+      let old = max((find(step).value as? String ?? "").count, 200)
+      app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old))
+      app.typeText(step["text"] as? String ?? "")
+    case "look":
+      XCUIDevice.shared.appearance = step["to"] as? String == "light" ? .light : .dark
+      // The simulator of an iPad tells its apps only seconds later
+      if UIDevice.current.userInterfaceIdiom == .pad { Thread.sleep(forTimeInterval: 10) }
     case "rotate":
       XCUIDevice.shared.orientation = step["to"] as? String == "portrait" ? .portrait : .landscapeLeft
       Thread.sleep(forTimeInterval: 1.5)
@@ -98,10 +108,29 @@ final class Driver: XCTestCase {
     return found
   }
 
+  // An element once it stands still, such as an entry of a menu that opens
+  private func settled(_ step: Step) -> XCUIElement {
+    let found = find(step)
+    var before = CGRect.null
+    let end = Date().addingTimeInterval(5)
+    while found.frame != before && Date() < end {
+      before = found.frame
+      Thread.sleep(forTimeInterval: 0.1)
+    }
+    return found
+  }
+
   private func text(_ step: Step) -> String {
     let found = find(step)
     let value = found.value as? String ?? ""
-    return value.isEmpty ? found.label : value
+    let all = value.isEmpty ? found.label : value
+    guard let part = step["part"] as? String else { return all }
+    let match = try? NSRegularExpression(pattern: part)
+      .firstMatch(in: all, range: NSRange(all.startIndex..., in: all))
+    guard let found = match.flatMap({ Range($0.range(at: 1), in: all) }) else {
+      return "nothing like \(part) in \(all)"
+    }
+    return String(all[found])
   }
 
   private func area(_ step: Step) -> XCUIElement { step["on"] == nil ? app : find(step) }
