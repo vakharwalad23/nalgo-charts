@@ -1,5 +1,5 @@
 use nalgo_charts_core::chart::{Modifiers, PointerKind, PointerType};
-use nalgo_charts_core::paint::Recorder;
+use nalgo_charts_core::paint::{Op, Recorder, text_width};
 use nalgo_charts_indicators::{Indicators, IndicatorsChart};
 
 use super::*;
@@ -194,4 +194,31 @@ fn a_chart_without_the_plugin_never_replays() {
     c.set_replay_pick(true);
     assert!(!c.start_replay(OPEN) && !c.replay_step() && !c.replay_back() && !c.stop_replay());
     assert!(c.replay().is_none() && !c.replay_pick());
+}
+
+#[test]
+fn the_replay_text_never_meets_the_legend() {
+    for width in [320.0, 390.0, 639.0, 800.0] {
+        let mut c = chart(1000);
+        c.resize(width, 500.0);
+        c.start_replay(OPEN + 500 * MIN);
+        let mut rec = Recorder::default();
+        c.render(&mut rec);
+        let texts: Vec<_> = (rec.ops.iter())
+            .filter_map(|op| match op {
+                Op::Text(text, at, style) => Some((text.as_str(), *at, style.size)),
+                _ => None,
+            })
+            .collect();
+        let (text, at, size) = *texts.iter().find(|t| t.0.starts_with("Replay ")).unwrap();
+        let left = at.x - text_width(text, size);
+        let plot = c.frame().layout.plot;
+        for (other, to, _) in texts.iter().filter(|t| t.0 != text && plot.contains(t.1)) {
+            let apart = to.x + text_width(other, size) < left || (to.y - at.y).abs() >= size;
+            assert!(
+                apart,
+                "{other} at {to:?} meets {text} at {at:?}, {width} wide"
+            );
+        }
+    }
 }

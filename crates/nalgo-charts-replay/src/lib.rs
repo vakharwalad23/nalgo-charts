@@ -23,6 +23,8 @@ use nalgo_charts_core::paint::{Align, Baseline, Painter, Point, TextStyle};
 use nalgo_charts_core::plugin::{Hooks, Place, Plugin, rank};
 
 const ID: &str = "replay";
+// A narrower plot has no room beside the legend, so the text stands below it
+const BESIDE_LEGEND_PX: f64 = 640.0;
 
 /// The full bars kept aside while replay shows the first `shown` of them.
 #[derive(Clone, Debug)]
@@ -285,12 +287,17 @@ impl Plugin for Replay {
         };
         let (shown, total) = (past.shown, past.full.len());
         let plot = frame.layout.plot;
+        let y = if plot.width < BESIDE_LEGEND_PX {
+            chart.legend_end(plot)
+        } else {
+            plot.y + 6.0
+        };
         p.text(
             &chart.locale().words.fill(
                 words::REPLAY,
                 &[("shown", &shown.to_string()), ("total", &total.to_string())],
             ),
-            Point::new(plot.right() - 8.0, plot.y + 6.0),
+            Point::new(plot.right() - 8.0, y),
             TextStyle {
                 color: chart.theme.accent,
                 size: chart.text_px(),
