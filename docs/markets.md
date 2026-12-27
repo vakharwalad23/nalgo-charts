@@ -79,4 +79,4 @@ word is drawn by the app's text engine:
    of the list.
 4. The app builds the scenes again before it shows the frame.
 
-A word is drawn once per size, and figures next to it stay as fast as before.
+A word is drawn once per size, and figures next to it take the same way as without it.

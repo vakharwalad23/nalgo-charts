@@ -25,6 +25,17 @@ The package calls no server: bars come from the app, and an order is only an eve
 The [guide](https://github.com/vakharwalad23/nalgo-charts/blob/main/docs/ui.md) covers live data, search,
 orders, storage, translations, colors and keys.
 
-On iOS it was tested in the simulator only, not on a real iPhone.
+## Tested on
+
+One [list of steps](https://github.com/vakharwalad23/nalgo-charts/blob/main/test/devices/README.md) ran
+on each for 0.1.0:
+
+| Where | Versions |
+|---|---|
+| iPhone and iPad simulators | iOS 26.0 and 27.2 |
+| Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB |
+| macOS | 27.0, arm64 |
+
+Not tested: a real iPhone or iPad, a real Android phone, Windows, a window on Linux, and iOS before 26.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.

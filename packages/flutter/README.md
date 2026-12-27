@@ -24,6 +24,18 @@ the hash in this package.
 The [guide](https://github.com/vakharwalad23/nalgo-charts/blob/main/docs/flutter.md) covers live data,
 plugins, saving state, input and builds without a network.
 
-On iOS it was tested in the simulator only, not on a real iPhone.
+## Tested on
+
+One [list of steps](https://github.com/vakharwalad23/nalgo-charts/blob/main/test/devices/README.md) ran
+on each for 0.1.0:
+
+| Where | Versions |
+|---|---|
+| iPhone and iPad simulators | iOS 26.0 and 27.2 |
+| Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB |
+| macOS | 27.0, arm64 |
+| Linux, the library without Flutter | glibc 2.31, arm64 and x86-64 |
+
+Not tested: a real iPhone or iPad, a real Android phone, Windows, a window on Linux, and iOS before 26.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.

@@ -7,7 +7,8 @@ programs.
 
 - One engine draws on every platform: WebGL2 in a browser, Flutter's own canvas, Skia in React Native, any
   painter you write in Rust.
-- A trade, a drag or a crosshair move touches only the bars on screen, so 50,000 bars move like 2,000.
+- A trade, a drag or a crosshair move touches only the bars on screen. The page is busy as long with a
+  trade or a drag on 50,000 bars as on 2,000: [measured in milliseconds a frame](docs/benchmarks.md).
 - Everything beyond bars, axes and crosshair is a plugin. A build holds only the ones it names.
 - No market, currency, time zone or language is built in; the app names them.
 - It calls no server and sends no order. Bars and trades come from the app.
@@ -48,8 +49,7 @@ Future<void> main() async {
 }
 ```
 
-iOS, Android, macOS, Windows, Linux and the web: [the Flutter guide](docs/flutter.md). On iOS it was
-tested in the simulator only, not on a real iPhone.
+iOS, Android, macOS, Windows, Linux and the web: [the Flutter guide](docs/flutter.md).
 
 ## React Native
 
@@ -147,6 +147,25 @@ Taken on 2026-12-27 at commit `7a6a83c` on an Apple M3 Pro with macOS 27.0.1, Ch
 The first five rows are the mean time the page is taken in a frame. Lightweight Charts and the core have no indicators or drawing tools built in; KLineChart and the full build do.
 
 <!-- end of summary -->
+
+## Tested on
+
+One [list of steps](test/devices/README.md) ran on each of these for 0.1.0, with touches or clicks from outside
+the app, on macOS from inside it: live trades, every chart type, moving and zooming, time zones, indicators and scripts, drawings,
+alerts, orders, replay, themes, turning the device, saved state, 50,000 bars and four charts at once. A
+script checked every step, and the pictures were looked at.
+
+| Where | Versions | What |
+|---|---|---|
+| Browsers on macOS | Chrome 159, Firefox 162, Safari 27.0 | the web package, its controls, the demo |
+| iPhone and iPad simulators | iOS 26.0 and 27.2 | Flutter with its controls, React Native, Expo |
+| Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB | Flutter with its controls, React Native, Expo |
+| macOS | 27.0, arm64 | Flutter with its controls |
+| Linux | glibc 2.31 in a container, arm64 and x86-64 | the library alone: it loads and builds a chart |
+
+Not tested: a real iPhone or iPad, a real Android phone, Windows, a Flutter window on Linux, and iOS before 26,
+whose simulators could not be installed. Simulators and emulators say nothing about speed, so
+[the benchmarks](docs/benchmarks.md) come from a Mac only.
 
 ## Guides
 

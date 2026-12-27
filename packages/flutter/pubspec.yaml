@@ -1,5 +1,5 @@
 name: nalgo_charts
-description: Fast candle charts for Flutter, drawn by a Rust engine on mobile, desktop and the web.
+description: Candle charts for Flutter, drawn by a Rust engine on mobile, desktop and the web.
 version: 0.1.0
 repository: https://github.com/vakharwalad23/nalgo-charts
 topics: [chart, candlestick, finance, trading]

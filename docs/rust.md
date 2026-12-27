@@ -74,7 +74,7 @@ There are two ways to draw.
   [WebGL painter](../packages/web/src/gl.ts) is a whole host of it in one file, and
   [pixels.ts](../packages/web/src/pixels.ts) fills the same triangles without a graphics card.
 
-A host that keeps images draws faster by layers: `Base` and `Overlay` change only when
+A host that keeps images saves work with layers: `Base` and `Overlay` change only when
 `chart.base_key(&frame)` does, and a trade redraws `Live`, `Top` and `Pointer` above them.
 [Plugins](plugins.md#places-and-layers) tells what is in each.
 
