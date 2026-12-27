@@ -1,0 +1,86 @@
+{
+  "name": "nalgo-charts-react-native",
+  "version": "0.1.0",
+  "description": "Trading charts for React Native and Expo, drawn by a Rust engine with Skia",
+  "license": "Apache-2.0",
+  "author": "Dhruv Vakharwala",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vakharwalad23/nalgo-charts.git",
+    "directory": "packages/react_native"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "react-native",
+    "expo",
+    "chart",
+    "candlestick",
+    "finance",
+    "trading",
+    "skia"
+  ],
+  "homepage": "https://github.com/vakharwalad23/nalgo-charts",
+  "files": [
+    "dist",
+    "src/NativeNalgoCharts.ts",
+    "wasm",
+    "cpp",
+    "ios",
+    "android/src",
+    "android/build.gradle",
+    "android/CMakeLists.txt",
+    "nalgo-charts-react-native.podspec",
+    "libraries.json",
+    "check-libraries.cjs",
+    "app.plugin.cjs",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY.md"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./indicators": {
+      "types": "./wasm/built_ins.d.mts",
+      "default": "./wasm/built_ins.mjs"
+    },
+    "./package.json": "./package.json",
+    "./app.plugin": "./app.plugin.cjs"
+  },
+  "codegenConfig": {
+    "name": "NalgoChartsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "io.github.vakharwalad23.nalgocharts"
+    },
+    "ios": {
+      "modulesProvider": {
+        "NalgoCharts": "NalgoCharts"
+      }
+    }
+  },
+  "peerDependencies": {
+    "@shopify/react-native-skia": ">=2.14.0",
+    "react": ">=19.0.0",
+    "react-native": ">=0.88.0",
+    "react-native-gesture-handler": ">=3.3.0",
+    "react-native-reanimated": ">=4.7.0",
+    "react-native-worklets": ">=0.13.0"
+  },
+  "scripts": {
+    "prepublishOnly": "make -C ../.. release-check"
+  },
+  "devDependencies": {
+    "@shopify/react-native-skia": "2.14.0",
+    "@types/react": "19.3.4",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-gesture-handler": "3.5.2",
+    "react-native-reanimated": "4.9.0",
+    "react-native-worklets": "0.15.0",
+    "typescript": "6.0.3"
+  }
+}
