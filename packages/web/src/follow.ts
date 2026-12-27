@@ -5,6 +5,7 @@ import type { BaseChart } from './base.js'
 import { BAR_FIELDS } from './calls.js'
 import { EVENT_NAMES, type ChartEventName, type ChartEvents } from './events.js'
 import { DEFAULTS, type Bar, type Bars, type ChartOptions } from './options.js'
+import { report } from './report.js'
 
 /** What a component takes beside the options of a chart. */
 export interface ChartHooks<C> {
@@ -110,7 +111,7 @@ export const follow = <C extends BaseChart, P extends ChartOptions & ChartHooks<
 
   const fail = (error: unknown): void => {
     if (props.onError) props.onError(error)
-    else reportError(error)
+    else report(error)
   }
 
   coming.then(

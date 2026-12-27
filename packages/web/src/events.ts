@@ -1,3 +1,5 @@
+import { report } from './report.js'
+
 /** Where a point of a shape is: a time or a share of the width, a price or a share of the height. */
 export interface Anchor {
   /** Milliseconds since 1970. */
@@ -154,7 +156,7 @@ export class Emitter {
       try {
         ;(listener as ChartListener<K>)(event)
       } catch (error) {
-        reportError(error)
+        report(error)
       }
     })
   }
