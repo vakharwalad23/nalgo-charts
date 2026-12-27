@@ -84,7 +84,9 @@ public class Driver extends Instrumentation {
   }
 
   private void run(JSONObject step) throws Exception {
-    if (step.has("unless") && look(root(), step.getString("unless"), null) != null) return;
+    for (String other : step.optString("unless").split("\\|")) {
+      if (!other.isEmpty() && look(root(), other, null) != null) return;
+    }
     long ms = Math.round(step.optDouble("s", 0) * 1000);
     switch (step.getString("do")) {
       case "wait": SystemClock.sleep(ms); break;
@@ -226,10 +228,22 @@ public class Driver extends Instrumentation {
   }
 
   private AccessibilityNodeInfo find(JSONObject step) {
-    until(() -> query(step) != null, "nothing on screen for " + step);
+    long looked = SystemClock.uptimeMillis() + 2000;
+    until(() -> {
+      if (query(step) != null) return true;
+      // On a small screen it may be further down
+      if (SystemClock.uptimeMillis() > looked && scroll(root())) SystemClock.sleep(500);
+      return false;
+    }, "nothing on screen for " + step);
     AccessibilityNodeInfo found = query(step);
     check(found != null, "gone again: " + step);
     return found;
+  }
+
+  private static boolean scroll(AccessibilityNodeInfo node) {
+    if (node == null) return false;
+    for (int i = node.getChildCount() - 1; i >= 0; i--) if (scroll(node.getChild(i))) return true;
+    return node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
   }
 
   private String text(JSONObject step) {

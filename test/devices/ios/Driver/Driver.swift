@@ -7,6 +7,11 @@ final class Driver: XCTestCase {
   private var kept: [String: String] = [:]
   private let given = ProcessInfo.processInfo.environment
 
+  override func record(_ issue: XCTIssue) {
+    try? picture("failed")
+    super.record(issue)
+  }
+
   func testSteps() throws {
     continueAfterFailure = false
     app = XCUIApplication(bundleIdentifier: given["APP"] ?? "")
@@ -23,7 +28,8 @@ final class Driver: XCTestCase {
   }
 
   private func run(_ what: String, _ step: Step) throws {
-    if let other = step["unless"] as? String, query(["on": other]).exists { return }
+    let others = (step["unless"] as? String ?? "").split(separator: "|")
+    if others.contains(where: { query(["on": String($0)]).exists }) { return }
     let seconds = step["s"] as? Double ?? 0
     switch what {
     case "wait": Thread.sleep(forTimeInterval: seconds)
@@ -133,7 +139,9 @@ final class Driver: XCTestCase {
     return String(all[found])
   }
 
-  private func area(_ step: Step) -> XCUIElement { step["on"] == nil ? app : find(step) }
+  private func area(_ step: Step) -> XCUIElement {
+    step["on"] == nil && step["has"] == nil ? app : find(step)
+  }
 
   // A place in parts of the width and height of an element, or of the app when none is named
   private func at(_ step: Step, _ name: String) -> XCUICoordinate {

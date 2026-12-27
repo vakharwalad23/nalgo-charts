@@ -113,7 +113,7 @@ const picture = async (name) =>
   fs.writeFileSync(path.join(out, `${name}.png`), await browser.picture())
 
 const run = async (step) => {
-  if (step.unless && (await browser.run(look, { on: step.unless }))) return
+  for (const on of step.unless?.split('|') ?? []) if (await browser.run(look, { on })) return
   const ms = (step.s ?? 0) * 1000
   switch (step.do) {
     case 'wait':

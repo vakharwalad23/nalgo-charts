@@ -49,8 +49,8 @@ It does not know whether the picture is right. Each run leaves about fifty pictu
 | `wait`, `picture` | Waits `s` seconds, or saves the screen under `name` |
 
 `on` is the exact name of an element, `has` a part of it. A step with `unless` is left out when an element
-of that name is there, as phones and tablets differ. `nth` says which field is meant on Android before 9,
-where Flutter gives fields no names.
+of that name is there, as phones and tablets differ; `|` stands between
+several names. `nth` says which field is meant on Android before 9, where Flutter gives fields no names.
 
 ## Browsers
 

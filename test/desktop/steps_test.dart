@@ -212,8 +212,8 @@ class _Run {
   }
 
   Future<void> step(Step step) async {
-    final without = step['unless'];
-    if (without != null && look({'on': without}) != null) return;
+    final others = (step['unless'] as String?)?.split('|') ?? const [];
+    if (others.any((other) => look({'on': other}) != null)) return;
     final seconds = step['s'] as num? ?? 0;
     switch (step['do']) {
       case 'wait':
