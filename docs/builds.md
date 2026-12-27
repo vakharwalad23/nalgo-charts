@@ -18,9 +18,9 @@ name too.
 
 | Module | Holds | gzip -9 | raw |
 |---|---|---|---|
-| `nalgo_chart_core.wasm` | the core alone | 121,834 | 282,695 |
-| `nalgo_chart.wasm` | the core and every plugin | 250,470 | 587,597 |
-| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,291 | 519,702 |
+| `nalgo_chart_core.wasm` | the core alone | 121,733 | 282,107 |
+| `nalgo_chart.wasm` | the core and every plugin | 250,355 | 586,664 |
+| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,199 | 517,990 |
 
 Name the plugins to build another set as `nalgo_chart.wasm`:
 
@@ -48,3 +48,8 @@ The features have the same names. `nsl` links the indicator language into the li
 ```bash
 cargo build --release -p nalgo-charts-ffi --no-default-features --features "drawings nsl"
 ```
+
+`make libraries` builds the ones the Flutter package downloads: macOS, iOS and its simulator, Android,
+Linux with glibc 2.30 or newer, and Windows on x86-64. It needs a Mac with Xcode, the Android NDK and
+Docker, and ends in `dist/libraries` with the hashes in `packages/flutter/libraries.json`. Each Linux
+one draws a chart before the script ends.

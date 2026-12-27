@@ -59,6 +59,33 @@ impl ChartHost {
         true
     }
 
+    /// Sets the time zones from `shown\texchange` names in the text input, an empty name of the
+    /// exchange for the same one; false when a name is unknown.
+    #[cfg(feature = "zones")]
+    pub fn set_zone_names(&mut self, text_len: usize) -> bool {
+        // As far ahead as a chart shows times past its newest bar
+        const AHEAD_MS: i64 = 3 * 365 * nalgo_charts::time::DAY_MS;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as i64);
+        let zones = self.text_value(text_len).and_then(|text| {
+            let (shown, exchange) = text.split_once('\t').unwrap_or((text, ""));
+            let named = |name: &str| Zone::named(name, 0, now + AHEAD_MS);
+            let shown = named(shown)?;
+            let exchange = if exchange.is_empty() {
+                shown.clone()
+            } else {
+                named(exchange)?
+            };
+            Some((shown, exchange))
+        });
+        let Some((shown, exchange)) = zones else {
+            return false;
+        };
+        self.chart.set_zones(shown, exchange);
+        true
+    }
+
     /// Sets how many trades the forming bar holds, on a chart whose bars count them.
     pub fn set_trades(&mut self, trades: u32) {
         self.chart.set_trades(trades);

@@ -12,7 +12,8 @@ Bars and trades carry UTC milliseconds. A chart reads them in two zones:
 
 A zone is a table of UTC offsets and the moments they change. The chart holds no zone data of its
 own. In a browser `zoneOffsets('America/New_York')` from `zone.mjs` makes the table; in Rust the
-`zones` feature adds `Zone::named`. Without a zone everything reads in UTC.
+`zones` feature adds `Zone::named`, and native libraries take names through
+`nalgo_chart_set_zone_names`. Without a zone everything reads in UTC.
 
 Sessions are pairs of an open and a close. They may run over midnight, leave weekends out and change
 from day to day. A session that opens on Sunday evening for Monday belongs to Monday. Without

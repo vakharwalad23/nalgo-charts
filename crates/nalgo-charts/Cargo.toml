@@ -66,6 +66,8 @@ patterns = ["dep:nalgo-charts-patterns"]
 volume-profile = ["dep:nalgo-charts-volume-profile"]
 # Looks a time zone up by name in the system's zone data
 zones = ["dep:nalgo-charts-time", "nalgo-charts-time/zones"]
+# The same with a copy of the zone data in the program
+bundled-zones = ["zones", "nalgo-charts-time/bundled-zones"]
 
 [[test]]
 name = "state"

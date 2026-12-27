@@ -16,6 +16,14 @@ pub extern "C" fn nalgo_chart_set_zones(handle: *mut ChartHost, shown: u32, exch
     })
 }
 
+/// Sets the time zones from `shown\texchange` IANA names in the text input, an empty name of the
+/// exchange for the same one; 1 when both are known.
+#[cfg(feature = "zones")]
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_zone_names(handle: *mut ChartHost, text_len: u32) -> u32 {
+    with(handle, 0, |h| u32::from(h.set_zone_names(len(text_len))))
+}
+
 /// Sets the trading sessions from `count` open and close pairs in the number input.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_sessions(handle: *mut ChartHost, count: u32) {

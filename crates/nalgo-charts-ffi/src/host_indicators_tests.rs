@@ -82,6 +82,25 @@ fn indicators_add_a_pane_report_errors_and_hide_and_go() {
 }
 
 #[test]
+fn a_text_is_checked_without_showing_it() {
+    let mut host = host();
+    let n = text(&mut host, &format!("{{\"length\":10}}\t{RSI}"));
+    assert!(host.check_indicator(n));
+    let found = out(&host);
+    assert_eq!(found["diagnostics"].as_array().unwrap().len(), 0);
+    assert_eq!(found["summary"]["placement"], "pane");
+    assert_eq!(found["summary"]["inputs"][0]["name"], "length");
+    let n = text(&mut host, "\tplot nonsense(");
+    assert!(host.check_indicator(n));
+    let found = out(&host);
+    assert!(found["summary"].is_null());
+    assert_eq!(found["diagnostics"][0]["severity"], "error");
+    let n = text(&mut host, &format!("[1]\t{RSI}"));
+    assert!(!host.check_indicator(n));
+    assert_eq!(host.chart.indicators().count(), 0);
+}
+
+#[test]
 fn a_null_handle_answers_neutral_values() {
     let h = std::ptr::null_mut();
     assert_eq!(nalgo_chart_set_indicator(h, 3), 0);

@@ -1,0 +1,15 @@
+name: nalgo_charts_example
+description: A live chart on made-up prices.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nalgo_charts:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

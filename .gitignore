@@ -14,3 +14,17 @@ packages/web/wasm/
 packages/web/LICENSE
 packages/web/NOTICE
 test-results/
+packages/flutter/pubspec.lock
+packages/flutter/test/failures/
+packages/flutter/test/assets/
+.flutter-plugins-dependencies
+packages/flutter/wasm/
+packages/flutter/lib/src/built_ins.dart
+packages/flutter/LICENSE
+packages/flutter/NOTICE
+packages/flutter/libraries.json
+# Made by `flutter create .`, for the systems one wants to run it on
+packages/flutter/example/*
+!packages/flutter/example/lib/
+!packages/flutter/example/pubspec.yaml
+!packages/flutter/example/README.md

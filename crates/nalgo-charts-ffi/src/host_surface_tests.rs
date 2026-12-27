@@ -99,3 +99,28 @@ fn zones_come_as_pairs_of_numbers_or_are_refused_whole() {
     assert!(!set(&mut host, &[0.0, 1e9], 1, 0));
     assert!(!host.set_zones(9_000, 9_000));
 }
+
+#[cfg(feature = "zones")]
+#[test]
+fn zones_are_known_by_name() {
+    let mut host = host();
+    let time = |host: &ChartHost, ms: i64| {
+        (
+            host.chart.zones().0.offset_at(ms),
+            host.chart.zones().1.offset_at(ms),
+        )
+    };
+    let (winter, summer) = (1_768_478_400_000, 1_784_116_800_000);
+    let n = text(&mut host, "America/New_York\tAsia/Kolkata");
+    assert!(host.set_zone_names(n));
+    assert_eq!(time(&host, winter), (-5 * 3_600, 19_800));
+    assert_eq!(time(&host, summer), (-4 * 3_600, 19_800));
+    let n = text(&mut host, "Europe/Berlin\t");
+    assert!(host.set_zone_names(n));
+    assert_eq!(time(&host, summer), (7_200, 7_200));
+    for unknown in ["Mars/Olympus\t", "UTC\tnowhere", ""] {
+        let n = text(&mut host, unknown);
+        assert!(!host.set_zone_names(n), "{unknown}");
+    }
+    assert_eq!(time(&host, summer), (7_200, 7_200));
+}

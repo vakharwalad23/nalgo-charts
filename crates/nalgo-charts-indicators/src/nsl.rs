@@ -27,11 +27,7 @@ impl IndicatorEngine for NslEngine {
         timeframe: &str,
         inputs: &str,
     ) -> Result<Compiled, IndicatorError> {
-        let inputs = if inputs.is_empty() {
-            InputValues::new()
-        } else {
-            serde_json::from_str(inputs).map_err(|_| IndicatorError::Inputs)?
-        };
+        let inputs = inputs_of(inputs).ok_or(IndicatorError::Inputs)?;
         let tf = Timeframe::from_text(timeframe)
             .ok_or_else(|| IndicatorError::Timeframe(timeframe.to_owned()))?;
         let context = Context {
@@ -60,6 +56,29 @@ impl IndicatorEngine for NslEngine {
             runner: Box::new(NslRunner(runner)),
         })
     }
+}
+
+fn inputs_of(json: &str) -> Option<InputValues> {
+    if json.is_empty() {
+        return Some(InputValues::new());
+    }
+    serde_json::from_str(json).ok()
+}
+
+/// What compiling a text for a chart of `timeframe` finds, as the JSON object
+/// `{"diagnostics", "summary"}`, the summary null when the text has an error; `None` when `inputs`
+/// is neither empty nor a JSON object.
+pub fn check(text: &str, timeframe: &str, inputs: &str) -> Option<String> {
+    let context = Context {
+        chart_timeframe: Timeframe::from_text(timeframe),
+    };
+    let (_, compiled) = check_text_in(text, &inputs_of(inputs)?, &Limits::default(), &context);
+    let chart = compiled.program.as_ref().and_then(|p| p.chart.as_ref());
+    serde_json::to_string(&serde_json::json!({
+        "diagnostics": compiled.diagnostics.0,
+        "summary": chart.map(summary),
+    }))
+    .ok()
 }
 
 #[derive(Debug)]

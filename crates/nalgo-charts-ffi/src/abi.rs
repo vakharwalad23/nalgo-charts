@@ -38,6 +38,29 @@ pub extern "C" fn nalgo_chart_abi() -> u32 {
     ABI
 }
 
+/// The plugins of this build, a bit each in the order they stand in: 1 renko, 2 sessions,
+/// 4 volume profile, 8 compare, 16 indicators, 32 patterns, 64 shapes, 128 drawings, 256 replay,
+/// 512 alerts, 1024 trading.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_plugins() -> u32 {
+    [
+        cfg!(feature = "renko"),
+        cfg!(feature = "sessions"),
+        cfg!(feature = "volume-profile"),
+        cfg!(feature = "compare"),
+        cfg!(feature = "indicators"),
+        cfg!(feature = "patterns"),
+        cfg!(feature = "shapes"),
+        cfg!(feature = "drawings"),
+        cfg!(feature = "replay"),
+        cfg!(feature = "alerts"),
+        cfg!(feature = "trading"),
+    ]
+    .iter()
+    .rev()
+    .fold(0, |bits, on| bits << 1 | u32::from(*on))
+}
+
 /// A new chart; free it with `nalgo_chart_free`.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_new() -> *mut ChartHost {

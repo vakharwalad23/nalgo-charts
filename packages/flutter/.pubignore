@@ -1,0 +1,14 @@
+# Git leaves these out because `make` writes them; the published package needs them
+!wasm/
+!*.wasm
+!lib/src/built_ins.dart
+!libraries.json
+!LICENSE
+!NOTICE
+
+.dart_tool/
+build/
+pubspec.lock
+test/failures/
+test/assets/
+.flutter-version
