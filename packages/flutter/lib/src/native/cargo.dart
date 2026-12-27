@@ -43,10 +43,7 @@ Future<BuiltLibrary> buildWithCargo({
     '--target-dir=${output.toFilePath()}',
     '--message-format=json-render-diagnostics',
     '--',
-    // Flutter writes its own install name into the library, which may be longer
-    if (code.targetOS == OS.macOS || code.targetOS == OS.iOS)
-      '-Clink-arg=-Wl,-headerpad_max_install_names',
-    if (code.targetOS == OS.android) '-Clink-arg=-Wl,-z,max-page-size=16384',
+    ...linkArguments(code.targetOS),
   ];
   final ProcessResult run;
   try {
@@ -74,6 +71,14 @@ Future<BuiltLibrary> buildWithCargo({
     sources: list.existsSync() ? sourcesOf(await list.readAsString()) : const <Uri>[],
   );
 }
+
+/// What the linker of `system` is told.
+List<String> linkArguments(OS system) => [
+  // Flutter writes its own install name into the library, which may be longer
+  if (system == OS.macOS || system == OS.iOS) '-Clink-arg=-Wl,-headerpad_max_install_names',
+  // Newer Android phones map memory in pages of 16 KB
+  if (system == OS.android) '-Clink-arg=-Wl,-z,max-page-size=16384',
+];
 
 /// The library in cargo's messages, one JSON object a line; the last one is the crate's own.
 /// `ending` is the file ending of the system, after an empty name.

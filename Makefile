@@ -26,6 +26,7 @@ check: ## format, lints, types, licenses and ASCII, all at once
 check-text:
 	scripts/ascii-check.sh
 	scripts/commit-msg-check-test.sh
+	node --test 'scripts/*.test.mjs'
 
 check-format:
 	cargo fmt --all --check
@@ -44,7 +45,7 @@ check-licenses:
 check-web:
 	mkdir -p packages/web/wasm
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
-	cd packages/web && node_modules/.bin/prettier --log-level warn --check src test '*.json' '*.mjs' '*.md'
+	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
 	cd packages/web && node_modules/.bin/ngc -p . --noEmit
 
 check-flutter: flutter-sources
