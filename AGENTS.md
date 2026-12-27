@@ -3,8 +3,8 @@
 This page is for everyone who changes the code, people and coding agents alike. It is the one source
 of the rules; other files only point here.
 
-nalgo-charts is a candle chart engine in Rust that any app can host: Rust programs, web pages and
-Flutter apps. It is for every market: stocks, futures, forex and crypto. Its reason to exist is speed.
+nalgo-charts is a candle chart engine in Rust that any app can host: Rust programs, web pages,
+Flutter and React Native apps. It is for every market: stocks, futures, forex and crypto. Its reason to exist is speed.
 
 ## Layout
 
@@ -32,6 +32,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `packages/web` | the npm package: painters, input, options, the custom element and the framework wrappers |
 | `packages/flutter` | the pub.dev package: controller, view, painters, the FFI and WebAssembly engines, the build hook |
+| `packages/react_native` | the npm package for React Native and Expo: native module, frames and touches on the UI thread, Expo plugin |
 | `packages/web_ui` | the npm package of the ready-made controls, as custom elements |
 | `packages/flutter_ui` | the pub.dev package of the same controls as widgets |
 | `ui/` | colors, sizes, words, tools and pictures both sets of controls draw from |
@@ -48,11 +49,13 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `docs/theming.md` | colors and look |
 | `docs/web.md` | the chart on a web page: first chart, live data, frameworks, content security policy |
 | `docs/flutter.md` | the chart in a Flutter app: first chart, live data, input, libraries |
+| `docs/react-native.md` | the chart in a React Native or Expo app: install, first chart, live data, touches |
 | `docs/ui.md` | the ready-made controls: data, storage, orders, words, colors, keys |
 | `docs/builds.md` | builds with a chosen set of plugins and their sizes |
 | `docs/release.md` | what a release waits for, and the devices it was tried on |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
+| `test/devices/` | drivers that touch an app on a phone or simulator from a list of steps, and those lists |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
 
 A change that adds a top-level folder or a crate adds its row here.
@@ -66,6 +69,7 @@ make test     # every test, the web package in real browsers too
 make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks the plugins
 make web      # the npm package, in packages/web
 make web-ui   # the npm package of the controls, in packages/web_ui
+make react-native  # the npm package for React Native, in dist; needs what `make libraries` made
 make flutter  # what the Flutter package holds beside its sources
 make demo     # builds the demo site and serves it
 make bench    # every benchmark; opens windows for about 20 minutes
@@ -101,5 +105,6 @@ deleted.
 - [testing.md](docs/rules/testing.md): what every change is tested with
 - [api.md](docs/rules/api.md): public items, versions, the C ABI
 - [dependencies.md](docs/rules/dependencies.md): licenses and provenance
-- [web.md](docs/rules/web.md), [flutter.md](docs/rules/flutter.md): host packages
+- [web.md](docs/rules/web.md), [flutter.md](docs/rules/flutter.md),
+  [react-native.md](docs/rules/react-native.md): host packages
 - [ui.md](docs/rules/ui.md): the ready-made UI

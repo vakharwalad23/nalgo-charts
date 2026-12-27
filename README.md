@@ -1,11 +1,12 @@
 # nalgo-charts
 
-A candle chart engine in Rust for trading apps on the web, in Flutter and in native programs.
+A candle chart engine in Rust for trading apps on the web, in Flutter, in React Native and in native
+programs.
 
 ![A candle chart with indicators, a trend line, an order and an alert while trades arrive](docs/chart.webp)
 
-- One engine draws on every platform: WebGL2 in a browser, Flutter's own canvas in an app, any painter
-  you write in Rust.
+- One engine draws on every platform: WebGL2 in a browser, Flutter's own canvas, Skia in React Native, any
+  painter you write in Rust.
 - A trade, a drag or a crosshair move touches only the bars on screen, so 50,000 bars move like 2,000.
 - Everything beyond bars, axes and crosshair is a plugin. A build holds only the ones it names.
 - No market, currency, time zone or language is built in; the app names them.
@@ -50,6 +51,30 @@ Future<void> main() async {
 iOS, Android, macOS, Windows, Linux and the web: [the Flutter guide](docs/flutter.md). On iOS it was
 tested in the simulator only, not on a real iPhone.
 
+## React Native
+
+```bash
+npm install nalgo-charts-react-native @shopify/react-native-skia react-native-gesture-handler react-native-reanimated react-native-worklets
+```
+
+```jsx
+import { NalgoChart } from 'nalgo-charts-react-native'
+
+const bars = [{ time: 1767225600000, open: 100, high: 104, low: 99, close: 103, volume: 1200 }]
+
+export default () => (
+  <NalgoChart
+    style={{ flex: 1 }}
+    timeframe="5m"
+    bars={bars}
+    onReady={(chart) => chart.tick(Date.now(), 103.5, 10)}
+  />
+)
+```
+
+iOS and Android, also with Expo in a development build. Expo Go cannot show it, since the engine is native
+code: [the React Native guide](docs/react-native.md).
+
 ## Rust
 
 ```bash
@@ -92,7 +117,8 @@ newer.
 | Renko | bricks of one size in place of bars |
 
 [Write one of your own](docs/plugins.md#write-a-plugin) in Rust. An optional [set of controls](docs/ui.md)
-adds a toolbar, drawing tools, settings and an order bar, on the web and in Flutter.
+adds a toolbar, drawing tools, settings and an order bar, on the web and in Flutter, not yet in
+React Native.
 
 `make demo` builds a page with a switch for each plugin.
 
@@ -124,7 +150,8 @@ The first five rows are the mean time the page is taken in a frame. Lightweight 
 
 ## Guides
 
-- Hosts: [web](docs/web.md), [Flutter](docs/flutter.md), [Rust](docs/rust.md), [ready-made controls](docs/ui.md)
+- Hosts: [web](docs/web.md), [Flutter](docs/flutter.md), [React Native](docs/react-native.md),
+  [Rust](docs/rust.md), [ready-made controls](docs/ui.md)
 - Data: [live data](docs/live-data.md), [saved state](docs/saved-state.md),
   [time zones, prices and languages](docs/markets.md)
 - Look: [theming](docs/theming.md)

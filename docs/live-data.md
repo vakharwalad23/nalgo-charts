@@ -3,7 +3,7 @@
 The chart opens no connection. The app gets bars and trades from wherever it likes and hands them over.
 Times are UTC milliseconds since 1970, and `DateTime` in Flutter.
 
-| What arrives | Web | Flutter | Rust |
+| What arrives | Web, React Native | Flutter | Rust |
 |---|---|---|---|
 | all bars | `load(bars)` | `load(bars)` | `load(bars, last_forming)` |
 | a trade | `tick(time, price, volume)` | `tick(time, price, volume)` | `tick(ms, price, volume)` |
@@ -67,6 +67,6 @@ socket.addEventListener('open', async () => {
 
 ## Many bars
 
-On the web and in Flutter bars may be numbers in a row, six per bar: time, open, high, low, close, volume.
+On the web, in Flutter and in React Native bars may be numbers in a row, six per bar: time, open, high, low, close, volume.
 That loads faster than objects. [Benchmarks](benchmarks.md) has the times for 200,000 bars, which is the most
-a chart on the web or in Flutter holds.
+a chart there holds.
