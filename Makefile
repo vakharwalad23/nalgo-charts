@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -180,6 +180,11 @@ phone-app: flutter-sources ui-sources ## an app in build/phone with the librarie
 
 release-check: ## stop a release that is not tried on real devices, see docs/release.md
 	node scripts/release-check.mjs
+
+# The packages are tried first, so an open check does not hide a broken one
+release-dry-run: web-ui flutter ## pack every package, install each into an empty project, draw, then release-check
+	node scripts/release-dry-run.mjs
+	$(MAKE) --no-print-directory release-check
 
 # Leave the machine alone while it runs: the browser part opens windows
 bench: bench-engine bench-web ## every benchmark, saved and written into the docs; about 25 minutes
