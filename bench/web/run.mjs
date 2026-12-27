@@ -195,9 +195,45 @@ const summed = (tree) =>
     ? middle(tree)
     : Object.fromEntries(Object.entries(tree).map(([key, value]) => [key, summed(value)]))
 
+const lock = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'package.json'), 'utf8'))
+const own = JSON.parse(fs.readFileSync(path.join(root, 'packages/web/package.json'), 'utf8'))
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+const out =
+  options.out ?? path.join(root, `bench/results/${slug()}-${SOFTWARE ? 'software' : 'web'}.json`)
 const rest = stayAwake()
 const before = power()
 const { server, port } = await serve()
+// After every round, so a run that stops keeps what it has
+const save = (rounds) => {
+  fs.mkdirSync(path.dirname(out), { recursive: true })
+  fs.writeFileSync(
+    out,
+    JSON.stringify(
+      {
+        day: new Date().toISOString().slice(0, 10),
+        commit: git('rev-parse', '--short', 'HEAD'),
+        machine: machine(),
+        power: { start: before, end: power() },
+        // Measured before each run while nothing moved: the median, the lowest and the highest
+        display: { highest_hz: SOFTWARE ? null : highestRefresh(), measured_hz: middle(refreshes) },
+        browser: {
+          name: 'Chromium',
+          version: about.version,
+          graphics: about.graphics,
+          scale: about.scale,
+        },
+        versions: { 'nalgo-charts': own.version, ...lock.dependencies },
+        settings: { rounds, ms: MS, seed: first },
+        sizes: JSON.parse(fs.readFileSync(path.join(root, 'dist/bench/sizes.json'), 'utf8')),
+        // Each figure as its median, lowest and highest over the rounds
+        results: summed(results),
+      },
+      null,
+      2,
+    ) + '\n',
+  )
+}
+
 // A locked screen shows no frames, and the page would wait for one forever
 let moved = Date.now()
 const watch = setInterval(() => {
@@ -218,42 +254,11 @@ try {
       const minutes = ((Date.now() - began) / 60_000).toFixed(1)
       console.log(`round ${rep + 1} of ${REPS}, ${engine}, ${minutes} min`)
     }
+    save(rep + 1)
   }
 } finally {
   clearInterval(watch)
   server.close()
   rest()
 }
-
-const lock = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'package.json'), 'utf8'))
-const own = JSON.parse(fs.readFileSync(path.join(root, 'packages/web/package.json'), 'utf8'))
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
-const out =
-  options.out ?? path.join(root, `bench/results/${slug()}-${SOFTWARE ? 'software' : 'web'}.json`)
-fs.writeFileSync(
-  out,
-  JSON.stringify(
-    {
-      day: new Date().toISOString().slice(0, 10),
-      commit: git('rev-parse', '--short', 'HEAD'),
-      machine: machine(),
-      power: { start: before, end: power() },
-      // Measured before each run while nothing moved: the median, the lowest and the highest
-      display: { highest_hz: SOFTWARE ? null : highestRefresh(), measured_hz: middle(refreshes) },
-      browser: {
-        name: 'Chromium',
-        version: about.version,
-        graphics: about.graphics,
-        scale: about.scale,
-      },
-      versions: { 'nalgo-charts': own.version, ...lock.dependencies },
-      settings: { rounds: REPS, ms: MS, seed: first },
-      sizes: JSON.parse(fs.readFileSync(path.join(root, 'dist/bench/sizes.json'), 'utf8')),
-      // Each figure as its median, lowest and highest over the rounds
-      results: summed(results),
-    },
-    null,
-    2,
-  ) + '\n',
-)
 console.log(`saved ${path.relative(process.cwd(), out)}`)
