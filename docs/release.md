@@ -76,7 +76,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    gh run download --name pictures --dir build/windows
    ```
 
-   Worked when the run is green and the pictures show charts. Then tick the Windows line above and merge
+   Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
+   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above and merge
    that. `make release-check` must end without a word.
 
 4. **The release on GitHub** with the files of `dist/libraries`:
