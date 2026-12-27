@@ -1,7 +1,8 @@
 # Releasing
 
 Try everything first. This packs every package, installs each into an empty project, draws a chart with it
-and then runs `make release-check`:
+and then runs `make release-check`. The projects for React Native and Expo are drawn in an iOS simulator it
+makes and removes again:
 
 ```bash
 make release-dry-run
@@ -35,42 +36,93 @@ first.
 ## Tried by hand for 0.1.0
 
 - [ ] Windows library: never run. It was built and inspected on another system.
-- [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.0. Ticks, a drag, a flick and a pinch; the
-  touches came from a test inside the app, not from a finger.
+- [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.2 and iPhone 17 with iOS 26.0. The whole list
+  of `make test-devices` passed, with touches from outside the app, and its pictures were looked at.
 - [ ] Android phone: no real phone tested, only built.
 
 ## Publishing
 
-The repository is public first: an app in Flutter downloads its library from the release on GitHub, and the
-pages of the registries show links and pictures from here. Publish from a clean `main` after
-`make release-dry-run` ended without an error, as that also builds what the npm and pub.dev packages hold.
+Every step ends with a way to see that it worked. Go on only then. A published version cannot be replaced:
+crates.io and pub.dev only let one be marked as not to use, and npm lets one be removed for a short time.
 
-1. The release on GitHub with the files of `dist/libraries`:
+1. **Merge** the open pull requests, and publish from a clean `main` with fresh packages:
+
+   ```bash
+   git switch main && git pull
+   make setup
+   make libraries
+   make release-dry-run
+   ```
+
+   Worked when every package is said to be drawn and only the Windows line is reported as open, and the
+   line of the Android phone until someone tried one. Look at the pictures in `build/dry-run`.
+
+2. **Make the repository public.** An app in Flutter downloads its library from the release on GitHub, and
+   the pages of the registries show links and pictures from here:
+
+   ```bash
+   gh repo edit vakharwalad23/nalgo-charts --visibility public --accept-visibility-change-consequences
+   ```
+
+   Worked when https://github.com/vakharwalad23/nalgo-charts opens in a private window. Then add the
+   triggers named at the top of `.github/workflows/ci.yml`.
+
+3. **Check Windows.** It builds the library, loads it, runs the tests and takes the example app through the
+   list of steps:
+
+   ```bash
+   gh workflow run windows.yml
+   gh run watch
+   gh run download --name pictures --dir build/windows
+   ```
+
+   Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
+   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above
+   and merge that. `make release-check` must end without a word.
+
+4. **The release on GitHub** with the files of `dist/libraries`:
 
    ```bash
    gh release create v0.1.0 dist/libraries/* --target main --title v0.1.0 --notes-file CHANGELOG.md
    ```
 
-2. The crates, each after the ones it needs. crates.io takes five new crates at once and then one every ten
-   minutes, so the first release takes about two and a half hours. Later ones may go at once, with
-   `cargo publish --workspace --exclude nalgo-charts-lang-wasm`. Start with these five:
+   Worked when the files come back as they were, with no difference shown:
 
    ```bash
-   cargo publish -p nalgo-charts-detect -p nalgo-charts-time -p nalgo-charts-core -p nalgo-charts-lang -p nalgo-charts-indicators
+   gh release download v0.1.0 --dir build/release
+   diff -r build/release dist/libraries
    ```
 
-   Then one at a time with ten minutes between them, in this order: `alerts`, `compare`, `drawings`, `import`,
-   `patterns`, `renko`, `replay`, `scene`, `sessions`, `shapes`, `trading`, `volume-profile`, all with
-   `nalgo-charts-` before the name, then `nalgo-charts` and last `nalgo-charts-ffi`.
-
-3. The npm packages, the chart before its controls:
+5. **The crates.** crates.io takes five new names at once and then one every ten minutes, so the first
+   release takes about two and a half hours. The command shows what it will do and asks before it starts. It
+   waits by itself, and run again after a failure it goes on with what is missing:
 
    ```bash
+   cargo login
+   make publish-crates
+   ```
+
+   Worked when the same command says that 0 are left, and a new project builds with
+   `cargo add nalgo-charts`. The pages on https://docs.rs/nalgo-charts follow within the hour.
+
+6. **The npm packages**, the chart before its controls:
+
+   ```bash
+   npm login
    npm publish ./packages/web
    npm publish ./packages/web_ui
+   npm publish ./packages/react_native
    ```
 
-4. The pub.dev packages, in the same order, and after the crates, which an app without a ready library builds
+   Worked when each answers with 0.1.0:
+
+   ```bash
+   npm view nalgo-charts version
+   npm view nalgo-charts-ui version
+   npm view nalgo-charts-react-native version
+   ```
+
+7. **The pub.dev packages**, in this order, and after the crates, which an app without a ready library builds
    from:
 
    ```bash
@@ -78,11 +130,20 @@ pages of the registries show links and pictures from here. Publish from a clean 
    dart pub publish -C packages/flutter_ui
    ```
 
-5. The demo, once GitHub Pages is set to deploy from GitHub Actions:
+   Worked when a new app gets them and shows a chart with the library from the release:
+
+   ```bash
+   flutter create build/fresh
+   cd build/fresh
+   flutter pub add nalgo_charts nalgo_charts_ui
+   flutter build macos
+   ```
+
+8. **The demo**, once GitHub Pages is set to deploy from GitHub Actions in the settings of the repository:
 
    ```bash
    gh workflow run demo.yml
+   gh run watch
    ```
 
-A published version cannot be replaced. crates.io and pub.dev only let one be marked as not to use, and npm
-lets one be removed for a short time.
+   Worked when https://vakharwalad23.github.io/nalgo-charts/ shows a chart.

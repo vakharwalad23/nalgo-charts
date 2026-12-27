@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { libraryProblems, openChecks } from './release-check.mjs'
+import { libraryProblems, openChecks, reactNativeProblems } from './release-check.mjs'
 
 const done = `# Release
 
@@ -50,4 +50,23 @@ test('a release holds the libraries its package has the hashes of', (t) => {
   assert.deepEqual(libraryProblems(path, { version: '1.0.0', sha256: { one: hash } }, '1.0.0'), [])
   const wrong = { version: '0.9.0', sha256: { one: '0', two: hash } }
   assert.equal(libraryProblems(path, wrong, '1.0.0').length, 3)
+})
+
+test('the React Native package holds the libraries of the release', (t) => {
+  const path = mkdtempSync(join(tmpdir(), 'nalgo-charts-'))
+  t.after(() => rmSync(path, { recursive: true }))
+  assert.match(reactNativeProblems(path, path)[0], /libraries.json is missing/)
+  const sha256 = {}
+  const kinds = { 'arm64-v8a': 'aarch64-linux-android', x86_64: 'x86_64-linux-android' }
+  for (const [kind, target] of Object.entries(kinds)) {
+    const folder = `android/src/main/jniLibs/${kind}`
+    mkdirSync(join(path, folder), { recursive: true })
+    writeFileSync(join(path, folder, 'libnalgo_charts_ffi.so'), kind)
+    writeFileSync(join(path, `nalgo_charts_ffi-${target}.so`), kind)
+    sha256[`${folder}/libnalgo_charts_ffi.so`] = createHash('sha256').update(kind).digest('hex')
+  }
+  writeFileSync(join(path, 'libraries.json'), JSON.stringify({ sha256 }))
+  assert.deepEqual(reactNativeProblems(path, path), [])
+  writeFileSync(join(path, 'nalgo_charts_ffi-x86_64-linux-android.so'), 'newer')
+  assert.match(reactNativeProblems(path, path)[0], /x86_64.*not of this release/)
 })
