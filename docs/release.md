@@ -36,8 +36,8 @@ first.
 ## Tried by hand for 0.1.0
 
 - [ ] Windows library: never run. It was built and inspected on another system.
-- [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.0. Ticks, a drag, a flick and a pinch; the
-  touches came from a test inside the app, not from a finger.
+- [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.2 and iPhone 17 with iOS 26.0. The whole list
+  of `make test-devices` passed, with touches from outside the app, and its pictures were looked at.
 - [ ] Android phone: no real phone tested, only built.
 
 ## Publishing
@@ -54,8 +54,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    make release-dry-run
    ```
 
-   Worked when only the Windows line is reported as open and every package is said to be drawn. Look at the
-   pictures in `build/dry-run`.
+   Worked when every package is said to be drawn and only the Windows line is reported as open, and the
+   line of the Android phone until someone tried one. Look at the pictures in `build/dry-run`.
 
 2. **Make the repository public.** An app in Flutter downloads its library from the release on GitHub, and
    the pages of the registries show links and pictures from here:
@@ -77,8 +77,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    ```
 
    Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
-   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above and merge
-   that. `make release-check` must end without a word.
+   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above
+   and merge that. `make release-check` must end without a word.
 
 4. **The release on GitHub** with the files of `dist/libraries`:
 
