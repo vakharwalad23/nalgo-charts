@@ -29,23 +29,27 @@ cd build/phone
 flutter run --release
 ```
 
-An iPhone simulator is enough, as there is no real iPhone to try it on; the README says so. A simulator
-has no release mode: run it without `--release`. A real iPhone needs a team picked in the Xcode project
-first.
+iPhone simulators and Android emulators are enough for a release. No real phone was tested yet, and every
+README says so. A simulator has no release mode: run it without `--release`. A real iPhone needs a team
+picked in the Xcode project first.
 
 ## Tried by hand for 0.1.0
 
 - [ ] Windows library: never run. It was built and inspected on another system.
 - [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.2 and iPhone 17 with iOS 26.0. The whole list
   of `make test-devices` passed, with touches from outside the app, and its pictures were looked at.
-- [ ] Android phone: no real phone tested, only built.
+- [x] Android emulator: 2026-12-27, Android 7.0, 17, and 17 with pages of 16 KB. The same list passed on
+  each, and its pictures were looked at.
+- [ ] A real phone: not tried yet, neither an Android phone nor an iPhone. `make release-check` does not wait
+  for it. Tick it and change every README when someone tried one.
 
 ## Publishing
 
 Every step ends with a way to see that it worked. Go on only then. A published version cannot be replaced:
 crates.io and pub.dev only let one be marked as not to use, and npm lets one be removed for a short time.
 
-1. **Merge** the open pull requests, and publish from a clean `main` with fresh packages:
+1. **Merge** the open pull requests, and publish from a clean `main` with fresh packages. Docker or OrbStack
+   must run for the libraries of Linux and Windows, and `ANDROID_HOME` must name an Android SDK with an NDK:
 
    ```bash
    git switch main && git pull
@@ -54,8 +58,8 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    make release-dry-run
    ```
 
-   Worked when every package is said to be drawn and only the Windows line is reported as open, and the
-   line of the Android phone until someone tried one. Look at the pictures in `build/dry-run`.
+   Worked when every package is said to be drawn and only the Windows line is reported as open. Look at the
+   pictures in `build/dry-run`.
 
 2. **Make the repository public.** An app in Flutter downloads its library from the release on GitHub, and
    the pages of the registries show links and pictures from here:
@@ -77,8 +81,14 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    ```
 
    Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
-   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above
-   and merge that. `make release-check` must end without a word.
+   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above,
+   take Windows out of what the readmes call not tested, and merge that. The packages carry these readmes, so
+   get them before going on. The check must end without a word:
+
+   ```bash
+   git pull
+   make release-check
+   ```
 
 4. **The release on GitHub** with the files of `dist/libraries`:
 
@@ -130,7 +140,7 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    dart pub publish -C packages/flutter_ui
    ```
 
-   Worked when a new app gets them and shows a chart with the library from the release:
+   Worked when a new app gets them and builds with the library from the release:
 
    ```bash
    flutter create build/fresh

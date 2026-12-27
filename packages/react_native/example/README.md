@@ -18,3 +18,5 @@ npx expo run:ios
 ```
 
 The first is for `plain`, the second for `expo`; both take `android` as well.
+
+No real phone was tested yet, only simulators and emulators.

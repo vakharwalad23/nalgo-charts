@@ -163,8 +163,8 @@ charts at once. A script checked every step, and the pictures were looked at.
 | macOS | 27.0, arm64 | Flutter with its controls |
 | Linux | glibc 2.31 in a container, arm64 and x86-64 | the library alone: it loads and builds a chart |
 
-Not tested: a real iPhone or iPad, a real Android phone, Windows, a Flutter window on Linux, and iOS before 26,
-whose simulators could not be installed. Simulators and emulators say nothing about speed, so
+No real phone was tested yet, neither an Android phone nor an iPhone, and no real tablet. Also not tested:
+Windows, a Flutter window on Linux, and iOS before 26, whose simulators could not be installed. Simulators and emulators say nothing about speed, so
 [the benchmarks](docs/benchmarks.md) come from a Mac only.
 
 ## Guides

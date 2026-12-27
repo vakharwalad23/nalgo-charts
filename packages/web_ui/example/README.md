@@ -9,3 +9,5 @@ npm --prefix packages/web_ui run example
 ```
 
 Then open <http://127.0.0.1:4180/example/index.html>.
+
+No real phone was tested yet, only browsers on a Mac.

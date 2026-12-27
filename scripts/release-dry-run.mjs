@@ -244,14 +244,18 @@ const reactNative = async () => {
       await simctl('install', phone, app)
       const file = path.join(out, `${name}.png`)
       const end = Date.now() + 120_000
+      let runs = false
       do {
-        if (Date.now() > end) throw new Error(`${name} drew no candle`)
+        if (Date.now() > end) throw new Error(`${name} ${runs ? 'drew no candle' : 'did not run'}`)
         // A simulator that was just made refuses to start an app for a while; one that runs stays as it is
         await simctl('launch', phone, id).catch(() => {})
         await new Promise((done) => setTimeout(done, 5_000))
         await simctl('io', phone, 'screenshot', file)
-      } while ((await colored(page, file)) < 1_000)
-      await simctl('terminate', phone, id)
+        // The icons of a home screen have colors too, so the picture counts only while the app runs
+        runs = (await simctl('spawn', phone, 'launchctl', 'list')).includes(`:${id}[`)
+      } while (!runs || (await colored(page, file)) < 1_000)
+      // Gone, so the next picture cannot be of this one
+      await simctl('uninstall', phone, id)
     }
   } finally {
     await browser.close()

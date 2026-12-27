@@ -39,6 +39,7 @@ on each for 0.1.0:
 | iPhone and iPad simulators, plain and Expo | iOS 26.0 and 27.2                              |
 | Android emulators, plain and Expo          | Android 7.0 and 17, and 17 with pages of 16 KB |
 
-Not tested: a real iPhone or iPad, a real Android phone, and iOS before 26.
+No real phone was tested yet, neither an Android phone nor an iPhone, and no real tablet. Also not tested:
+iOS before 26.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.

@@ -31,6 +31,6 @@ on each for 0.1.0:
 | -------------------------------- | -------------- |
 | Chrome, Firefox, Safari on macOS | 159, 162, 27.0 |
 
-Not tested: browsers on Windows, on Linux and on real phones.
+No real phone was tested yet. Also not tested: browsers on Windows and on Linux.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.
