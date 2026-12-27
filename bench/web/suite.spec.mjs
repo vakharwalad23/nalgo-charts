@@ -71,43 +71,89 @@ test('drawing that comes before the suite in a frame is counted', async ({ page 
 // A library that waits for the next frame would else draw half as often as one that glides
 test('every library draws a move in the frame it came in', async ({ page }) => {
   test.setTimeout(60_000)
-  await page.addInitScript(() => {
-    window.drawn = 0
-    const note = (kind, names) => {
-      for (const name of names) {
-        const own = kind[name]
-        kind[name] = function (...given) {
-          window.drawn++
-          return own.apply(this, given)
-        }
-      }
-    }
-    note(CanvasRenderingContext2D.prototype, ['fillRect', 'clearRect', 'drawImage', 'stroke'])
-    note(WebGL2RenderingContext.prototype, ['clear'])
-  })
   for (const engine of Object.keys(ENGINES)) {
     for (const name of ['drag', 'crosshair']) {
       await open(page, 'run.html')
       await page.waitForFunction(() => window.bench)
-      const share = await page.evaluate(
+      const { frames, pictures, inputs } = await page.evaluate(
         async ([engine, name]) => {
           await window.bench.prepare(engine, name, 200)
-          let [frames, with_drawing, before] = [0, 0, window.drawn]
-          const look = () => {
-            frames++
-            if (window.drawn > before) with_drawing++
-            before = window.drawn
-            if (frames < 30) requestAnimationFrame(look)
-          }
-          requestAnimationFrame(look)
-          await window.bench.go(800)
-          return with_drawing / frames
+          return window.bench.go(800)
         },
         [engine, name],
       )
-      expect(share, `${engine} ${name}`).toBeGreaterThan(0.9)
+      expect(inputs, `${engine} ${name}`).toBe(frames)
+      expect(pictures / frames, `${engine} ${name}`).toBeGreaterThan(0.9)
     }
   }
+})
+
+// The suite makes its own events, so they are held against those of a real mouse and a real finger
+test('input comes as a browser delivers it', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true })
+  const page = await context.newPage()
+  await page.goto('run.html')
+  await page.waitForFunction(() => window.bench)
+  await page.evaluate(() => {
+    const box = document.querySelector('#box')
+    box.style.touchAction = 'none'
+    window.seen = []
+    const kinds = ['over', 'enter', 'down', 'move', 'up', 'out', 'leave'].flatMap((k) => [
+      `pointer${k}`,
+      `mouse${k}`,
+    ])
+    for (const kind of [...kinds, 'wheel', 'touchstart', 'touchmove', 'touchend']) {
+      box.addEventListener(kind, ({ type, target, buttons, pointerType }) => {
+        window.seen.push([type, target.id, buttons, pointerType].join(' '))
+      })
+    }
+  })
+  const seen = () => page.evaluate(() => window.seen.splice(0))
+  const pause = () => page.waitForTimeout(100)
+  const mouse = [
+    () => page.mouse.move(300, 200),
+    () => page.mouse.move(320, 210),
+    () => page.mouse.down(),
+    () => page.mouse.move(340, 220),
+    () => page.mouse.wheel(0, 30),
+  ]
+  const real = []
+  for (const act of mouse) {
+    await act()
+    await pause()
+    real.push(await seen())
+  }
+  await page.mouse.up()
+  await page.mouse.move(-1, -1)
+  const tools = await context.newCDPSession(page)
+  for (const [type, x] of [
+    ['touchStart', 300],
+    ['touchMove', 340],
+    ['touchEnd', null],
+  ]) {
+    await pause()
+    await seen()
+    const touchPoints = x === null ? [] : [{ x, y: 200 }]
+    await tools.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await pause()
+    real.push(await seen())
+  }
+  const made = await page.evaluate(() => {
+    const { mouse, wheel, touch } = window.bench.pointer()
+    const acts = [
+      () => mouse('move', 300, 200),
+      () => mouse('move', 320, 210),
+      () => mouse('down', 320, 210, 1),
+      () => mouse('move', 340, 220, 1),
+      () => wheel(30, 340, 220),
+      () => touch('down', 300, 200),
+      () => touch('move', 340, 200),
+      () => touch('up', 340, 200),
+    ]
+    return acts.map((act) => (act(), window.seen.splice(0)))
+  })
+  expect(made).toEqual(real)
+  await context.close()
 })
 
 // A screen of 120 frames a second gets through the start of a run in half the time

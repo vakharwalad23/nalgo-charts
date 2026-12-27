@@ -51,39 +51,54 @@ const linesOver = (bars) =>
     ]
   })
 
-/** A pointer over `box` that sends what a browser sends. */
-export const pointer = (box) => {
-  const over = new Set()
+/** A pointer over `box` that sends what a browser sends; `count` hears of every move, press or notch. */
+export const pointer = (box, count = () => {}) => {
+  let on = null
   let touched = null
   const spot = (x, y) => {
     const { left, top } = box.getBoundingClientRect()
     return { clientX: left + x, clientY: top + y }
   }
   const under = ({ clientX, clientY }) => document.elementFromPoint(clientX, clientY)
-  const both = (target, kind, at, buttons) => {
-    const event = { ...at, buttons, button: 0, bubbles: true, cancelable: true, composed: true }
+  const within = (node) => (node && box.contains(node) ? [...within(node.parentElement), node] : [])
+  // Out of one element and into another: `kinds` are the events of a mouse, or those of a finger alone
+  const change = (from, to, at, id, kinds) => {
+    const [old, next] = [within(from), within(to)]
+    const send = (kind, name, node, bubbles) => {
+      const Kind = kind === 'pointer' ? PointerEvent : MouseEvent
+      node.dispatchEvent(new Kind(kind + name, { ...at, ...id, bubbles, composed: bubbles }))
+    }
+    for (const kind of from ? kinds : []) {
+      send(kind, 'out', from, true)
+      for (const node of old.reverse()) if (!next.includes(node)) send(kind, 'leave', node, false)
+    }
+    for (const kind of to ? kinds : []) {
+      send(kind, 'over', to, true)
+      for (const node of next) if (!old.includes(node)) send(kind, 'enter', node, false)
+    }
+  }
+  const mouse = (kind, x, y, buttons = 0) => {
+    count()
+    const at = spot(x, y)
     const id = { pointerId: 1, pointerType: 'mouse', isPrimary: true }
+    const target = under(at)
+    if (target !== on) change(on, target, { ...at, buttons }, id, ['pointer', 'mouse'])
+    on = target
+    const event = { ...at, buttons, button: 0, bubbles: true, cancelable: true, composed: true }
     target.dispatchEvent(new PointerEvent(`pointer${kind}`, { ...event, ...id }))
     target.dispatchEvent(new MouseEvent(`mouse${kind}`, event))
   }
-  const mouse = (kind, x, y, buttons = 0) => {
-    const at = spot(x, y)
-    const target = under(at)
-    for (let node = target; node && node !== box; node = node.parentElement) {
-      if (over.has(node)) continue
-      over.add(node)
-      node.dispatchEvent(new PointerEvent('pointerenter', { ...at, pointerType: 'mouse' }))
-      node.dispatchEvent(new MouseEvent('mouseenter', at))
-    }
-    both(target, kind, at, buttons)
-  }
   const touch = (kind, x, y) => {
+    count()
     const at = spot(x, y)
     if (kind === 'down') touched = under(at)
     const target = touched
     const event = { bubbles: true, cancelable: true, composed: true }
     const id = { pointerId: 2, pointerType: 'touch', isPrimary: true }
-    target.dispatchEvent(new PointerEvent(`pointer${kind}`, { ...event, ...at, ...id }))
+    const buttons = kind === 'up' ? 0 : 1
+    if (kind === 'down') change(null, target, { ...at, buttons }, id, ['pointer'])
+    target.dispatchEvent(new PointerEvent(`pointer${kind}`, { ...event, ...at, ...id, buttons }))
+    if (kind === 'up') change(target, null, at, id, ['pointer'])
     const finger = new Touch({
       identifier: 2,
       target,
@@ -99,6 +114,7 @@ export const pointer = (box) => {
     target.dispatchEvent(new TouchEvent(name, { ...event, ...lists }))
   }
   const wheel = (deltaY, x, y) => {
+    count()
     const at = spot(x, y)
     const event = { ...at, deltaY, bubbles: true, cancelable: true, composed: true }
     under(at).dispatchEvent(new WheelEvent('wheel', event))
@@ -112,13 +128,14 @@ const swing = (i, step, span) => {
   return at < span ? at : 2 * span - at
 }
 
-const live = ({ charts, feeds }) => {
+const live = ({ charts, feeds, count }) => {
   let due = 0
   return (now) => {
     if (now < due) return
     // A slow frame does not make the next ones catch up
     due = Math.max(due + 1000 / 60, now)
     charts.forEach((chart, i) => chart.tick(...feeds[i]()))
+    count(charts.length)
   }
 }
 
@@ -222,17 +239,20 @@ export const stage = async (adapter, name, box) => {
     charts.push(await adapter.create(cell, data, { spacing: SPACING, ...extras }))
   }
   let taken = 0
+  let sent = 0
   const begin = () => {
     const { clientWidth: width, clientHeight: height } = cells[0]
     const feeds = charts.map(() => feed(bars))
     const count = (more) => (taken += more)
-    return start({ charts, feeds, pointer: pointer(cells[0]), width, height, count })
+    const hand = pointer(cells[0], () => sent++)
+    return start({ charts, feeds, pointer: hand, width, height, count })
   }
   return {
     name,
     charts,
     begin,
     taken: () => taken,
+    sent: () => sent,
     destroy: () => charts.forEach((c) => c.destroy()),
   }
 }

@@ -10,12 +10,32 @@ let given = 0
 let asked = false
 let began = 0
 let input = null
-let drawn = null
+let ended = null
+let tell = null
+// Whether anything was drawn since the last frame was over
+let touched = false
+
+// A picture on the page starts with one of these calls in every library here. Counting them takes no time
+// that can be measured
+const note = (kind, name, counts) => {
+  const own = kind[name]
+  kind[name] = function (a, b, c, d) {
+    if (!touched && counts(this)) touched = true
+    return own.call(this, a, b, c, d)
+  }
+}
+const onPage = ({ canvas }) => canvas.isConnected
+note(CanvasRenderingContext2D.prototype, 'clearRect', onPage)
+note(CanvasRenderingContext2D.prototype, 'fillRect', onPage)
+note(WebGL2RenderingContext.prototype, 'clear', () => true)
 
 const ask = window.requestAnimationFrame.bind(window)
 const turn = (now) => {
   asked = false
-  began = performance.now()
+  const start = performance.now()
+  // The page never came to rest after the frame before
+  ended?.(start)
+  began = start
   input?.(now)
   running = waiting
   waiting = new Map()
@@ -27,7 +47,7 @@ const turn = (now) => {
       reportError(error)
     }
   }
-  drawn?.()
+  tell?.()
 }
 const wake = () => {
   if (!asked) ask(turn)
@@ -85,9 +105,21 @@ export const run = (ms, step) =>
     let first = null
     let last = null
     let i = 0
-    port1.onmessage = () => {
-      work.push(performance.now() - began)
-      if (last - first >= ms) done({ work, gaps })
+    let pictures = 0
+    let open = false
+    ended = (at) => {
+      if (!open) return
+      open = false
+      work.push(at - began)
+      if (touched) pictures++
+      touched = false
+      if (last - first >= ms) {
+        ended = null
+        done({ work, gaps, pictures })
+      }
+    }
+    port1.onmessage = ({ data }) => {
+      if (data === i) ended?.(performance.now())
     }
     input = (now) => {
       first ??= now
@@ -95,20 +127,23 @@ export const run = (ms, step) =>
       last = now
       if (now - first < ms) wake()
       else input = null
+      open = true
       step(now, i++)
     }
-    drawn = () => {
-      port2.postMessage(0)
-      if (input === null) drawn = null
+    tell = () => {
+      port2.postMessage(i)
+      if (input === null) tell = null
     }
+    touched = false
     wake()
   })
 
 /** The figures of one run; `period` is the time one frame shows. */
-export const sum = ({ work, gaps }, period) => {
+export const sum = ({ work, gaps, pictures }, period) => {
   const missed = gaps.reduce((all, gap) => all + Math.max(0, Math.round(gap / period) - 1), 0)
   return {
     frames: work.length,
+    pictures,
     work_mean: work.reduce((all, ms) => all + ms, 0) / work.length,
     work_p50: quantile(work, 0.5),
     work_p95: quantile(work, 0.95),
