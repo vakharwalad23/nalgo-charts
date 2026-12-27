@@ -2,11 +2,30 @@ use super::*;
 use crate::bars::Bar;
 use crate::chart::{Cursor, Layer, PointerKind};
 use crate::paint::Recorder;
+use crate::plugin::{Hooks, Plugin};
 
 const MIN: i64 = 60_000;
 const OPEN: i64 = 1_792_122_300_000;
-const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
-const MACD: &str = include_str!("../../../nalgo-charts-indicators/indicators/macd.nsl");
+
+struct TwoPanes;
+
+impl Plugin for TwoPanes {
+    fn id(&self) -> &'static str {
+        "two-panes"
+    }
+
+    fn hooks(&self) -> Hooks {
+        Hooks::PANES
+    }
+
+    fn panes<'a>(&'a self, out: &mut Vec<&'a str>) {
+        out.extend(["a", "b"]);
+    }
+
+    fn pane_range(&self, _: &str, (from, to): (usize, usize)) -> Option<(f64, f64)> {
+        Some((from as f64, to as f64 + 1.0))
+    }
+}
 
 fn chart() -> Chart {
     let bars = (0..120)
@@ -22,11 +41,9 @@ fn chart() -> Chart {
             }
         })
         .collect();
-    let mut c = Chart::new("1m", MIN);
+    let mut c = Chart::new("1m", MIN).with(TwoPanes);
     c.resize(800.0, 522.0);
     c.load(bars, true);
-    c.set_indicator("a", RSI, "").unwrap();
-    c.set_indicator("b", MACD, "").unwrap();
     c
 }
 

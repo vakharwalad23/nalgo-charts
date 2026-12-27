@@ -19,7 +19,7 @@ const CANDLE: &[Param] = &[
     choice("source", "candles", &["candles", "heikin_ashi"]),
 ];
 
-/// Chart pattern names, as `nalgo_charts_patterns::PatternKind` spells them.
+/// Chart pattern names, as `nalgo_charts_detect::PatternKind` spells them.
 const CHART_PATTERNS: &[&str] = &[
     "double_top",
     "double_bottom",

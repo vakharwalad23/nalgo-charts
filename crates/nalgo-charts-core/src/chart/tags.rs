@@ -1,28 +1,22 @@
-//! Tags on the axes: the last price with its countdown, trade lines, alerts and times.
+//! Tags on the axes: the last price with its countdown and times.
 
 use super::axes::LABEL_X;
 use super::levels::{Taken, ink_on};
 use super::{Chart, Frame};
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
+use crate::plugin::Place;
 use crate::scale::{Reading, Scale};
 
 /// Decimals of a tag on a rebased scale.
 const REBASED_DECIMALS: usize = 2;
 /// Corner radius of tags.
-pub(crate) const TAG_RADIUS: f64 = 3.0;
+pub const TAG_RADIUS: f64 = 3.0;
 /// Gap between a tag and the edges of its axis, so its rounded corners show.
 const TAG_INSET: f64 = 1.0;
 
 impl Chart {
-    pub(crate) fn tag(
-        &self,
-        p: &mut dyn Painter,
-        frame: &Frame,
-        y: f64,
-        text: &str,
-        bg: Rgba,
-        fg: Rgba,
-    ) {
+    /// Draws a tag on the price axis at row `y`.
+    pub fn tag(&self, p: &mut dyn Painter, frame: &Frame, y: f64, text: &str, bg: Rgba, fg: Rgba) {
         let axis = frame.layout.axis;
         let tall = self.look.tag_height();
         p.fill_round_rect(
@@ -48,7 +42,7 @@ impl Chart {
     }
 
     /// A time in its box on the time axis, centered on `x`.
-    pub(crate) fn time_tag(
+    pub fn time_tag(
         &self,
         p: &mut dyn Painter,
         frame: &Frame,
@@ -79,8 +73,8 @@ impl Chart {
         );
     }
 
-    // Top and bottom of the last price tag and the countdown under it
-    fn last_tag_span(&self, frame: &Frame) -> Option<(f64, f64)> {
+    /// Top and bottom of the last price tag and the countdown under it.
+    pub fn last_tag_span(&self, frame: &Frame) -> Option<(f64, f64)> {
         let drawn = self.drawn_last().filter(|_| self.look.labels.last_price);
         let tall = self.look.tag_height();
         drawn.map(|b| {
@@ -123,19 +117,22 @@ impl Chart {
         }
     }
 
+    /// Takes the row of the axis a tag at `price` covers.
+    #[inline(never)]
+    pub fn take_tag_row(&self, frame: &Frame, price: f64, taken: &mut Taken) {
+        let (y, half) = (frame.price.y_of(price), self.look.tag_height() / 2.0);
+        taken.add(y - half, y + half);
+    }
+
     pub(crate) fn draw_axis_tags(&self, p: &mut dyn Painter, frame: &Frame) {
-        self.draw_drawing_tags(p, frame);
+        self.paint_plugins(frame, Place::LowTags, p);
         let tall = self.look.tag_height();
         let last_tag = self.last_tag_span(frame);
         let mut taken = Taken::default();
         if let Some((top, bottom)) = last_tag {
             taken.add(top, bottom);
         }
-        let orders = self.lines.lines().iter().map(|l| self.lines.shown_price(l));
-        let alerts = self.alerts().iter().map(|a| self.alert_shown(a));
-        for y in orders.chain(alerts).map(|v| frame.price.y_of(v)) {
-            taken.add(y - tall / 2.0, y + tall / 2.0);
-        }
+        self.plugins_tag_rows(frame, &mut taken);
         // Labels a tag would half cover go first, since they sit in the cached base layer while
         // the tags move with every tick
         if let Some(span) = last_tag {
@@ -157,54 +154,11 @@ impl Chart {
                 self.tag(p, frame, y + tall, &left, color, ink_on(color));
             }
         }
-        for l in self.lines.lines() {
-            let v = self.lines.shown_price(l);
-            let y = frame.price.y_of(v);
-            if y >= 0.0 && y <= frame.layout.plot.bottom() {
-                self.tag(
-                    p,
-                    frame,
-                    y,
-                    &self.locale.numbers.text(v, self.decimals()),
-                    self.tone(l.tone),
-                    self.theme.bg,
-                );
-            }
-        }
-        // Alert tags step out of the last price tag and the countdown under it
-        for a in self.alerts() {
-            let v = self.alert_shown(a);
-            let mut y = frame.price.y_of(v);
-            if let Some((top, bottom)) = last_tag
-                && y + tall / 2.0 > top
-                && y - tall / 2.0 < bottom
-            {
-                y = if y < (top + bottom) / 2.0 {
-                    top - tall / 2.0
-                } else {
-                    bottom + tall / 2.0
-                };
-            }
-            if y >= 0.0 && y <= frame.layout.plot.bottom() {
-                let color = if a.triggered {
-                    self.theme.muted
-                } else {
-                    self.theme.accent
-                };
-                self.tag(
-                    p,
-                    frame,
-                    y,
-                    &self.locale.numbers.text(v, self.decimals()),
-                    color,
-                    self.theme.bg,
-                );
-            }
-        }
+        self.paint_plugin_tags(frame, p);
     }
 
-    // Price tags keep the instrument's decimals or their unit's; rebased ones show two
-    pub(crate) fn tag_decimals(&self, scale: &Scale) -> usize {
+    /// Decimals a price tag on `scale` shows: the instrument's or its unit's, and two when rebased.
+    pub fn tag_decimals(&self, scale: &Scale) -> usize {
         match (scale.reads.kind, &self.look.unit) {
             (Reading::Percent | Reading::Index, _) => REBASED_DECIMALS,
             (Reading::Unit, Some(unit)) => unit.decimals(self.decimals()),

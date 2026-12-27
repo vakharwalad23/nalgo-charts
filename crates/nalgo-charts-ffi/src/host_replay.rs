@@ -1,6 +1,9 @@
-//! Bar replay and drawing history through the host.
+//! Bar replay through the host.
+
+use nalgo_charts::replay::ReplayChart;
 
 use super::{ChartHost, ms};
+use crate::abi::with;
 
 impl ChartHost {
     /// Starts replay at the last bar opened at or before `at_ms`; false without bars or time.
@@ -34,24 +37,40 @@ impl ChartHost {
             .replay()
             .map_or(0, |(shown, _)| u32::try_from(shown).unwrap_or(u32::MAX))
     }
+}
 
-    /// Takes back the last drawing change; false when there is none.
-    pub fn undo(&mut self) -> bool {
-        self.chart.undo()
-    }
+/// Starts replay at the last bar opened at or before `at_ms`; 1 when started.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_start_replay(handle: *mut ChartHost, at_ms: f64) -> u32 {
+    with(handle, 0, |h| u32::from(h.start_replay(at_ms)))
+}
 
-    /// Makes the last undone drawing change again; false when there is none.
-    pub fn redo(&mut self) -> bool {
-        self.chart.redo()
-    }
+/// Shows the next replay bar; stepping onto the last bar ends replay. 1 when it changed.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_replay_step(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| u32::from(h.replay_step()))
+}
 
-    /// Keeps a copy of the selected drawing; false when none is selected.
-    pub fn copy_drawing(&mut self) -> bool {
-        self.chart.copy_drawing()
-    }
+/// Hides the newest replay bar; 1 when it changed.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_replay_back(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| u32::from(h.replay_back()))
+}
 
-    /// Adds the copied drawing again 5 bars later and selects it; false when nothing was copied.
-    pub fn paste_drawing(&mut self) -> bool {
-        self.chart.paste_drawing()
-    }
+/// Ends replay; 1 when it was replaying.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_stop_replay(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| u32::from(h.stop_replay()))
+}
+
+/// Turns replay pick mode on (1) or off (0): the next press starts replay at its bar.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_replay_pick(handle: *mut ChartHost, on: u32) {
+    with(handle, (), |h| h.set_replay_pick(on != 0));
+}
+
+/// Bars shown while replaying, 0 when not replaying.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_replay_shown(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| h.replay_shown())
 }

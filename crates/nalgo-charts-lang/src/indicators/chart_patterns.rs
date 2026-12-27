@@ -1,7 +1,7 @@
 //! `chart_pattern(series, kind, scale, breakout_on, volume, min_quality, id, kinds)`: patterns
 //! at one pivot scale, through the shared detector, as a record per bar.
 
-use nalgo_charts_patterns::{
+use nalgo_charts_detect::{
     ATR_BARS, Bar as PatternBar, BreakoutOn, Detector, Event, KindSet, Options, Pattern,
     PatternKind, Scale,
 };

@@ -1,11 +1,11 @@
 //! How the chart looks: series type, scale mode, the look document and the quote its levels show.
 
-use nalgo_charts_core::chart::{ChartType, Look, Quote};
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::locale::Locale;
-use nalgo_charts_core::scale::ScaleMode;
+use nalgo_charts::chart::{ChartType, Look, Quote};
+use nalgo_charts::json::Json;
+use nalgo_charts::locale::Locale;
+use nalgo_charts::scale::ScaleMode;
 
-use super::{ChartHost, Flags};
+use super::ChartHost;
 
 impl ChartHost {
     /// Sets the price axis mode: 0 linear, 1 log, 2 percent, 3 indexed to 100; any other number
@@ -76,17 +76,30 @@ impl ChartHost {
         })
     }
 
-    /// Makes the change to drawings the object in the text input asks for; no flags, with nothing
-    /// changed, when it does not read.
-    pub fn edit_drawings(&mut self, len: usize) -> Flags {
-        let ask = self.text_value(len).and_then(Json::parse);
-        let done = ask.and_then(|ask| self.chart.edit_drawings(&ask));
-        done.map_or_else(Flags::default, |response| self.respond(&response))
-    }
-
-    /// The size of a Renko brick, NaN for any other type.
-    pub fn brick_size(&self) -> f64 {
-        self.chart.brick_size().unwrap_or(f64::NAN)
+    /// The times at the left and right edge of the price pane, the prices at its top and bottom,
+    /// then its rectangle; the first four are NaN before bars load.
+    pub fn view(&mut self) -> &[f64; 8] {
+        let frame = self.chart.frame();
+        let (plot, bars) = (frame.layout.plot, self.chart.bars());
+        let time = |x| {
+            let at = bars.time_at(self.chart.index_at(&frame, x));
+            at.map_or(f64::NAN, |t| t as f64)
+        };
+        let price = |y| match bars.is_empty() {
+            true => f64::NAN,
+            false => frame.price.value_at(y),
+        };
+        self.view = [
+            time(plot.x),
+            time(plot.right()),
+            price(plot.y),
+            price(plot.bottom()),
+            plot.x,
+            plot.y,
+            plot.width,
+            plot.height,
+        ];
+        &self.view
     }
 
     /// The highest or lowest price on screen, NaN before bars load.

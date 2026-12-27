@@ -3,7 +3,6 @@
 
 use super::{Chart, Frame};
 use crate::bars::Bar;
-use crate::indicators::Indicator;
 use crate::locale::words;
 use crate::number::percent_change;
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
@@ -11,13 +10,9 @@ use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
 /// Left end and top of the legend in its pane.
 const LEFT_PX: f64 = 8.0;
 const TOP_PX: f64 = 6.0;
-/// Top of an indicator pane's own row.
-const PANE_TOP_PX: f64 = 4.0;
 /// Gap between two values, and between a name and its value, in characters.
 const GAP: f64 = 2.0;
 const NAME_GAP: f64 = 1.0;
-/// Gap between two values of an indicator.
-const VALUE_GAP_PX: f64 = 12.0;
 /// Width of a pane under which the bar's values take a second row.
 const WRAPS_UNDER_PX: f64 = 520.0;
 /// Room kept between the legend and the price axis.
@@ -40,54 +35,33 @@ impl Chart {
     }
 
     /// Where the legend of the price pane ends at most; a narrow pane may wrap the bar's values.
-    pub(super) fn legend_end(&self, plot: Rect) -> f64 {
+    pub fn legend_end(&self, plot: Rect) -> f64 {
         let show = self.look.legend;
         let values = match (show.prices, show.change || show.volume) {
             (false, false) => 0,
             (true, _) if plot.width < WRAPS_UNDER_PX => 2,
             _ => 1,
         };
-        let overlays = self.indicators.values();
-        let indicators = overlays
-            .filter(|ind| show.indicators && ind.visible && ind.overlay())
-            .count();
-        let rows = values + indicators + self.compares.len();
+        let rows = values + self.plugins_legend_rows();
         plot.y + TOP_PX + rows as f64 * self.look.legend_row()
     }
 
-    pub(crate) fn draw_legend(&self, p: &mut dyn Painter, frame: &Frame) {
+    /// The bar whose values the legend shows: the one under the crosshair, else the newest.
+    pub fn legend_bar(&self, frame: &Frame) -> Option<usize> {
         let index = match self.crosshair {
             Some(at) => usize::try_from(self.bar_at(frame, at.x)).ok(),
             None => self.bars.len().checked_sub(1),
         };
-        let Some(i) = index.filter(|i| *i < self.bars.len()) else {
+        index.filter(|i| *i < self.bars.len())
+    }
+
+    pub(crate) fn draw_legend(&self, p: &mut dyn Painter, frame: &Frame) {
+        let Some(i) = self.legend_bar(frame) else {
             return;
         };
         let Some(bar) = self.bars.get(i) else { return };
-        let plot = frame.layout.plot;
-        let row = self.look.legend_row();
-        let show = self.look.legend;
-        let mut y = self.draw_bar_values(p, frame, i, bar);
-        if show.indicators {
-            for ind in self
-                .indicators
-                .values()
-                .filter(|ind| ind.visible && ind.overlay())
-            {
-                y = self.draw_values(p, ind, i, plot, y);
-            }
-        }
-        self.draw_compare_legend(p, frame, i, y);
-        if !show.indicators {
-            return;
-        }
-        for (id, rect) in &frame.layout.panes {
-            if let Some(ind) = self.indicators.get(id)
-                && rect.height >= row + PANE_TOP_PX
-            {
-                self.draw_values(p, ind, i, *rect, rect.y + PANE_TOP_PX);
-            }
-        }
+        let top = self.draw_bar_values(p, frame, i, bar);
+        self.plugins_legend(frame, i, top, p);
     }
 
     fn bar_parts(&self, i: usize, bar: &Bar) -> Vec<Part<'_>> {
@@ -169,42 +143,6 @@ impl Chart {
                 );
             }
             x += wide + GAP * one;
-        }
-        y + row
-    }
-
-    // An indicator's plot values at bar `i` from `top`, each in its own color, onto more rows when
-    // `pane` is narrow; the next row
-    fn draw_values(
-        &self,
-        p: &mut dyn Painter,
-        ind: &Indicator,
-        i: usize,
-        pane: Rect,
-        top: f64,
-    ) -> f64 {
-        let row = self.look.legend_row();
-        let left = pane.x + LEFT_PX;
-        let (mut x, mut y) = (left, top);
-        for (k, plot) in ind.plan().plots.iter().enumerate() {
-            let value = ind.row(i).and_then(|r| r.plot(k)).map(|(v, _)| v);
-            let digits = plot.precision.map_or(self.decimals(), |p| p as usize);
-            let text = format!(
-                "{} {}",
-                plot.title,
-                value.map_or("-".into(), |v| self.locale.numbers.text(v, digits))
-            );
-            let color = ind.plot_color(k, i).unwrap_or(self.theme.muted);
-            let wide = p.measure_text(&text, self.text_px());
-            if x > left && x + wide > pane.right() - RIGHT_PX {
-                x = left;
-                y += row;
-            }
-            // Rows stop at the foot of their pane, so a short chart never overprints them
-            if y + row <= pane.bottom() {
-                p.text(&text, Point::new(x, y), self.legend_style(color));
-            }
-            x += wide + VALUE_GAP_PX;
         }
         y + row
     }

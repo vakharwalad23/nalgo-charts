@@ -1,6 +1,6 @@
 //! The time left in the forming bar, shown under the last price tag from the host's clock.
 
-use super::Chart;
+use super::{Chart, ChartType};
 
 const SECOND_MS: i64 = 1_000;
 const HOUR_MS: i64 = 3_600 * SECOND_MS;
@@ -24,7 +24,7 @@ impl Chart {
     /// the sessions are known. `None` when the last bar is closed or counts trades.
     pub fn bar_close_ms(&self) -> Option<i64> {
         // A brick closes on price, not on time
-        if self.renko.is_some() || self.bars.closed() >= self.bars.len() {
+        if self.settings.chart_type == ChartType::Renko || self.bars.closed() >= self.bars.len() {
             return None;
         }
         let open = self.bars.last()?.time;

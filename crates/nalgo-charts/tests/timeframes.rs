@@ -4,9 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use nalgo_charts::bars::{Bar, DAY_MS};
-use nalgo_charts::built_in_indicators::BUILT_INS;
 use nalgo_charts::chart::Chart;
-use nalgo_charts::indicators::IndicatorError;
+use nalgo_charts::indicators::{BUILT_INS, IndicatorError, IndicatorsChart};
 use nalgo_charts::paint::{Op, Recorder};
 use nalgo_charts::time::{Date, Zone};
 
@@ -42,7 +41,7 @@ fn trades(period: i64) -> Vec<(i64, f64)> {
 }
 
 fn live(timeframe: &str, period: i64) -> Chart {
-    let mut c = Chart::new(timeframe, period);
+    let mut c = nalgo_charts::with_plugins(Chart::new(timeframe, period));
     c.resize(900.0, 600.0);
     c.set_zones(zone(), zone());
     let trades = trades(period);
@@ -89,7 +88,7 @@ fn live_trades_and_a_load_give_the_same_bars_and_indicators() {
         let volume: f64 = bars.iter().map(|b| b.volume).sum();
         assert_eq!(volume, 10_000.0, "{timeframe}");
 
-        let mut loaded = Chart::new(timeframe, period);
+        let mut loaded = nalgo_charts::with_plugins(Chart::new(timeframe, period));
         loaded.set_zones(zone(), zone());
         loaded.load(bars.clone(), true);
         assert_eq!(loaded.bars().len(), bars.len(), "{timeframe}");

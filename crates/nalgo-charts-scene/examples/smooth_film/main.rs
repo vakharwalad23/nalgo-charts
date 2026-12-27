@@ -112,10 +112,10 @@ fn main() {
         }
         let built = std::time::Instant::now();
         c.advance(now);
-        let frame = c.frame();
+        let mut frame = c.frame();
         for (scene, layer) in scenes.iter_mut().zip(LAYERS) {
             scene.begin(W, H, SCALE);
-            c.render_with(&mut scene.painter(&mut atlas), &frame, layer);
+            c.render_with(&mut scene.painter(&mut atlas), &mut frame, layer);
         }
         build_us += built.elapsed().as_micros();
         px.fill(0.0);

@@ -129,7 +129,7 @@ pub(crate) struct Motion {
     moving: bool,
     bar: Option<(usize, Glide<BAR_FIELDS>)>,
     scale: Option<ScaleGlide>,
-    // The scales of the indicator panes, by indicator
+    // The scales of the panes, by id
     pub(super) panes: ById<ScaleGlide>,
 }
 
@@ -194,15 +194,18 @@ impl Chart {
             ..Default::default()
         };
         self.view.drop_shift();
-        self.finish_indicators();
-        self.land_studies();
         self.stop_flow();
-        self.drift = None;
+        self.land_plugins();
     }
 
     /// The glide time constant in milliseconds, zero when smoothing is off.
     pub fn smoothing(&self) -> f64 {
         self.motion.tau
+    }
+
+    /// Whether glides are on.
+    pub fn smooths(&self) -> bool {
+        self.motion.on()
     }
 
     /// Steps every glide to the host's frame time `now_ms` (a monotonic clock in milliseconds,
@@ -219,12 +222,11 @@ impl Chart {
         self.motion.last = Some(now_ms);
         let k = 1.0 - (-dt / self.motion.tau).exp();
         let (flowed, flowing, need_history) = self.step_flow(dt);
-        let (settled, settling) = self.step_drift(k);
-        let (studied, studying) = self.step_indicators();
+        let (settled, settling) = self.step_plugins(k);
         let target = self.target_frame();
         let mut out = Advance {
-            redraw: flowed || settled || studied,
-            moving: flowing || settling || studying,
+            redraw: flowed || settled,
+            moving: flowing || settling,
             need_history,
         };
         if self.view.shift() != 0.0 {
@@ -235,8 +237,8 @@ impl Chart {
         let scale = self.step_scale(&target.price, k, dt);
         let bar = self.step_bar(&target, k);
         let panes = self.step_panes(&target, k, dt);
-        let studies = self.step_studies(&target, k);
-        for (redraw, moving) in [scale, bar, panes, studies] {
+        let plugins = self.glide_plugins(&target, k);
+        for (redraw, moving) in [scale, bar, panes, plugins] {
             out.redraw |= redraw;
             out.moving |= moving;
         }
@@ -260,7 +262,7 @@ impl Chart {
     // Glides the forming bar's shown fields toward its real ones; a new forming bar starts
     // where it is
     fn step_bar(&mut self, target: &super::Frame, k: f64) -> (bool, bool) {
-        let forming = self.bars.closed() < self.bars.len() && self.replay.is_none();
+        let forming = self.bars.closed() < self.bars.len() && !self.still;
         let last = self.bars.len().checked_sub(1);
         let real = last.and_then(|i| Some((i, *self.bars.get(i)?, *self.series_bar(i)?)));
         let Some((index, real, series)) = real.filter(|_| forming) else {
@@ -344,7 +346,7 @@ impl Chart {
     }
 
     /// The real bar at `i` as drawn: the newest bar's shown fields while it glides.
-    pub(crate) fn drawn_bar(&self, i: usize) -> Option<Bar> {
+    pub fn drawn_bar(&self, i: usize) -> Option<Bar> {
         let b = *self.bars.get(i)?;
         Some(match self.shown_fields(i) {
             Some(&[open, high, low, close, volume, ..]) => Bar {

@@ -2,7 +2,7 @@
 //! colors as `0xrrggbbaa`. Text bytes go to a side buffer the text ops point into. In mesh mode
 //! rectangles and thin solid lines become triangles in a vertex buffer instead (`crate::mesh`).
 
-use nalgo_charts_core::paint::{
+use nalgo_charts::paint::{
     Align, Baseline, Dash, Painter, Point, Rect, Rgba, Stroke, TextStyle, rounded,
 };
 

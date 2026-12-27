@@ -288,12 +288,12 @@ impl Look {
     }
 
     /// Height of a tag on an axis.
-    pub(crate) fn tag_height(&self) -> f64 {
+    pub fn tag_height(&self) -> f64 {
         self.text + 7.0
     }
 
     /// Height of a legend row.
-    pub(crate) fn legend_row(&self) -> f64 {
+    pub fn legend_row(&self) -> f64 {
         self.text + 5.0
     }
 
@@ -366,7 +366,8 @@ impl Chart {
         }
     }
 
-    pub(crate) fn text_px(&self) -> f64 {
+    /// Size of the text of labels, tags and the legend, in pixels.
+    pub fn text_px(&self) -> f64 {
         self.look.text
     }
 
@@ -396,7 +397,7 @@ impl Chart {
     }
 
     /// The text of a price on `scale`, in the unit when the scale reads in one.
-    pub(crate) fn price_text(&self, scale: &Scale, value: f64, decimals: usize) -> String {
+    pub fn price_text(&self, scale: &Scale, value: f64, decimals: usize) -> String {
         let mut out = String::new();
         self.push_label(scale, value, decimals, &mut out);
         out
@@ -414,7 +415,7 @@ impl Chart {
 
     /// The text of a quoted price in the legend and on markers: in the unit when it measures
     /// prices, as quoted otherwise.
-    pub(crate) fn quoted_text(&self, value: f64) -> String {
+    pub fn quoted_text(&self, value: f64) -> String {
         let mut out = String::with_capacity(16);
         let (numbers, decimals) = (&self.locale.numbers, self.decimals());
         match self.look.price_unit() {

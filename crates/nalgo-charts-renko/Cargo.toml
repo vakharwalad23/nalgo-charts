@@ -1,0 +1,19 @@
+[package]
+name = "nalgo-charts-renko"
+description = "Renko bricks for nalgo-charts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+nalgo-charts-core.workspace = true
+
+[dev-dependencies]
+rust_decimal.workspace = true
+
+[lints]
+workspace = true

@@ -1,8 +1,10 @@
 use super::*;
 use crate::bars::Bar;
+use crate::chart::Frame;
 use crate::chart::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
 use crate::chart::{Gesture, SMOOTH_MS};
 use crate::paint::Point;
+use crate::plugin::{Hooks, Plugin};
 
 const MIN: i64 = 60_000;
 const FRAME: f64 = 1000.0 / 60.0;
@@ -118,13 +120,33 @@ fn a_mouse_a_slow_drag_and_a_rest_before_the_release_do_not_flick() {
     assert!(!c.flow.flicking());
 }
 
+// Takes every click, as click trading does
+struct Clicks;
+
+impl Plugin for Clicks {
+    fn id(&self) -> &'static str {
+        "clicks"
+    }
+
+    fn hooks(&self) -> Hooks {
+        Hooks::CLICK
+    }
+
+    fn click(&mut self, _: &mut Chart, _: &Frame, _: Point) -> Option<Response> {
+        Some(Response::with(ChartEvent::Changed("clicks")))
+    }
+
+    fn takes_clicks(&self) -> bool {
+        true
+    }
+}
+
 #[test]
 fn a_press_catches_a_flick_and_is_no_click() {
-    let mut c = chart(5_000);
+    let mut c = chart(5_000).with(Clicks);
     let t = throw(&mut c, PointerType::Touch, 16.0);
     c.advance(t + FRAME);
     let x = newest_x(&c);
-    c.settings.click_trade = Some(crate::trading::Side::Buy);
     c.pointer_at(
         at(PointerKind::Down, PointerType::Touch, 200.0, 200.0),
         t + 40.0,
@@ -347,34 +369,4 @@ fn a_load_ends_every_motion() {
     assert!(c.flow.idle());
     assert!(!c.advance(10_000.0).moving);
     assert!(c.view().at_home());
-}
-
-#[test]
-fn a_page_of_history_runs_the_indicators_over_several_frames() {
-    let mut c = Chart::new("1m", MIN);
-    c.resize(800.0, 500.0);
-    c.set_smoothing(SMOOTH_MS);
-    let page = |from: i64, n: i64| (from..from + n).map(wave).collect::<Vec<_>>();
-    c.load(page(5_000, 900), false);
-    let rsi = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
-    c.set_indicator("rsi", rsi, "").unwrap();
-    let value = |c: &Chart, bar: usize| c.indicators().next().unwrap().1.plot_value(0, bar);
-    let newest = value(&c, 899);
-    assert_eq!(c.prepend(page(2_000, 3_000)), 3_000);
-    assert_eq!(value(&c, 3_899), newest, "what is on screen stays");
-    assert_eq!(value(&c, 2_000), None);
-    let mut frames = 0;
-    let mut now = 0.0;
-    while c.advance(now).moving {
-        now += 16.0;
-        frames += 1;
-    }
-    assert_eq!(frames, 9, "a slice of the bars in each frame");
-    assert!(value(&c, 2_000).is_some());
-    // A table of sessions the chart already has starts nothing
-    c.set_sessions(&[]);
-    assert!(!c.advance(now + 16.0).moving);
-    c.set_sessions(&[(0, 1)]);
-    c.set_smoothing(0.0);
-    assert!(c.indicators().all(|(_, i)| !i.rebuilding()));
 }

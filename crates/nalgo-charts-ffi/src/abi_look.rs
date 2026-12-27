@@ -1,5 +1,7 @@
 //! Exports of how the chart looks: series type, scale mode, the look document and the quote.
 
+use std::ptr;
+
 use crate::abi::{len, with};
 use crate::host::ChartHost;
 
@@ -43,29 +45,23 @@ pub extern "C" fn nalgo_chart_locale(handle: *mut ChartHost, text_len: u32) -> u
     with(handle, 0, |h| u32::from(h.set_locale(len(text_len))))
 }
 
-/// Makes the change to drawings the object (JSON) in the text input asks for: a look, text, lock,
-/// order, copy or removal; returns flags.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_edit_drawings(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| h.edit_drawings(len(text_len)).0)
-}
-
-/// The size of a Renko brick, NaN for any other type.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_brick_size(handle: *mut ChartHost) -> f64 {
-    with(handle, f64::NAN, |h| h.brick_size())
-}
-
 /// The highest price on screen, or the lowest when `top` is 0; NaN before bars load.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_screen_price(handle: *mut ChartHost, top: u32) -> f64 {
     with(handle, f64::NAN, |h| h.screen_price(top != 0))
 }
 
+/// What the price pane shows as 8 numbers: the times at its left and right edge in ms, the prices at
+/// its top and bottom, then its left, top, width and height in pixels; the first four are NaN
+/// before bars load. A host whose own picture depends on the view compares them after each frame.
+/// Valid until the next call.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_view(handle: *mut ChartHost) -> *const f64 {
+    with(handle, ptr::null(), |h| h.view().as_ptr())
+}
+
 #[cfg(test)]
 mod tests {
-    use std::ptr;
-
     use super::*;
     use crate::abi::{nalgo_chart_free, nalgo_chart_new};
 
@@ -81,6 +77,7 @@ mod tests {
         let host = unsafe { &mut *h };
         host.resize(600.0, 400.0);
         assert!(nalgo_chart_screen_price(h, 1).is_nan());
+        assert!(host.view()[..4].iter().all(|v| v.is_nan()));
         let bars: Vec<f64> = (0..60)
             .flat_map(|i| {
                 let mid = 100.0 + f64::from(i % 9);
@@ -97,7 +94,7 @@ mod tests {
         assert_eq!(nalgo_chart_quote(h, 104.0, f64::NAN, 0.0), 0);
         host.render();
         assert!(String::from_utf8_lossy(&host.frame().text).contains("104.00"));
-        assert!(nalgo_chart_brick_size(h).is_nan());
+        assert!(unsafe { &*h }.brick_size().is_nan());
         for mode in [2, 0] {
             nalgo_chart_set_scale_mode(h, mode);
             let (low, high) = (
@@ -106,9 +103,14 @@ mod tests {
             );
             assert!(low <= 99.0 && low > 90.0, "{low}");
             assert!((109.0..120.0).contains(&high), "{high}");
+            let [from, to, top, bottom, x, y, wide, tall] = *host.view();
+            assert_eq!((top.max(bottom), top.min(bottom)), (high, low));
+            assert!(from < to && to >= 1_700_000_000_000.0 + 59.0 * 60_000.0);
+            assert_eq!((x, y), (0.0, 0.0));
+            assert!(wide > 500.0 && wide < 600.0 && tall == 400.0 - 22.0);
         }
         nalgo_chart_set_chart_type(h, 8);
-        assert!(nalgo_chart_brick_size(h) > 0.0);
+        assert!(unsafe { &*h }.brick_size() > 0.0);
         nalgo_chart_set_scale_mode(h, 3);
         assert!(host.render() > 0);
         host.text_input(2).copy_from_slice(b"5m");
@@ -119,38 +121,12 @@ mod tests {
     }
 
     #[test]
-    fn a_change_to_drawings_tells_the_host_to_save() {
-        let h = nalgo_chart_new();
-        let host = unsafe { &mut *h };
-        let saved = r#"[{"id":"a","tool":"arrowUp","points":[{"timestamp":1,"value":2}]}]"#;
-        let write = |doc: &str| {
-            let host = unsafe { &mut *h };
-            host.text_input(doc.len()).copy_from_slice(doc.as_bytes());
-            u32::try_from(doc.len()).unwrap()
-        };
-        write(saved);
-        assert_eq!(host.set_drawings(saved.len()), 1);
-        let n = write(r#"{"id":"a","locked":true}"#);
-        let flags = nalgo_chart_edit_drawings(h, n);
-        assert_ne!(flags & crate::Flags::DRAWINGS_CHANGED, 0);
-        let n = write(r#"{"id":"a","locked":true}"#);
-        assert_eq!(
-            nalgo_chart_edit_drawings(h, n) & crate::Flags::DRAWINGS_CHANGED,
-            0
-        );
-        let n = write("[]x");
-        assert_eq!(nalgo_chart_edit_drawings(h, n), 0);
-        nalgo_chart_free(h);
-    }
-
-    #[test]
     fn a_null_handle_answers_zero() {
         let h = ptr::null_mut();
-        assert_eq!(nalgo_chart_edit_drawings(h, 4), 0);
         assert_eq!(nalgo_chart_look(h, 4), 0);
         assert_eq!(nalgo_chart_quote(h, 1.0, 2.0, 3.0), 0);
-        assert!(nalgo_chart_brick_size(h).is_nan());
         assert!(nalgo_chart_screen_price(h, 1).is_nan());
+        assert!(nalgo_chart_view(h).is_null());
         nalgo_chart_set_scale_mode(h, 1);
         nalgo_chart_set_chart_type(h, 1);
     }

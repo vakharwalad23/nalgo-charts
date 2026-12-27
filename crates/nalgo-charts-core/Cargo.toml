@@ -10,22 +10,12 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
-nalgo-charts-patterns.workspace = true
 nalgo-charts-time.workspace = true
-nalgo-charts-lang = { workspace = true, optional = true }
 rust_decimal.workspace = true
 serde.workspace = true
-serde_json = { workspace = true, optional = true }
-thiserror.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
-
-[features]
-default = ["nsl"]
-# The indicator language linked in as the indicator engine; a build without it takes its engine
-# from the host
-nsl = ["dep:nalgo-charts-lang", "dep:serde_json"]
 
 [lints]
 workspace = true

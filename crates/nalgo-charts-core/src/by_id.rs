@@ -3,7 +3,7 @@
 
 /// Values by id, in id order.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ById<V>(Vec<(String, V)>);
+pub struct ById<V>(Vec<(String, V)>);
 
 impl<V> Default for ById<V> {
     fn default() -> Self {
@@ -12,7 +12,8 @@ impl<V> Default for ById<V> {
 }
 
 impl<V> ById<V> {
-    pub(crate) const fn new() -> Self {
+    /// No values.
+    pub const fn new() -> Self {
         Self(Vec::new())
     }
 
@@ -20,42 +21,54 @@ impl<V> ById<V> {
         self.0.binary_search_by(|(k, _)| k.as_str().cmp(id))
     }
 
-    pub(crate) fn get(&self, id: &str) -> Option<&V> {
+    /// The value of an id.
+    pub fn get(&self, id: &str) -> Option<&V> {
         let at = self.find(id).ok()?;
         self.0.get(at).map(|(_, v)| v)
     }
 
-    pub(crate) fn get_mut(&mut self, id: &str) -> Option<&mut V> {
+    /// The value of an id, to change it.
+    pub fn get_mut(&mut self, id: &str) -> Option<&mut V> {
         let at = self.find(id).ok()?;
         self.0.get_mut(at).map(|(_, v)| v)
     }
 
     /// Adds a value, replacing the one the id had.
-    pub(crate) fn insert(&mut self, id: &str, value: V) {
+    pub fn insert(&mut self, id: &str, value: V) {
         match self.find(id) {
             Ok(at) => self.0[at].1 = value,
             Err(at) => self.0.insert(at, (id.to_owned(), value)),
         }
     }
 
-    pub(crate) fn remove(&mut self, id: &str) -> Option<V> {
+    /// Keeps only the ids that `keep` says.
+    pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
+        self.0.retain(|(id, _)| keep(id));
+    }
+
+    /// Takes a value out.
+    pub fn remove(&mut self, id: &str) -> Option<V> {
         let at = self.find(id).ok()?;
         Some(self.0.remove(at).1)
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, &V)> {
+    /// Ids and values.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &V)> {
         self.0.iter().map(|(k, v)| (k.as_str(), v))
     }
 
-    pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut V)> {
+    /// Ids and values, to change the values.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut V)> {
         self.0.iter_mut().map(|(k, v)| (k.as_str(), v))
     }
 
-    pub(crate) fn values(&self) -> impl Iterator<Item = &V> {
+    /// The values.
+    pub fn values(&self) -> impl Iterator<Item = &V> {
         self.0.iter().map(|(_, v)| v)
     }
 
-    pub(crate) fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
+    /// The values, to change them.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
         self.0.iter_mut().map(|(_, v)| v)
     }
 }

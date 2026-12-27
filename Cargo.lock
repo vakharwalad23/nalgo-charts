@@ -213,35 +213,72 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "nalgo-charts"
 version = "0.1.0"
 dependencies = [
+ "nalgo-charts-alerts",
+ "nalgo-charts-compare",
  "nalgo-charts-core",
+ "nalgo-charts-drawings",
  "nalgo-charts-import",
  "nalgo-charts-indicators",
  "nalgo-charts-lang",
+ "nalgo-charts-patterns",
+ "nalgo-charts-renko",
+ "nalgo-charts-replay",
  "nalgo-charts-scene",
+ "nalgo-charts-sessions",
+ "nalgo-charts-shapes",
  "nalgo-charts-time",
+ "nalgo-charts-trading",
+ "nalgo-charts-volume-profile",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-alerts"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-compare"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
 ]
 
 [[package]]
 name = "nalgo-charts-core"
 version = "0.1.0"
 dependencies = [
- "nalgo-charts-lang",
- "nalgo-charts-patterns",
  "nalgo-charts-time",
  "rust_decimal",
  "serde",
  "serde_json",
- "thiserror",
+]
+
+[[package]]
+name = "nalgo-charts-detect"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "nalgo-charts-drawings"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+ "serde_json",
 ]
 
 [[package]]
 name = "nalgo-charts-ffi"
 version = "0.1.0"
 dependencies = [
- "nalgo-charts-core",
+ "nalgo-charts",
  "nalgo-charts-lang-wasm",
- "nalgo-charts-scene",
- "nalgo-charts-time",
  "rust_decimal",
  "serde_json",
 ]
@@ -258,15 +295,18 @@ dependencies = [
 name = "nalgo-charts-indicators"
 version = "0.1.0"
 dependencies = [
+ "nalgo-charts-core",
  "nalgo-charts-lang",
  "nalgo-charts-time",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
 name = "nalgo-charts-lang"
 version = "0.1.0"
 dependencies = [
- "nalgo-charts-patterns",
+ "nalgo-charts-detect",
  "nalgo-charts-time",
  "serde",
  "serde_json",
@@ -287,7 +327,25 @@ dependencies = [
 name = "nalgo-charts-patterns"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "nalgo-charts-core",
+ "nalgo-charts-detect",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-renko"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-replay"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "nalgo-charts-indicators",
 ]
 
 [[package]]
@@ -300,12 +358,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "nalgo-charts-sessions"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+]
+
+[[package]]
+name = "nalgo-charts-shapes"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+]
+
+[[package]]
 name = "nalgo-charts-time"
 version = "0.1.0"
 dependencies = [
  "jiff",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "nalgo-charts-trading"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
+ "rust_decimal",
+]
+
+[[package]]
+name = "nalgo-charts-volume-profile"
+version = "0.1.0"
+dependencies = [
+ "nalgo-charts-core",
 ]
 
 [[package]]

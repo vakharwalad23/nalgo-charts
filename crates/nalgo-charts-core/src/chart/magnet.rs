@@ -22,7 +22,7 @@ impl Chart {
     /// The price at row `y` over bar `index` on the price pane, snapped by the magnet to the
     /// nearest price the series draws for that bar: open, high, low and close of the bar (the
     /// Heikin Ashi bar for that type), or its close for the line types.
-    pub(crate) fn snapped_value(&self, frame: &Frame, index: i64, y: f64) -> f64 {
+    pub fn snapped_value(&self, frame: &Frame, index: i64, y: f64) -> f64 {
         let raw = frame.price.value_at(y);
         let reach = match self.settings.magnet {
             Magnet::Off => return raw,

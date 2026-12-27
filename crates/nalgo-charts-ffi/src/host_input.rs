@@ -1,7 +1,7 @@
 //! Pointer, wheel and pinch input with the time of each event, and the cursor it asks for.
 
-use nalgo_charts_core::chart::{Cursor, Pointer, PointerKind, PointerType};
-use nalgo_charts_core::paint::Point;
+use nalgo_charts::chart::{Cursor, Pointer, PointerKind, PointerType};
+use nalgo_charts::paint::Point;
 
 use super::{ChartHost, Flags};
 

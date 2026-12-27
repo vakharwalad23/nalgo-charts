@@ -118,8 +118,8 @@ pub(crate) fn own(kind: &NodeKind, tf: Timeframe) -> (usize, usize) {
         Func::Ha => (1, 10),
         // Pivots need the ATR first; the largest patterns need the long history
         Func::ChartPattern => (
-            nalgo_charts_patterns::ATR_BARS + 1,
-            nalgo_charts_patterns::WARMUP_BARS,
+            nalgo_charts_detect::ATR_BARS + 1,
+            nalgo_charts_detect::WARMUP_BARS,
         ),
         Func::Pivots
         | Func::PrevSessionOpen

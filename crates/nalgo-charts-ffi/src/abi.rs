@@ -101,112 +101,6 @@ pub extern "C" fn nalgo_chart_load(handle: *mut ChartHost, count: u32, last_form
     with(handle, (), |h| h.load(len(count), last_forming != 0));
 }
 
-/// Adds or replaces a compare series: `id\tlabel` in the text input, `count` bars in the
-/// number input, colour `0xrrggbbaa`; 1 when stored.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_compare(
-    handle: *mut ChartHost,
-    text_len: u32,
-    count: u32,
-    color: u32,
-) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.set_compare(len(text_len), len(count), color))
-    })
-}
-
-/// Removes the compare series whose id is in the text input; 1 when one was removed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_remove_compare(handle: *mut ChartHost, id_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.remove_compare(len(id_len))))
-}
-
-/// A trade on the compare series whose id is in the text input; 1 when it changed the chart.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_compare_tick(
-    handle: *mut ChartHost,
-    id_len: u32,
-    at_ms: f64,
-    price: f64,
-) -> u32 {
-    with(handle, 0, |h| {
-        u32::from(h.compare_tick(len(id_len), at_ms, price))
-    })
-}
-
-/// Starts replay at the last bar opened at or before `at_ms`; 1 when started.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_start_replay(handle: *mut ChartHost, at_ms: f64) -> u32 {
-    with(handle, 0, |h| u32::from(h.start_replay(at_ms)))
-}
-
-/// Shows the next replay bar; stepping onto the last bar ends replay. 1 when it changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_replay_step(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.replay_step()))
-}
-
-/// Hides the newest replay bar; 1 when it changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_replay_back(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.replay_back()))
-}
-
-/// Ends replay; 1 when it was replaying.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_stop_replay(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.stop_replay()))
-}
-
-/// Turns replay pick mode on (1) or off (0): the next press starts replay at its bar.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_replay_pick(handle: *mut ChartHost, on: u32) {
-    with(handle, (), |h| h.set_replay_pick(on != 0));
-}
-
-/// Bars shown while replaying, 0 when not replaying.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_replay_shown(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| h.replay_shown())
-}
-
-/// Adds or replaces an alert from `id\tlabel\tprice\ttriggered` in the text input; 1 when
-/// stored.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_alert(handle: *mut ChartHost, text_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_alert(len(text_len))))
-}
-
-/// Removes the alert whose id is in the text input; 1 when one was removed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_remove_alert(handle: *mut ChartHost, id_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.remove_alert(len(id_len))))
-}
-
-/// Takes back the last drawing change; 1 when the drawings changed and need saving.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_undo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.undo()))
-}
-
-/// Makes the last undone drawing change again; 1 when the drawings changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_redo(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.redo()))
-}
-
-/// Keeps a copy of the selected drawing; 1 when one was selected.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_copy_drawing(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.copy_drawing()))
-}
-
-/// Pastes the copied drawing 5 bars later; 1 when the drawings changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_paste_drawing(handle: *mut ChartHost) -> u32 {
-    with(handle, 0, |h| u32::from(h.paste_drawing()))
-}
-
 /// Replaces the newest stretch of bars with `count` fresh ones from the number input, keeping
 /// the view; 0 when they do not reach back to the bars held, so the host loads instead.
 #[unsafe(no_mangle)]
@@ -354,23 +248,10 @@ pub extern "C" fn nalgo_chart_set_now(handle: *mut ChartHost, now_ms: f64) -> u3
     with(handle, 0, |h| u32::from(h.set_now(now_ms)))
 }
 
-/// Picks the drawing tool stored under the name in the text input (`segment`,
-/// `longPosition`); an empty or unknown name stops drawing. 1 when a tool is in use.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_tool(handle: *mut ChartHost, name_len: u32) -> u32 {
-    with(handle, 0, |h| u32::from(h.set_tool(len(name_len))))
-}
-
 /// Sets the magnet that snaps drawing points and the crosshair: 0 off, 1 weak, 2 strong.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_magnet(handle: *mut ChartHost, mode: u32) {
     with(handle, (), |h| h.set_magnet(mode));
-}
-
-/// Shows the visible range volume profile in `rows` rows, clamped to 4 to 200; 0 hides it.
-#[unsafe(no_mangle)]
-pub extern "C" fn nalgo_chart_set_volume_profile(handle: *mut ChartHost, rows: u32) {
-    with(handle, (), |h| h.set_volume_profile(rows));
 }
 
 /// Turns mesh mode on (1) or off (0): rectangles and thin solid lines come as triangles.
@@ -505,8 +386,6 @@ mod tests {
         assert!(nalgo_chart_vertex_colors(h, 1).is_null());
         assert!(nalgo_chart_vertex_indices(h, 2).is_null());
         assert_eq!(nalgo_chart_index_count(h, 0), 0);
-        assert_eq!(nalgo_chart_set_alert(h, 4), 0);
-        assert_eq!(nalgo_chart_remove_alert(h, 4), 0);
         nalgo_chart_free(h);
     }
 }

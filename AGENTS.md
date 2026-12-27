@@ -16,13 +16,25 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `crates/nalgo-charts-ffi` | the C ABI and WebAssembly exports, and the loader of the web modules |
 | `crates/nalgo-charts-lang` | the indicator language: parser, checker, functions, runner |
 | `crates/nalgo-charts-lang-wasm` | the language as a WebAssembly module of its own |
-| `crates/nalgo-charts-indicators` | the built-in indicators, as texts of the language |
+| `crates/nalgo-charts-indicators` | plugin: indicators over the bars and in panes, the engine interface, the built-in ones |
 | `crates/nalgo-charts-import` | the indicator importer |
-| `crates/nalgo-charts-patterns` | chart pattern detection on closed bars |
+| `crates/nalgo-charts-detect` | chart pattern detection on closed bars |
+| `crates/nalgo-charts-sessions` | plugin: shaded and labelled time ranges, such as an auction |
+| `crates/nalgo-charts-compare` | plugin: other symbols as lines on the price pane |
+| `crates/nalgo-charts-alerts` | plugin: price alert lines: dragged, asked for at the crosshair, fired by trades |
+| `crates/nalgo-charts-renko` | plugin: bricks of one size in place of bars |
+| `crates/nalgo-charts-replay` | plugin: shows past bars one by one |
+| `crates/nalgo-charts-trading` | plugin: order lines, click trading and trade marks |
+| `crates/nalgo-charts-drawings` | plugin: drawing tools with their history |
+| `crates/nalgo-charts-shapes` | plugin: shapes an app places by time and price |
+| `crates/nalgo-charts-patterns` | plugin: chart patterns drawn over the bars |
+| `crates/nalgo-charts-volume-profile` | plugin: volume by price of the bars on screen |
 | `crates/nalgo-charts-time` | timestamps, dates and time zones |
 | `bench/` | benchmarks and their saved results |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
+| `docs/plugins.md` | the plugins, their order, writing one, and shapes of an app's own |
+| `docs/builds.md` | builds with a chosen set of plugins and their sizes |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
@@ -35,7 +47,7 @@ A change that adds a top-level folder or a crate adds its row here.
 make setup    # once per clone: toolchain, tools, Git hooks
 make check    # format, lints, licenses, ASCII
 make test     # every test
-make wasm     # the web modules, in dist/wasm
+make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks the plugins
 make bench    # frame times and module sizes
 make help     # everything else
 ```

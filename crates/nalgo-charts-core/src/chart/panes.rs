@@ -1,14 +1,15 @@
-//! Indicator pane heights: shares of the chart height kept per indicator, and the divider a
+//! Heights of the panes under the price pane: shares of the chart height kept per pane, and the divider a
 //! pointer drags to move height between two neighbouring panes.
 
 use super::events::{ChartEvent, Gesture, Pointer, PointerType, Response};
 use super::frame::Layout;
-use super::{Chart, TIME_AXIS_HEIGHT};
+use super::motion::{VIEW_SCALE_SLOWER, glide_scale};
+use super::{Chart, Frame, TIME_AXIS_HEIGHT};
 use crate::by_id::ById;
 use crate::number::within;
 use crate::paint::Point;
 
-/// Least height of an indicator pane, in pixels.
+/// Least height of a pane under the price pane, in pixels.
 pub const MIN_PANE_PX: f64 = 40.0;
 /// Least height of the price pane, in pixels.
 pub const MIN_PLOT_PX: f64 = 80.0;
@@ -77,6 +78,24 @@ impl Chart {
                 self.pane_shares.remove(id);
             }
         }
+    }
+
+    // Glides the scale of each pane toward its fitted one, as the price scale does
+    pub(super) fn step_panes(&mut self, target: &Frame, k: f64, dt: f64) -> (bool, bool) {
+        let soft = 1.0 - (-dt / (self.motion.tau() * VIEW_SCALE_SLOWER)).exp();
+        let (mut redraw, mut moving) = (false, false);
+        let shown = &target.layout.panes;
+        self.motion
+            .panes
+            .retain(|id| shown.iter().any(|(pane, _)| pane == id));
+        for ((id, _), scale) in target.layout.panes.iter().zip(&target.panes) {
+            let held = self.motion.panes.get(id).copied();
+            let (glide, moved, going) = glide_scale(held, scale, self.base_revision, (k, soft));
+            self.motion.panes.insert(id, glide);
+            redraw |= moved;
+            moving |= going;
+        }
+        (redraw, moving)
     }
 
     /// The index of the pane whose top divider lies under a press by `device` at `at`.

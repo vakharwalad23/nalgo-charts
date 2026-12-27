@@ -49,7 +49,7 @@ fn next(host: &mut ChartHost) -> Option<(EventKind, Value)> {
 }
 
 fn top_id(host: &ChartHost) -> f64 {
-    let mut scan = nalgo_charts_core::patterns::PatternScan::new(&[Scale::Medium], false);
+    let mut scan = nalgo_charts::patterns::PatternScan::new(&[Scale::Medium], false);
     let bars = host.chart.bars();
     scan.run(&bars.as_slice()[..bars.closed()]);
     scan.shown((0, 100), 1, 5)[0].id as f64
@@ -63,7 +63,7 @@ fn a_focused_pattern_queues_its_fields_and_then_its_breakout() {
     host.set_patterns(0b010, 5);
     assert!(host.focus_pattern(id));
     let (kind, fields) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::PatternSelected);
+    assert_eq!(kind, 9);
     assert_eq!(fields["id"].as_f64(), Some(id));
     assert_eq!(fields["kind"], "double_top");
     assert_eq!(fields["label"], "Double top");
@@ -98,5 +98,6 @@ fn a_pattern_is_copied_and_let_go() {
 
 #[test]
 fn no_selection_is_a_null_id() {
-    assert_eq!(pattern_fields(None).to_string(), r#"{"id":null}"#);
+    let none = PatternEvent::Selected(None);
+    assert_eq!(none.data().to_string(), r#"{"id":null}"#);
 }

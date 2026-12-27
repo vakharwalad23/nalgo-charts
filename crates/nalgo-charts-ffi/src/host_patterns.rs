@@ -1,43 +1,10 @@
 //! The chart pattern overlay through the host: which patterns show, and the one selected.
 
-use nalgo_charts_core::chart::PatternPick;
-use nalgo_charts_core::json::Json;
-use nalgo_charts_core::patterns::{Direction, Expected, Scale};
-use rust_decimal::Decimal;
+use nalgo_charts::chart::Event;
+use nalgo_charts::patterns::{PatternEvent, PatternPick, PatternsChart, Scale};
 
 use super::ChartHost;
-use super::events::EventKind;
-
-/// The fields of a pattern event: a pattern's id and state, or a null id when none is selected.
-pub(super) fn pattern_fields(pick: Option<&PatternPick>) -> Json {
-    let Some(p) = pick else {
-        return Json::object([("id", Json::Null)]);
-    };
-    let level = |v: Option<Decimal>| Json::from(v.map(|v| v.to_string()));
-    let direction = p.direction.map(|d| match d {
-        Direction::Up => "up",
-        Direction::Down => "down",
-    });
-    let expected = match p.expected {
-        Expected::Up => "up",
-        Expected::Down => "down",
-        Expected::Either => "either",
-    };
-    Json::object([
-        // Ids are 52 bits, so a float holds each exactly
-        ("id", Json::Number(p.id as f64)),
-        ("kind", p.kind.into()),
-        ("label", p.label.as_str().into()),
-        ("scale", p.scale.name().into()),
-        ("stage", p.stage.name().into()),
-        ("expected", expected.into()),
-        ("direction", direction.into()),
-        ("quality", Json::Number(f64::from(p.quality))),
-        ("breakout", level(p.breakout)),
-        ("target", level(p.target)),
-        ("invalidation", level(p.invalidation)),
-    ])
-}
+use crate::abi::with;
 
 impl ChartHost {
     /// Shows the chart patterns of the scales whose bits are set (1 small, 2 medium, 4 large)
@@ -62,8 +29,7 @@ impl ChartHost {
         }
         let found = self.chart.focus_pattern(id as u64);
         if found {
-            let fields = pattern_fields(self.chart.selected_pattern().as_ref());
-            self.queue(EventKind::PatternSelected, &fields);
+            self.queue_pattern(self.chart.selected_pattern());
         }
         found
     }
@@ -74,8 +40,12 @@ impl ChartHost {
     }
 
     /// Adds the selected pattern's lines as drawings; true when the drawings changed.
+    #[cfg(feature = "drawings")]
     pub fn copy_pattern(&mut self) -> bool {
-        self.chart.copy_pattern()
+        use nalgo_charts::drawings::DrawingsChart;
+
+        let lines = self.chart.pattern_lines();
+        self.chart.add_lines(&lines)
     }
 
     /// Queues the selected pattern when a closed bar moved it; true when it did.
@@ -83,9 +53,41 @@ impl ChartHost {
         let Some(change) = self.chart.take_pattern_change() else {
             return false;
         };
-        self.queue(EventKind::PatternSelected, &pattern_fields(change.as_ref()));
+        self.queue_pattern(change);
         true
     }
+
+    fn queue_pattern(&mut self, pick: Option<PatternPick>) {
+        let event = PatternEvent::Selected(pick);
+        self.queue(event.code(), &event.data());
+    }
+}
+
+/// Shows the chart patterns of the scales whose bits are set (1 small, 2 medium, 4 large) with
+/// at least `min_quality` (1 to 10); no bit hides them.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_patterns(handle: *mut ChartHost, scales: u32, min_quality: u32) {
+    with(handle, (), |h| h.set_patterns(scales, min_quality));
+}
+
+/// Selects the pattern `id` and brings it on screen, with its event queued; 1 when it is on the
+/// loaded bars.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_focus_pattern(handle: *mut ChartHost, id: f64) -> u32 {
+    with(handle, 0, |h| u32::from(h.focus_pattern(id)))
+}
+
+/// Lets go of the selected pattern; 1 when one was.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_clear_pattern(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| u32::from(h.clear_pattern()))
+}
+
+/// Adds the selected pattern's lines as trend lines; 1 when the drawings changed.
+#[cfg(feature = "drawings")]
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_copy_pattern(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| u32::from(h.copy_pattern()))
 }
 
 #[cfg(test)]

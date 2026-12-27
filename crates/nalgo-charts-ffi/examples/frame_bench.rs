@@ -6,10 +6,11 @@
 
 use std::time::Instant;
 
-use nalgo_charts_core::Chart;
-use nalgo_charts_core::bars::Bar;
-use nalgo_charts_core::chart::{Pointer, PointerKind, PointerType};
-use nalgo_charts_core::paint::Point;
+use nalgo_charts::Chart;
+use nalgo_charts::bars::Bar;
+use nalgo_charts::chart::{Pointer, PointerKind, PointerType};
+use nalgo_charts::indicators::IndicatorsChart;
+use nalgo_charts::paint::Point;
 use nalgo_charts_ffi::{ChartHost, FrameBuffer, Spot};
 
 const MIN: i64 = 60_000;
@@ -50,7 +51,7 @@ fn bars(n: usize, rng: &mut Rng) -> Vec<Bar> {
 
 fn chart(n: usize, w: f64, h: f64, indicators: bool) -> (Chart, i64) {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let mut c = Chart::new("1m", MIN);
+    let mut c = nalgo_charts::with_plugins(Chart::new("1m", MIN));
     c.resize(w, h);
     c.load(bars(n, &mut rng), true);
     if indicators {
@@ -97,11 +98,16 @@ fn mouse(x: f64, y: f64) -> Pointer {
 }
 
 fn main() {
+    // `2000x1600` runs that size alone
+    let only = std::env::args().nth(1);
     for &(n, w, h) in &[
         (2_000, 800.0, 500.0),
         (2_000, 1_600.0, 900.0),
         (50_000, 1_600.0, 900.0),
     ] {
+        if only.as_ref().is_some_and(|o| *o != format!("{n}x{w}")) {
+            continue;
+        }
         println!("--- {n} bars, {w} x {h}");
         for indicators in [false, true] {
             let tag = if indicators { "ribbon+rsi" } else { "plain" };

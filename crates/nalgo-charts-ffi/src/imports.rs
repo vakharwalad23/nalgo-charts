@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use nalgo_charts_core::indicators::IndicatorEngine;
+use nalgo_charts::indicators::IndicatorEngine;
 
 use crate::plugin::{IndicatorModule, PluginEngine};
 

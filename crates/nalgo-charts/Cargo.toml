@@ -11,29 +11,84 @@ categories.workspace = true
 readme = "../../README.md"
 
 [dependencies]
+nalgo-charts-alerts = { workspace = true, optional = true }
+nalgo-charts-compare = { workspace = true, optional = true }
 nalgo-charts-core.workspace = true
+nalgo-charts-drawings = { workspace = true, optional = true }
 nalgo-charts-import = { workspace = true, optional = true }
 nalgo-charts-indicators = { workspace = true, optional = true }
 nalgo-charts-lang = { workspace = true, optional = true, features = ["docs"] }
+nalgo-charts-patterns = { workspace = true, optional = true }
+nalgo-charts-renko = { workspace = true, optional = true }
+nalgo-charts-replay = { workspace = true, optional = true }
 nalgo-charts-scene = { workspace = true, optional = true }
+nalgo-charts-sessions = { workspace = true, optional = true }
+nalgo-charts-shapes = { workspace = true, optional = true }
 nalgo-charts-time = { workspace = true, optional = true }
+nalgo-charts-trading = { workspace = true, optional = true }
+nalgo-charts-volume-profile = { workspace = true, optional = true }
+
+[dev-dependencies]
+rust_decimal.workspace = true
 
 [features]
 default = []
-full = ["import", "indicators", "lang", "scene", "zones"]
+full = ["import", "lang", "plugins", "scene", "zones"]
+# Every plugin
+plugins = ["alerts", "compare", "drawings", "indicators", "patterns", "renko", "replay", "sessions", "shapes", "trading", "volume-profile"]
 # Translates scripts written for another charting language
 import = ["dep:nalgo-charts-import", "lang"]
-# The built-in indicators, as texts of the language
-indicators = ["dep:nalgo-charts-indicators", "lang"]
-# The indicator language, linked in as the chart's indicator engine
-lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
+# Indicators over the bars and in panes, and the built-in ones; `lang` runs them
+indicators = ["dep:nalgo-charts-indicators"]
+# The indicator language, linked in as the engine of the indicators
+lang = ["dep:nalgo-charts-lang", "nalgo-charts-indicators?/lang"]
 # Paint calls as triangles, clips and glyph quads
 scene = ["dep:nalgo-charts-scene"]
+# Shaded and labelled time ranges, such as an auction
+sessions = ["dep:nalgo-charts-sessions"]
+# Shapes of the app's own by time and price
+shapes = ["dep:nalgo-charts-shapes"]
+# Other symbols as lines on the price pane
+compare = ["dep:nalgo-charts-compare"]
+# Price alert lines: dragged, asked for at the crosshair, fired by trades
+alerts = ["dep:nalgo-charts-alerts"]
+# Bricks of one size in place of bars
+renko = ["dep:nalgo-charts-renko"]
+# Shows past bars one by one
+replay = ["dep:nalgo-charts-replay"]
+# Order lines, click trading and trade marks
+trading = ["dep:nalgo-charts-trading"]
+# Drawing tools with their history
+drawings = ["dep:nalgo-charts-drawings"]
+# Chart patterns drawn over the bars
+patterns = ["dep:nalgo-charts-patterns"]
+# The volume profile of the bars on screen
+volume-profile = ["dep:nalgo-charts-volume-profile"]
 # Looks a time zone up by name in the system's zone data
 zones = ["dep:nalgo-charts-time", "nalgo-charts-time/zones"]
 
 [[test]]
+name = "state"
+required-features = ["full"]
+
+[[test]]
 name = "timeframes"
+required-features = ["full"]
+
+[[test]]
+name = "below_zero"
+required-features = ["full"]
+
+[[test]]
+name = "chart"
+required-features = ["full"]
+
+[[test]]
+name = "together"
+required-features = ["full"]
+
+[[test]]
+name = "layers"
 required-features = ["full"]
 
 [lints]

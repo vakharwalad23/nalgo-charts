@@ -2,10 +2,10 @@
 //! candles, a close line, an area under it, or a baseline split at the first visible close.
 
 use super::frame::Layer;
-use super::renko::outline;
 use super::{Chart, Frame};
 use crate::bars::Bar;
 use crate::paint::{Painter, Point, Rect, Rgba, Stroke};
+use crate::plugin::Place;
 
 /// How the price series is drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -33,13 +33,13 @@ pub enum ChartType {
 
 /// Colors of one candle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct CandleInk {
+pub struct CandleInk {
     /// Body, and the wick when it has no color of its own.
-    pub(crate) body: Rgba,
+    pub body: Rgba,
     /// Outline, when the look draws one.
-    pub(crate) border: Option<Rgba>,
+    pub border: Option<Rgba>,
     /// Wick.
-    pub(crate) wick: Rgba,
+    pub wick: Rgba,
 }
 
 impl ChartType {
@@ -69,7 +69,7 @@ impl Chart {
 
     /// Low and high of what the series draws over `from..=to`: closes for the line types, the
     /// Heikin Ashi bars for that type, else the bars.
-    pub(crate) fn series_range(&self, from: usize, to: usize) -> Option<(f64, f64)> {
+    pub fn series_range(&self, from: usize, to: usize) -> Option<(f64, f64)> {
         match self.settings.chart_type {
             ChartType::Candles | ChartType::HollowCandles | ChartType::Bars | ChartType::Renko => {
                 self.bars.range(from, to)
@@ -89,7 +89,7 @@ impl Chart {
             ChartType::Line | ChartType::StepLine | ChartType::Area | ChartType::Baseline => {
                 self.draw_line(p, frame);
             }
-            ChartType::Renko => self.draw_bricks(p, frame),
+            ChartType::Renko => self.paint_plugins(frame, Place::Bricks, p),
         }
     }
 
@@ -103,7 +103,8 @@ impl Chart {
         }
     }
 
-    pub(crate) fn candle_ink(&self, b: &Bar) -> CandleInk {
+    /// The colors of a candle, from its own colors when it has them.
+    pub fn candle_ink(&self, b: &Bar) -> CandleInk {
         let body = self.bar_color(b);
         let c = &self.look.colors;
         let (border, wick) = if b.close > b.open {
@@ -120,17 +121,20 @@ impl Chart {
         }
     }
 
+    // On its own, so what is painted around it does not decide how fast its loop is
+    #[inline(never)]
     fn draw_candles(&self, p: &mut dyn Painter, frame: &Frame, hollow: bool) {
         let Some((from, to)) = frame.visible.and_then(|v| self.layer_bars(frame, v)) else {
             return;
         };
         let (body, wick) = (self.body_width(), self.wick_width());
         let thin = self.view.bar_space() < 3.0;
+        let bar_x = self.bar_xs(frame);
         for i in from..=to {
             let Some(b) = self.drawn_series_bar(i) else {
                 break;
             };
-            let x = self.bar_x(frame, i);
+            let x = bar_x(i);
             let ink = self.candle_ink(&b);
             let line = Stroke::solid(ink.wick, wick);
             let (yh, yl) = (frame.price.y_of(b.high), frame.price.y_of(b.low));
@@ -184,9 +188,10 @@ impl Chart {
         };
         let (tick, wick) = ((self.body_width() / 2.0).max(1.0), self.wick_width());
         let thin = self.view.bar_space() < 3.0;
+        let bar_x = self.bar_xs(frame);
         for i in from..=to {
             let Some(b) = self.drawn_bar(i) else { break };
-            let x = self.bar_x(frame, i);
+            let x = bar_x(i);
             let line = Stroke::solid(self.bar_color(&b), wick);
             let (yh, yl) = (frame.price.y_of(b.high), frame.price.y_of(b.low));
             p.stroke_path(&[Point::new(x, yh), Point::new(x, yl)], line);
@@ -349,6 +354,17 @@ fn split_at(points: &[Point], y: f64) -> Vec<(Vec<Point>, bool)> {
         }
     }
     runs
+}
+
+/// The closed outline of a rectangle.
+pub fn outline(x: f64, y: f64, w: f64, h: f64) -> [Point; 5] {
+    [
+        Point::new(x, y),
+        Point::new(x + w, y),
+        Point::new(x + w, y + h),
+        Point::new(x, y + h),
+        Point::new(x, y),
+    ]
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use nalgo_charts::alerts::AlertsChart;
 use serde_json::Value;
 
 use super::super::{BAR_FIELDS, KeyMods};
@@ -70,7 +71,7 @@ fn a_crossing_trade_raises_the_flag_and_queues_a_fired_event() {
     let flags = host.tick(OPEN + 99.0 * 60_000.0 + 1_000.0, 24_611.0, 1.0);
     assert_ne!(flags.0 & Flags::EVENT, 0);
     let (kind, fields) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::AlertFired);
+    assert_eq!(kind, 3);
     assert_eq!(fields["id"], "a1");
     assert_eq!(fields["price"], "24610.05");
     assert_eq!(host.next_event(), None);
@@ -90,7 +91,7 @@ fn a_drag_and_alt_a_queue_alert_events() {
     let up = host.pointer(2, 1, 0, Spot::untimed(300.0, y + 30.0));
     assert_ne!(up.0 & Flags::EVENT, 0);
     let (kind, moved) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::AlertMoved);
+    assert_eq!(kind, 1);
     assert_eq!(moved["id"], "a1");
     assert!(moved["price"].as_str().unwrap().parse::<f64>().unwrap() < 24_605.0);
     host.pointer(1, 1, 0, Spot::untimed(300.0, y));
@@ -98,7 +99,7 @@ fn a_drag_and_alt_a_queue_alert_events() {
     let flags = host.key(n, KeyMods(1), false);
     assert_ne!(flags.0 & Flags::EVENT, 0);
     let (kind, asked) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::AlertRequested);
+    assert_eq!(kind, 2);
     assert!(asked["price"].is_string());
 }
 
@@ -119,7 +120,7 @@ fn trade_line_presses_and_drops_queue_line_events() {
     let up = host.pointer(2, 1, 0, Spot::untimed(300.0, y - 25.0));
     assert_ne!(up.0 & Flags::EVENT, 0);
     let (kind, drop) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::LineDropped);
+    assert_eq!(kind, 4);
     assert_eq!(
         (drop["id"].as_str(), drop["from"].as_str()),
         (Some("o1"), Some("24605"))
@@ -130,7 +131,7 @@ fn trade_line_presses_and_drops_queue_line_events() {
     host.pointer(0, 1, 0, Spot::untimed(300.0, y));
     host.pointer(2, 1, 0, Spot::untimed(300.0, y));
     let (kind, locked) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::LineLocked);
+    assert_eq!(kind, 6);
     assert_eq!(locked["reason"], "exit first");
 }
 
@@ -144,7 +145,7 @@ fn click_trading_queues_a_trade_at_event() {
     let up = host.pointer(2, 1, 0, Spot::untimed(300.0, y));
     assert_ne!(up.0 & Flags::EVENT, 0);
     let (kind, trade) = next(&mut host).unwrap();
-    assert_eq!(kind, EventKind::TradeAt);
+    assert_eq!(kind, 7);
     assert_eq!(trade["side"], "BUY");
     assert_eq!(trade["order_type"], "LIMIT");
     assert!(trade["price"].is_string());
@@ -158,10 +159,7 @@ fn click_trading_queues_a_trade_at_event() {
 fn the_event_queue_is_bounded() {
     let mut host = host();
     for i in 0..MAX_EVENTS + 10 {
-        host.queue(
-            EventKind::AlertRequested,
-            &Json::object([("price", Json::Number(i as f64))]),
-        );
+        host.queue(2, &Json::object([("price", Json::Number(i as f64))]));
     }
     assert_eq!(host.events.queue.len(), MAX_EVENTS);
     assert_eq!(next(&mut host).unwrap().1["price"], 10);

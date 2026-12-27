@@ -1,11 +1,10 @@
-//! Where everything sits: the price pane, indicator panes and axes, and the scales fitted to the
+//! Where everything sits: the price pane, the panes under it and the axes, and the scales fitted to the
 //! bars on screen.
 
 use super::Chart;
-use crate::drawings::DrawingPoint;
-use crate::paint::{Point, Rect};
+use crate::paint::Rect;
+use crate::plugin::joined;
 use crate::scale::{Reads, Scale, ScaleMode};
-use rust_decimal::prelude::ToPrimitive;
 
 /// Least width of the price axis; long numbers and large text widen it.
 pub const PRICE_AXIS_WIDTH: f64 = 64.0;
@@ -17,9 +16,9 @@ pub(crate) const AXIS_PAD_PX: f64 = 11.0;
 const CHANGE_SHARE: f64 = 0.1;
 /// Height of the time axis at the bottom.
 pub const TIME_AXIS_HEIGHT: f64 = 22.0;
-/// Share of the height each indicator pane takes.
+/// Share of the height each pane under the price pane takes.
 const PANE_SHARE: f64 = 0.2;
-/// Most of the height indicator panes take together.
+/// Most of the height those panes take together.
 const PANES_MOST: f64 = 0.5;
 /// Share of the price pane volume bars rise to.
 pub(crate) const VOLUME_SHARE: f64 = 0.2;
@@ -29,7 +28,7 @@ pub(crate) const VOLUME_SHARE: f64 = 0.2;
 pub struct Layout {
     /// Price pane.
     pub plot: Rect,
-    /// Indicator panes by indicator id, top to bottom.
+    /// The panes under it by id, top to bottom.
     pub panes: Vec<(String, Rect)>,
     /// Price axis beside every pane.
     pub axis: Rect,
@@ -63,7 +62,8 @@ pub enum Layer {
 }
 
 impl Layer {
-    pub(crate) fn base(self) -> bool {
+    /// Whether the layer holds what only a base change moves: closed bars and all under them.
+    pub fn base(self) -> bool {
         matches!(self, Self::Full | Self::Body | Self::Base)
     }
 
@@ -96,7 +96,7 @@ pub struct Frame {
     pub layout: Layout,
     /// Price pane scale.
     pub price: Scale,
-    /// One scale per indicator pane, in layout order.
+    /// One scale per pane under the price pane, in layout order.
     pub panes: Vec<Scale>,
     /// First and last bar on screen.
     pub visible: Option<(usize, usize)>,
@@ -111,12 +111,7 @@ impl Chart {
         let w = (self.width - axis_width).max(0.0);
         let left = if self.look.axis.left { axis_width } else { 0.0 };
         let h = (self.height - TIME_AXIS_HEIGHT).max(0.0);
-        let ids: Vec<&str> = self
-            .indicators
-            .iter()
-            .filter(|(_, i)| i.visible && !i.overlay())
-            .map(|(id, _)| id)
-            .collect();
+        let ids = self.plugins_panes();
         let share = if ids.is_empty() {
             0.0
         } else {
@@ -190,10 +185,7 @@ impl Chart {
             .panes
             .iter()
             .map(|(id, rect)| {
-                let ind = self.indicators.get(id);
-                let range = |r: Option<(usize, usize)>| {
-                    r.zip(ind).and_then(|((a, b), ind)| ind.value_range(a, b))
-                };
+                let range = |r: Option<(usize, usize)>| self.plugins_pane_range(id, r?);
                 let live = live.map(|f| (f, f));
                 Scale::fit_live(range(closed), range(live), rect.y, rect.height)
             })
@@ -240,31 +232,16 @@ impl Chart {
         let (closed, live) = self.live_split(visible);
         let range = |r: Option<(usize, usize)>| {
             let (from, to) = r?;
-            let mut range = self.series_range(from, to);
+            let range = self.series_range(from, to);
             if self.look.axis.price_only {
                 return range;
             }
-            // Hidden indicators never stretch the scale
-            for ind in self
-                .indicators
-                .values()
-                .filter(|i| i.visible && i.overlay())
-            {
-                if let Some((lo, hi)) = ind.value_range(from, to) {
-                    range = Some(range.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
-                }
-            }
-            if let Some((first, _)) = visible
-                && let Some((lo, hi)) = self.compare_range(first, (from, to))
-            {
-                range = Some(range.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
-            }
-            range
+            visible.map_or(range, |v| joined(range, self.plugins_range(v, (from, to))))
         };
         let live = live.map(|f| (f, f));
         let (mut closed, mut live) = (range(closed), range(live));
-        if let Some((lo, hi)) = self.lines_range(mode) {
-            // Lines join the closed range so the forming bar still moves the scale in steps
+        if let Some((lo, hi)) = self.plugins_levels(mode) {
+            // Levels join the closed range so the forming bar still moves the scale in steps
             let target = if closed.is_some() {
                 &mut closed
             } else {
@@ -285,25 +262,9 @@ impl Chart {
         ))
     }
 
-    /// Lowest and highest trade line price when the scale fits lines; a dragged line counts at
-    /// its price before the drag, so the scale never chases the pointer.
-    fn lines_range(&self, mode: ScaleMode) -> Option<(f64, f64)> {
-        if !self.settings.fit_lines {
-            return None;
-        }
-        self.lines
-            .lines()
-            .iter()
-            .filter_map(|l| l.price.to_f64())
-            .filter(|p| p.is_finite() && (mode != ScaleMode::Log || *p > 0.0))
-            .fold(None, |r, p| {
-                Some(r.map_or((p, p), |(a, b): (f64, f64)| (a.min(p), b.max(p))))
-            })
-    }
-
     /// The visible bars split into the closed ones and the forming bar when it is on screen;
     /// scales fit the closed bars and let the forming bar move them only in steps.
-    pub(crate) fn live_split(
+    pub fn live_split(
         &self,
         visible: Option<(usize, usize)>,
     ) -> (Option<(usize, usize)>, Option<usize>) {
@@ -318,18 +279,8 @@ impl Chart {
     }
 
     /// Pixel x of a time.
-    pub(crate) fn x_of_time(&self, frame: &Frame, time: i64) -> f64 {
+    pub fn x_of_time(&self, frame: &Frame, time: i64) -> f64 {
         self.x_at(frame, self.bars.index_of_time(time))
-    }
-
-    /// The drawing point under a pixel: the nearest bar's open time and the price there, snapped
-    /// by the magnet.
-    pub(crate) fn point_at(&self, frame: &Frame, p: Point) -> Option<DrawingPoint> {
-        let index = self.bar_at(frame, p.x);
-        Some(DrawingPoint {
-            timestamp: self.bars.time_of_index(index)?,
-            value: self.snapped_value(frame, index, p.y),
-        })
     }
 }
 

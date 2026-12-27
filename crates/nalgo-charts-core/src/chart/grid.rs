@@ -47,29 +47,41 @@ impl Chart {
         ((frame.layout.plot.x + x - half) * self.pixel).round() / self.pixel + half
     }
 
-    fn offset(&self, index: f64) -> f64 {
-        (self.bars.len() as f64 - 1.0 - index) * self.view.bar_space()
+    /// Center x of the bar at `i` for shapes with vertical edges, on the device pixel grid.
+    pub fn bar_x(&self, frame: &Frame, i: usize) -> f64 {
+        self.bar_xs(frame)(i)
     }
 
-    /// Center x of the bar at `i` for shapes with vertical edges, on the device pixel grid.
-    pub(crate) fn bar_x(&self, frame: &Frame, i: usize) -> f64 {
-        self.origin(frame) - (self.offset(i as f64) * self.pixel).round() / self.pixel
+    /// `bar_x` for a loop over many bars.
+    #[inline]
+    pub fn bar_xs(&self, frame: &Frame) -> impl Fn(usize) -> f64 {
+        let (origin, pixel) = (self.origin(frame), self.pixel);
+        let (newest, space) = (self.bars.len() as f64 - 1.0, self.view.bar_space());
+        move |i| origin - ((newest - i as f64) * space * pixel).round() / pixel
     }
 
     /// Center x of a fractional bar index for lines, fills and drawings: exact within the
     /// picture, which itself moves by whole device pixels.
-    pub(crate) fn x_at(&self, frame: &Frame, index: f64) -> f64 {
-        self.origin(frame) - self.offset(index)
+    pub fn x_at(&self, frame: &Frame, index: f64) -> f64 {
+        self.xs_at(frame)(index)
+    }
+
+    /// `x_at` for a loop over many bars.
+    #[inline]
+    pub fn xs_at(&self, frame: &Frame) -> impl Fn(f64) -> f64 + use<> {
+        let origin = self.origin(frame);
+        let (newest, space) = (self.bars.len() as f64 - 1.0, self.view.bar_space());
+        move |index| origin - (newest - index) * space
     }
 
     /// Fractional bar index under x, the inverse of `x_at`.
-    pub(crate) fn index_at(&self, frame: &Frame, x: f64) -> f64 {
+    pub fn index_at(&self, frame: &Frame, x: f64) -> f64 {
         let newest = self.bars.len() as f64 - 1.0;
         newest - (self.origin(frame) - x) / self.view.bar_space()
     }
 
     /// Nearest whole bar index under x, which may lie outside the bars.
-    pub(crate) fn bar_at(&self, frame: &Frame, x: f64) -> i64 {
+    pub fn bar_at(&self, frame: &Frame, x: f64) -> i64 {
         self.index_at(frame, x).round() as i64
     }
 }

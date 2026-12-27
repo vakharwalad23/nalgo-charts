@@ -2,9 +2,11 @@
 
 use std::str::FromStr;
 
+use nalgo_charts::alerts::AlertsChart;
 use rust_decimal::Decimal;
 
 use super::ChartHost;
+use crate::abi::{len, with};
 
 impl ChartHost {
     /// Adds or replaces an alert from `id\tlabel\tprice\ttriggered` in the text input, the price
@@ -41,5 +43,30 @@ impl ChartHost {
             return false;
         };
         self.chart.remove_alert(&id)
+    }
+}
+
+/// Adds or replaces an alert from `id\tlabel\tprice\ttriggered` in the text input; 1 when
+/// stored.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_alert(handle: *mut ChartHost, text_len: u32) -> u32 {
+    with(handle, 0, |h| u32::from(h.set_alert(len(text_len))))
+}
+
+/// Removes the alert whose id is in the text input; 1 when one was removed.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_remove_alert(handle: *mut ChartHost, id_len: u32) -> u32 {
+    with(handle, 0, |h| u32::from(h.remove_alert(len(id_len))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_null_handle_answers_neutral_values() {
+        let h = std::ptr::null_mut();
+        assert_eq!(nalgo_chart_set_alert(h, 4), 0);
+        assert_eq!(nalgo_chart_remove_alert(h, 4), 0);
     }
 }

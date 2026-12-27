@@ -91,7 +91,7 @@ impl Track {
 impl Chart {
     /// Marks a change of what the base layer shows without landing the price scale, which goes on
     /// gliding to where it now belongs.
-    pub(crate) fn touch_view(&mut self) {
+    pub fn touch_view(&mut self) {
         let before = self.base_revision;
         self.touch();
         self.motion.carry_scale(before, self.base_revision);
@@ -173,13 +173,22 @@ impl Chart {
     }
 
     /// Puts the view and the price scale where a reset does, at once.
-    pub(crate) fn land_view(&mut self) {
+    pub fn land_view(&mut self) {
         self.touch();
         self.stop_flow();
         let plot = self.layout().plot.width;
         self.view.reset(self.bars.len(), plot);
         self.manual = None;
         self.relock();
+    }
+
+    /// Brings the bars from one index to another on screen, with the prices fitted to them.
+    pub fn show_bars(&mut self, from: f64, to: f64) {
+        self.touch();
+        self.stop_flow();
+        let width = self.layout().plot.width;
+        self.view.show(from, to, self.bars.len(), width);
+        self.manual = None;
     }
 
     /// Whether the price scale was moved or stretched by hand and no longer fits the bars.
@@ -235,10 +244,7 @@ impl Chart {
             flow.home = self.view.glide_home(k, count, width);
         }
         self.flow = flow;
-        let wants = self
-            .history_check(width)
-            .events
-            .contains(&ChartEvent::NeedHistory);
+        let wants = !self.history_check(width).events.is_empty();
         (true, !flow.idle(), wants)
     }
 

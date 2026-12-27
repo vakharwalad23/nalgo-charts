@@ -1,6 +1,6 @@
 [package]
 name = "nalgo-charts-indicators"
-description = "Built-in indicators of nalgo-charts"
+description = "Indicators for nalgo-charts: the plugin, the engine interface and the built-in ones"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,21 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+[dependencies]
+nalgo-charts-core.workspace = true
+nalgo-charts-lang = { workspace = true, optional = true }
+nalgo-charts-time.workspace = true
+serde_json = { workspace = true, optional = true }
+thiserror.workspace = true
+
 [dev-dependencies]
 nalgo-charts-lang.workspace = true
-nalgo-charts-time.workspace = true
+
+[features]
+default = []
+# The indicator language linked in as the engine; a build without it takes its engine from the
+# host
+lang = ["dep:nalgo-charts-lang", "dep:serde_json"]
 
 [lints]
 workspace = true

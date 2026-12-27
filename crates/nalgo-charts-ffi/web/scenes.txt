@@ -1,0 +1,325 @@
+series: loaded | 26746af5 8ec672cd 367d9dfb 5c0c2278 2f853987 | fresh=1 scenes=7 cursor=0 holding=0 |  | 
+series: type 1 | f64f702c c87a424f f21a8f60 22eaf148 f250b947 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | f64f702c 8e9c2ab6 188d7df5 22eaf148 06bcf807 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 2 | aa1cb064 c59b9d01 cc9e9710 cf314870 8f9dd995 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | aa1cb064 210c4af5 90bcc62c cf314870 ee96def5 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 3 | d46897eb 0ae8a73a 98cf88fa 6a557e08 3e24fc7f | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | d46897eb 92590d9b 02379b87 6a557e08 96d945e7 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 4 | 2dc61af8 16b1fcb2 91266644 5120baf1 11eac715 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | 2dc61af8 88ac610b 1e655479 5120baf1 aaddd73e | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 5 | 46199af1 7a9acc33 a33d1c36 0092ce95 3850fb80 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | 46199af1 8ab6fec8 82318e41 0092ce95 d903a008 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 6 | fdb3cff8 ac6ea0f4 2ab0d1cb c049d8d7 5c80bd91 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | fdb3cff8 0c00a9ba d01858c7 c049d8d7 4d7f27a1 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 7 | c0e9dd1a c565cac9 03454f1b 4261bcbf 21cedd12 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | c0e9dd1a 242c88d8 d0a654fc 4261bcbf d18b6fba | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: type 8 | 1d3aae94 ccf20113 2cb1d465 f6c5e5ba 2afbc8df | fresh=1 scenes=7 cursor=0 holding=0 | 2 | 
+series: tick | 57afd762 d4c2f8ee 0b43214e 08bdd65a bc99dd67 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+series: type 0 | 30a2caf5 01b8d912 a550f6b6 5c0c2278 e93bbf97 | fresh=1 scenes=3 cursor=0 holding=0 | NaN | 
+series: tick | 30a2caf5 0e5c30c3 548c27a9 5c0c2278 eb892ea7 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: scale 1 | b3a8d077 d2dbd917 5379a2e1 934b87d8 f9d2e5a7 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: scale 2 | 06c352ab 8ea922b9 2fce1755 1bb7fee8 c1afd6ad | fresh=1 scenes=7 cursor=0 holding=0 |  | 
+series: scale 3 | 3e3094f3 d8361664 5c0a6dc5 5398af28 58a50763 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: scale 0 | 30a2caf5 0e5c30c3 548c27a9 5c0c2278 eb892ea7 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: sessions and bands | 48b4727c 0e5c30c3 fe2c8a2f e5f6ac7e eb892ea7 | fresh=1 scenes=7 cursor=0 holding=0 |  | 
+series: bands hidden | 30a2caf5 0e5c30c3 548c27a9 5c0c2278 eb892ea7 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: volume profile | 6cf31667 0e5c30c3 930ec0f9 09fd830c eb892ea7 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: no volume | 515d84bf 6153acc5 707fa651 04ac7184 8c4a94b5 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+series: look | e49f2532 068865b0 f1573452 30de0334 96066379 | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+series: quote | e49f2532 09898e30 216baf1f 30de0334 d72ab6cf | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: countdown | e49f2532 af569a59 29495ce7 30de0334 22893bab | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+series: unit | 4240b087 c3045e9e 5ac631e9 78d3e2f4 e490f7a9 | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+series: locked zoom | fd8e70bc c3114107 2260bbb4 bcd03bea e330bb65 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+view: hover | 26746af5 d16fa7de cf2c9180 5c0c2278 281b5b2b | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+view: axis hover | 30a2caf5 655532cd 8fc57dfb 5c0c2278 55e93987 | fresh=1 scenes=1 cursor=1 holding=0 | 1 | 
+view: leave | 30a2caf5 655532cd 8fc57dfb 5c0c2278 55e93987 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+view: pan | 70aead89 912533d3 0e798abf 18cb02e4 4681eafe | fresh=1 scenes=3 cursor=0 holding=0 | 0,1,1,1,1,1 | 
+view: free scale | 9117ee8e a514f51b a5f2fc9a e97c2b6d 4b638d62 | fresh=1 scenes=7 cursor=0 holding=0 | 0,1,1,1,1,1 | 
+view: axis stretch | 091745bf 2385da45 d5101fe0 402d320b fd5bd444 | fresh=1 scenes=3 cursor=1 holding=0 | 1,1,1,1,1,1 | 
+view: fit | 30a2caf5 655532cd 8fc57dfb 5c0c2278 55e93987 | fresh=1 scenes=3 cursor=1 holding=0 |  | 
+view: pinch | 939f2a12 f65c5f2b d0eafad2 950fe96e 237d2d36 | fresh=1 scenes=3 cursor=0 holding=0 | 0,1,1 | 
+view: one finger left | 5e3432a6 f65c5f2b 1082d3e2 5ee99f6e 237d2d36 | fresh=1 scenes=3 cursor=3 holding=0 | 1,1,1 | 
+view: keys | 30a2caf5 655532cd 8fc57dfb 5c0c2278 55e93987 | fresh=1 scenes=3 cursor=3 holding=0 | 1,1,1,1 | 
+view: smoothing on, frame 1 | 30a2caf5 0ad8234b 36c87984 5c0c2278 46d11a0f | fresh=1 scenes=3 cursor=3 holding=0 | 0 | 
+view: smoothing on, at rest | 30a2caf5 0ad8234b 36c87984 5c0c2278 46d11a0f | fresh=0 scenes=1 cursor=3 holding=0 | 0 | 
+view: tick | 30a2caf5 4d43561e d19dc8bd 5c0c2278 ab68da0f | fresh=0 scenes=1 cursor=3 holding=0 | 1 | 
+view: after a tick, frame 1 | 30a2caf5 4bc89409 6174a370 5c0c2278 c1bbd007 | fresh=0 scenes=1 cursor=3 holding=0 | 3 | 
+view: after a tick, frame 2 | 30a2caf5 3c52863f 8c7d78ba 5c0c2278 74e31d9b | fresh=0 scenes=1 cursor=3 holding=0 | 3 | 
+view: after a tick, at rest | 30a2caf5 9bbef865 02f298f6 5c0c2278 fb82cc45 | fresh=0 scenes=1 cursor=3 holding=0 | 1 | 
+view: open | c215b3fa 22f182e7 a5c3f254 fcf092e6 545d0d05 | fresh=1 scenes=3 cursor=3 holding=0 | 129 | 
+view: after an open, frame 1 | 4c3e0271 42a90c9c 12dbea18 c1a1f406 1b43a32d | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: after an open, frame 2 | 8ea67d25 d1fb2330 71325daa 33534f9e 32a88a8d | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: after an open, at rest | 3d471789 46ea1622 4300a65f 7d36cc10 4b600e6d | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+view: flick | 7b9ed783 6035a6c6 5d4a950d cb8161aa 376e7b4a | fresh=1 scenes=3 cursor=3 holding=0 | 0,1,1,1,1,1 | 
+view: flick, frame 1 | 0ed69c84 ea444455 d6a252d0 faa6f128 929f6772 | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: flick, frame 2 | 65fa5758 a2588a0b 8ded42aa 25deb510 067e9c42 | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: flick, frame 3 | eafd2968 9811821c b82e32ac 46eb6bae d239a31e | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: flick, at rest | bc7d8b21 3a280260 559ab669 57daf038 019a87d2 | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+view: zoom | bc7d8b21 3a280260 559ab669 57daf038 019a87d2 | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+view: zoom, frame 1 | f2a36130 8d2084b6 6a93dabb 8590a9ec 96913e3c | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: zoom, frame 2 | 24283cc7 89da0b17 a465110f 9ebb805c 0070e900 | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: zoom, at rest | e113ac2a b2acc9ce 146edf01 747ea87a 2c4b47b8 | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+view: home, frame 1 | c62f695c 1aa83e32 c9745a68 a497cf50 b9a3ea60 | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: home, frame 2 | 7a8d4502 0494e115 74ba2edd 3872fdf2 484cced0 | fresh=1 scenes=3 cursor=3 holding=0 | 3 | 
+view: home, at rest | 3d471789 46ea1622 4300a65f 7d36cc10 4b600e6d | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+view: prepend | bc7732a0 7c7824f1 f14c5d8d 28f68246 664c1f75 | fresh=1 scenes=3 cursor=3 holding=0 | 120 | 
+view: older bars, frame 1 | bc7732a0 46ea1622 f14c5d8d 28f68246 4b600e6d | fresh=0 scenes=1 cursor=3 holding=0 | 0 | 
+view: older bars, at rest | bc7732a0 46ea1622 f14c5d8d 28f68246 4b600e6d | fresh=0 scenes=1 cursor=3 holding=0 | 0 | 
+view: catch up | d889459d 46ea1622 5753d103 d67850f8 4b600e6d | fresh=1 scenes=3 cursor=3 holding=0 | 1 | 
+studies: ribbon | 6d70caa9 9805c885 4dbe3ffa 94d82dec b72b5e67 | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+studies: rsi | 1a753462 2a115e9c da3b56af 3e39b7e8 b34facb5 | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+studies: labels | 1a753462 9b6a0b4b 7e76bf90 3e39b7e8 74321b27 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: hover the pane | 1a753462 a9def1fd 5e39b598 3e39b7e8 37980ca7 | fresh=0 scenes=5 cursor=0 holding=0 | 1 | 
+studies: divider | d3f1398d bb0ae4aa 724fd553 eb6e4241 0bffa174 | fresh=1 scenes=7 cursor=0 holding=0 | 0,1,1,1,1,1,NaN | 
+studies: colors | cdc4008d df5fb4aa 29392553 651921a9 0c2eb430 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: hidden | 2c06b90d e79e25bb e99bc2d5 24176e40 3fd7d726 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: shown | cdc4008d df5fb4aa 29392553 651921a9 0c2eb430 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: compare | ffc5f95f 27800d8a eb0d9855 41bef109 5dfbddfe | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+studies: compare tick | 47012f55 27800d8a 005e17ab bf7b6755 5dfbddfe | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: drawing under the legend | 65d5d572 27800d8a 6529c8da 7eaec8db 5dfbddfe | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: smoothing on, frame 1 | 65d5d572 90ba81da 0f57f36f 7eaec8db aac5259e | fresh=1 scenes=3 cursor=0 holding=0 | 0 | 
+studies: smoothing on, at rest | 65d5d572 90ba81da 0f57f36f 7eaec8db aac5259e | fresh=0 scenes=1 cursor=0 holding=0 | 0 | 
+studies: tick | 65d5d572 b677510a 11a4a81f 7eaec8db 46b0e59e | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+studies: after a tick, frame 1 | 65d5d572 1e1b5080 af014021 7eaec8db bf7a58cd | fresh=0 scenes=1 cursor=0 holding=0 | 3 | 
+studies: after a tick, frame 2 | 65d5d572 5af7b3e9 1bf1dda2 7eaec8db 54d80218 | fresh=0 scenes=1 cursor=0 holding=0 | 3 | 
+studies: after a tick, at rest | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+studies: prepend | 65d5d572 0913dff8 d82a4938 7eaec8db 39e985ea | fresh=1 scenes=3 cursor=0 holding=0 | 500 | 
+studies: older bars, frame 1 | 65d5d572 088f45fa d82a4938 7eaec8db f5ad9ed2 | fresh=0 scenes=1 cursor=0 holding=0 | 2 | 
+studies: older bars, frame 2 | 65d5d572 088f45fa d82a4938 7eaec8db f5ad9ed2 | fresh=0 scenes=1 cursor=0 holding=0 | 2 | 
+studies: older bars, frame 3 | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=1 scenes=3 cursor=0 holding=0 | 3 | 
+studies: older bars, at rest | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: sessions | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+studies: sessions, frame 1 | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=0 scenes=1 cursor=0 holding=0 | 2 | 
+studies: sessions, frame 2 | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=0 scenes=1 cursor=0 holding=0 | 2 | 
+studies: sessions, at rest | 65d5d572 088f45fa 475bd34f 7eaec8db f5ad9ed2 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+studies: gone | 7ec2af94 7e56865e 4b5606fc 444d05ea 484c0dab | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+drawings: saved segment | 51a0b454 60aa3edc 6694c1d4 a2b5883f 604c132f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked segment | 7258bd32 b563a090 53b04396 e875f793 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"segment"}
+drawings: moved segment | e8cade99 a3409aae 08aaae65 3cb78064 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of segment | e6abf62f fb6cfd04 a60b3d4d e54f5494 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"segment","tool":"segment","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"segment","tool":"segment","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"segment"}
+drawings: saved rayLine | 27ffb593 47bd53f6 194a0b77 debea25c 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked rayLine | 598dff45 b563a090 87235149 5fe3c41a fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"rayLine"}
+drawings: moved rayLine | 7c30e69e a3409aae cd50952e 3d81eba0 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of rayLine | 3a202bbd fb6cfd04 b864fec3 cea124d8 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"rayLine","tool":"rayLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"rayLine","tool":"rayLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"rayLine"}
+drawings: saved straightLine | 5bdd136b 47bd53f6 d4d79d0f b89d6c9b 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked straightLine | 26ec828d b563a090 e2031401 03a6fc31 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"straightLine"}
+drawings: moved straightLine | e1134809 a3409aae 067c07f5 1d043783 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of straightLine | bb8aa6ca fb6cfd04 1bf1dee8 7343b4a6 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"straightLine","tool":"straightLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"straightLine","tool":"straightLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"straightLine"}
+drawings: saved horizontalRayLine | 875e23d0 47bd53f6 d64fb06c dde088c2 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked horizontalRayLine | df558196 b563a090 07051dce e0b9908f fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"horizontalRayLine"}
+drawings: moved horizontalRayLine | 3fd9357b a3409aae 704ed87b b6746e93 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of horizontalRayLine | 3df94d91 fb6cfd04 0982242b 77ddbf38 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"horizontalRayLine","tool":"horizontalRayLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"horizontalRayLine","tool":"horizontalRayLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"horizontalRayLine"}
+drawings: saved fibonacciLine | c9460814 47bd53f6 b380a7bb 042b2165 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked fibonacciLine | e746890a b563a090 42435343 fa220d19 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"fibonacciLine"}
+drawings: moved fibonacciLine | ddaad8ee a3409aae 617ea52f 6da819b2 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of fibonacciLine | acabc504 fb6cfd04 cbb5984d 74f3fd9a dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"fibonacciLine","tool":"fibonacciLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"fibonacciLine","tool":"fibonacciLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"fibonacciLine"}
+drawings: saved rect | 977561dc 47bd53f6 08e7633c d36adc87 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked rect | 36a0f6e2 b563a090 fb2a12e6 51566daa fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"rect"}
+drawings: moved rect | 07c2b26c a3409aae df8273d4 376f1cc2 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of rect | 37e8d5e8 fb6cfd04 6b7dd17e 1055fa05 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"rect","tool":"rect","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"rect","tool":"rect","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"rect"}
+drawings: saved measure | 134dddcd 47bd53f6 4cf0f0ab 19a2e141 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked measure | f35c37bf b563a090 7ac94893 0ed481f8 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"measure"}
+drawings: moved measure | b5e6df01 a3409aae 05181c5d dde15dd6 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of measure | 955cc9a0 fb6cfd04 f0719dd0 e132a361 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"measure","tool":"measure","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"measure","tool":"measure","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"measure"}
+drawings: saved arrow | 41ecef14 47bd53f6 5a7def34 b0a948da 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked arrow | f5e09282 b563a090 389dbfce 20f414b8 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"arrow"}
+drawings: moved arrow | 8cc4f3b9 a3409aae 68599d5d 8e0b7838 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of arrow | 86cedaac fb6cfd04 b9d80cd6 0db65434 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"arrow","tool":"arrow","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"arrow","tool":"arrow","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"arrow"}
+drawings: saved ellipse | f8141312 47bd53f6 4eb58ec0 78cfe34b 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked ellipse | f83db5f0 0f4cec61 3efb8a73 61f08874 9c637c53 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"ellipse"}
+drawings: moved ellipse | b774e349 1e36a8b2 ca5b91de 974f6e26 ffb1f913 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of ellipse | ca07e809 fb6cfd04 02c9cf0d e558feac dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"ellipse","tool":"ellipse","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141860000,"value":98.4067375021571}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"ellipse","tool":"ellipse","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"ellipse"}
+drawings: saved priceRange | 79695e79 47bd53f6 cce88b39 77e5a8ce 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked priceRange | 1a49e653 b563a090 82fce56b 48841927 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"priceRange"}
+drawings: moved priceRange | 677937fc a3409aae f958b2de 4013bf1e 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of priceRange | ed9fc6d9 fb6cfd04 37a27d2d 86452c41 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"priceRange","tool":"priceRange","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"priceRange","tool":"priceRange","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"priceRange"}
+drawings: saved dateRange | a01d8dbf 47bd53f6 5f6b20b9 45cf3293 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked dateRange | 442b2989 b563a090 d755d81b 7306f5fe fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"dateRange"}
+drawings: moved dateRange | d79741bc a3409aae db6133a2 a80f528b 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of dateRange | 3a2df474 fb6cfd04 02d3fa90 5ccb9805 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"dateRange","tool":"dateRange","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"dateRange","tool":"dateRange","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"dateRange"}
+drawings: saved callout | 83ae935a 47bd53f6 4b799de0 319a4829 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked callout | 318f46b8 b563a090 44a45cf2 3b20333d fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"callout"}
+drawings: moved callout | 78af629d a3409aae 27eb900b 17bec126 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of callout | 044d1a03 fb6cfd04 5c5bf3f7 9f8b4256 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"callout","tool":"callout","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"callout","tool":"callout","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}],"text":"Note"}] | 8{"id":"callout"}
+drawings: saved gannFan | b841ee3a 47bd53f6 4a3e89de a7dacfee 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked gannFan | 3ee994e8 b563a090 d90c10e2 8007f1e5 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"gannFan"}
+drawings: moved gannFan | 7a7f04e2 a3409aae 11b304b6 e31ce7e8 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of gannFan | 0d9e43c0 fb6cfd04 65408022 a10b241e dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"gannFan","tool":"gannFan","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"gannFan","tool":"gannFan","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"gannFan"}
+drawings: saved gannBox | ffe96146 47bd53f6 98d7cca1 b06e3c48 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked gannBox | 76709120 b563a090 5831685b 4c774979 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"gannBox"}
+drawings: moved gannBox | f5e82594 a3409aae 925278bb d7098249 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of gannBox | fb4c38b6 fb6cfd04 65a0b24f ec8027e2 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"gannBox","tool":"gannBox","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"gannBox","tool":"gannBox","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"gannBox"}
+drawings: saved path | 3f6fb423 47bd53f6 d159bef6 6378c14a 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked path | 1b6c806d b563a090 2f6a372c 4179c168 fde25167 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"path"}
+drawings: moved path | d639ed88 a3409aae 0086e5f9 854f7028 384067a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of path | 7bda0dc3 fb6cfd04 7215b860 20147324 dfb972f3 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"path","tool":"path","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"path","tool":"path","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55}]}] | 8{"id":"path"}
+drawings: saved brush | aa17cfc7 47bd53f6 62bb45ca d8786ccf 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked brush | cc97cfc7 deda4870 c3bb01d0 43db4466 adf8df0b | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"brush"}
+drawings: moved brush | 97f19a47 1a9ac7ff 8c714673 3b7bcf4d db35dc37 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of brush | 0434bbff 47bd53f6 c0c332a2 e09ed222 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"brush","tool":"brush","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141860000,"value":98.4067375021571}]}],69,1,1,1,1,1,5,[{"id":"brush","tool":"brush","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141440000,"value":95.03101383926946}]}] | 8{"id":"brush"}
+drawings: saved horizontalStraightLine | 586623d0 47bd53f6 0af5b06c c47588c2 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked horizontalStraightLine | 3434542c 3f0aaab1 9f4e597a cd90e650 f5058e03 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"horizontalStraightLine"}
+drawings: moved horizontalStraightLine | d0d39f0d 987f02ad d7e51ec7 c98f0a14 d0ce18cf | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of horizontalStraightLine | cc7a1ca7 dd951eb4 9d4d9b70 cb666403 c9eabf0f | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"horizontalStraightLine","tool":"horizontalStraightLine","points":[{"timestamp":1792141140000,"value":90.4067375021571}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"horizontalStraightLine","tool":"horizontalStraightLine","points":[{"timestamp":1792140720000,"value":87.03101383926946}],"text":"Note"}] | 8{"id":"horizontalStraightLine"}
+drawings: saved verticalStraightLine | 110adaa1 47bd53f6 9b8476f1 5a507b52 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked verticalStraightLine | d7dfae19 29153af6 dfb48848 a2fbe220 5c81e423 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"verticalStraightLine"}
+drawings: moved verticalStraightLine | 37415d87 489c6319 283656a1 cc13b1d4 65c492df | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of verticalStraightLine | 19759f63 2a279921 c9e8e425 e5fd8fc3 be68c2e7 | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"verticalStraightLine","tool":"verticalStraightLine","points":[{"timestamp":1792141140000,"value":90.4067375021571}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"verticalStraightLine","tool":"verticalStraightLine","points":[{"timestamp":1792140720000,"value":87.03101383926946}],"text":"Note"}] | 8{"id":"verticalStraightLine"}
+drawings: saved text | 96dad525 47bd53f6 69a5164b f0de92dc 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked text | 103da489 03415b8e 87f65877 fe4492e6 e32060f3 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"text"}
+drawings: moved text | 01cf6598 1367519a 4b77da56 a53c055a 0e6dcc0f | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of text | ac8c61d6 93328c36 cdee2b50 280da3d9 8e6fbd9f | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"text","tool":"text","points":[{"timestamp":1792141140000,"value":90.4067375021571}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"text","tool":"text","points":[{"timestamp":1792140720000,"value":87.03101383926946}],"text":"Note"}] | 8{"id":"text"}
+drawings: saved arrowUp | 76e3e38d 47bd53f6 2a47b9b4 5a496c1e 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked arrowUp | ca00c225 5969048f 5c6a2cef 7b4b7964 5e170f43 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"arrowUp"}
+drawings: moved arrowUp | d365693c 05d7e8f3 967dc3ca ae50fcd8 43cf8c0f | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of arrowUp | b1efd412 93328c36 fdf4775d 42f82993 8e6fbd9f | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"arrowUp","tool":"arrowUp","points":[{"timestamp":1792141140000,"value":90.4067375021571}]}],69,1,1,1,1,1,5,[{"id":"arrowUp","tool":"arrowUp","points":[{"timestamp":1792140720000,"value":87.03101383926946}]}] | 8{"id":"arrowUp"}
+drawings: saved arrowDown | b7effa25 47bd53f6 59533f2c e43ff8d0 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked arrowDown | 3fbf76ed 2fcc87ba bdbb7a82 e8215f2e c8dfaa7b | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"arrowDown"}
+drawings: moved arrowDown | c14ab43c a68591dd 244b579c 080a15b2 597bcc0f | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of arrowDown | b2a5eb12 93328c36 55ad285d 69e1b36d 8e6fbd9f | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"arrowDown","tool":"arrowDown","points":[{"timestamp":1792141140000,"value":90.4067375021571}]}],69,1,1,1,1,1,5,[{"id":"arrowDown","tool":"arrowDown","points":[{"timestamp":1792140720000,"value":87.03101383926946}]}] | 8{"id":"arrowDown"}
+drawings: saved anchoredVwap | a487656e d470a3c8 7148189d 0969f445 5f018132 | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked anchoredVwap | f269a4c8 63dab7e2 0540c038 a3ddfc85 316f02e7 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"anchoredVwap"}
+drawings: moved anchoredVwap | cb387db9 90440e19 8485b9f0 b9ec327f a7e46b73 | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of anchoredVwap | 07fb178f 86f94972 eb41ab69 2a473379 1e7397d2 | fresh=1 scenes=3 cursor=0 holding=0 | [{"id":"anchoredVwap","tool":"anchoredVwap","points":[{"timestamp":1792141140000,"value":69.9067375021571}]}],69,1,1,1,1,1,5,[{"id":"anchoredVwap","tool":"anchoredVwap","points":[{"timestamp":1792140720000,"value":66.53101383926946}]}] | 8{"id":"anchoredVwap"}
+drawings: saved parallelStraightLine | 765deed3 4c721d96 70149537 2f280d1e 3eba8527 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+drawings: picked parallelStraightLine | 13c06e71 16638e09 5983d859 61b13865 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"parallelStraightLine"}
+drawings: moved parallelStraightLine | c54db644 fab245bb 2bdaa953 c28fe95e df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of parallelStraightLine | 417b621a a46e5497 2e1ed0b9 6db6e731 f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"parallelStraightLine","tool":"parallelStraightLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"parallelStraightLine","tool":"parallelStraightLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}] | 8{"id":"parallelStraightLine"}
+drawings: saved priceChannelLine | ed54fc3e 47bd53f6 ff9345f8 e1bcc526 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked priceChannelLine | b842771c 16638e09 93f8dce6 4bfd1377 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"priceChannelLine"}
+drawings: moved priceChannelLine | d91bea0e fab245bb 3542c5a7 2745b602 df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of priceChannelLine | 8aab2262 a46e5497 825aaa53 f45da52a f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"priceChannelLine","tool":"priceChannelLine","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"priceChannelLine","tool":"priceChannelLine","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}] | 8{"id":"priceChannelLine"}
+drawings: saved longPosition | 3e2061bb 47bd53f6 86dccfa9 fc0500c1 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked longPosition | 4703305d 16638e09 4da7ce9f 48331506 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"longPosition"}
+drawings: moved longPosition | 0983dffd fab245bb a07b1d0c 9f6ab235 df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of longPosition | 7c2c2a11 a46e5497 8523d94c ea5dfb68 f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"longPosition","tool":"longPosition","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}],69,1,1,1,1,1,5,[{"id":"longPosition","tool":"longPosition","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}] | 8{"id":"longPosition"}
+drawings: saved shortPosition | 3e2061bb 47bd53f6 86dccfa9 fc0500c1 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked shortPosition | 4703305d 16638e09 4da7ce9f 48331506 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"shortPosition"}
+drawings: moved shortPosition | 0983dffd fab245bb a07b1d0c 9f6ab235 df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of shortPosition | 7c2c2a11 a46e5497 8523d94c ea5dfb68 f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"shortPosition","tool":"shortPosition","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}],69,1,1,1,1,1,5,[{"id":"shortPosition","tool":"shortPosition","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}] | 8{"id":"shortPosition"}
+drawings: saved fibonacciExtension | 94a38ea4 47bd53f6 6e560b61 c441a1e5 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked fibonacciExtension | 65321e1e 16638e09 8b85a5c0 9e7af64c eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"fibonacciExtension"}
+drawings: moved fibonacciExtension | 5f81e534 fab245bb 1b813cfe 024be1b1 df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of fibonacciExtension | 0eee59b7 a46e5497 4395438d 4233beed f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"fibonacciExtension","tool":"fibonacciExtension","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}],69,1,1,1,1,1,5,[{"id":"fibonacciExtension","tool":"fibonacciExtension","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}] | 8{"id":"fibonacciExtension"}
+drawings: saved andrewsPitchfork | b3cbddb7 47bd53f6 2736cbf0 18b7bcdf 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked andrewsPitchfork | 6f10675d 16638e09 1c21b0ca 6c19b380 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"andrewsPitchfork"}
+drawings: moved andrewsPitchfork | 1b8f03cf fab245bb b932e77f 7d77b77d df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of andrewsPitchfork | 2c01c8f1 a46e5497 08390775 3b94964a f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"andrewsPitchfork","tool":"andrewsPitchfork","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}],69,1,1,1,1,1,5,[{"id":"andrewsPitchfork","tool":"andrewsPitchfork","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}]}] | 8{"id":"andrewsPitchfork"}
+drawings: saved triangle | 5dc3d144 47bd53f6 d89ec542 fb45ad97 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked triangle | b24c8b56 16638e09 4e0cb2cc 935d2836 eb143747 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"triangle"}
+drawings: moved triangle | 7ffc486f fab245bb 7816b920 b947ba95 df69093b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of triangle | cc54195d a46e5497 92c0efc2 59550cb7 f8d0136b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"triangle","tool":"triangle","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}],69,1,1,1,1,1,5,[{"id":"triangle","tool":"triangle","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55}],"text":"Note"}] | 8{"id":"triangle"}
+drawings: saved elliottCorrection | 30965d3c 47bd53f6 f3892229 28fca9a7 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked elliottCorrection | f2e289d0 45af5d92 3f92aabb 5e5fee11 d5139d3f | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"elliottCorrection"}
+drawings: moved elliottCorrection | 90bb0dd8 d276f699 8ac8ed95 3d37931a 17b419bb | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of elliottCorrection | b2e7530c 848afdc1 cce62301 b9c8ab8a 3d4cf8ab | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"elliottCorrection","tool":"elliottCorrection","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"elliottCorrection","tool":"elliottCorrection","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55}]}] | 8{"id":"elliottCorrection"}
+drawings: saved elliottDoubleCombo | 5123b562 47bd53f6 1f79c6f3 5f5129a7 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked elliottDoubleCombo | d75b117e 45af5d92 93c11f49 831dee11 d5139d3f | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"elliottDoubleCombo"}
+drawings: moved elliottDoubleCombo | 6fe230c6 d276f699 a8a5532b bf12131a 17b419bb | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of elliottDoubleCombo | 72246692 848afdc1 74ec14bb 7d91ab8a 3d4cf8ab | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"elliottDoubleCombo","tool":"elliottDoubleCombo","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"elliottDoubleCombo","tool":"elliottDoubleCombo","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55}]}] | 8{"id":"elliottDoubleCombo"}
+drawings: saved elliottImpulse | 5a29a267 47bd53f6 79f37424 f5c7acd3 20689e4f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: picked elliottImpulse | 0e89d9dd f4245c9d 9f76a507 59c541ef 2919bdaf | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"elliottImpulse"}
+drawings: moved elliottImpulse | 1b04d219 21d2c6ca bb3076ed 1c2c5430 4eb6274b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of elliottImpulse | c21af299 4cab20de 17fec775 776063f8 e615059b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"elliottImpulse","tool":"elliottImpulse","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"elliottImpulse","tool":"elliottImpulse","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}] | 8{"id":"elliottImpulse"}
+drawings: saved elliottTriangle | 0beb9f77 47bd53f6 208d2c14 7040acd3 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked elliottTriangle | 0b9898cd f4245c9d 7b034977 b4c381ef 2919bdaf | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"elliottTriangle"}
+drawings: moved elliottTriangle | 92d51e09 21d2c6ca da63773d 9d6f1430 4eb6274b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of elliottTriangle | 3a110689 4cab20de 62814a05 a97763f8 e615059b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"elliottTriangle","tool":"elliottTriangle","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"elliottTriangle","tool":"elliottTriangle","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}] | 8{"id":"elliottTriangle"}
+drawings: saved elliottTripleCombo | ceabce5c 47bd53f6 c866478d 3e50acd3 20689e4f | fresh=1 scenes=7 cursor=2 holding=0 | 1 | 
+drawings: picked elliottTripleCombo | 22f800e2 f4245c9d ddb24e12 d5da41ef 2919bdaf | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"elliottTripleCombo"}
+drawings: moved elliottTripleCombo | a6406456 21d2c6ca c24c6a2a 01c0d430 4eb6274b | fresh=1 scenes=3 cursor=2 holding=0 | 1,1,1,1,1,5 | 
+drawings: last of elliottTripleCombo | 4d5684d6 4cab20de 673a683e 481f23f8 e615059b | fresh=1 scenes=3 cursor=2 holding=0 | [{"id":"elliottTripleCombo","tool":"elliottTripleCombo","points":[{"timestamp":1792141140000,"value":90.4067375021571},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}],69,1,1,1,1,1,5,[{"id":"elliottTripleCombo","tool":"elliottTripleCombo","points":[{"timestamp":1792140720000,"value":87.03101383926946},{"timestamp":1792141620000,"value":96.55},{"timestamp":1792142340000,"value":88.55},{"timestamp":1792143060000,"value":96.55},{"timestamp":1792143780000,"value":88.55},{"timestamp":1792144500000,"value":96.55}]}] | 8{"id":"elliottTripleCombo"}
+drawings: tool segment | efd40716 7f98ac04 5af8424f b2008a16 446b829f | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1 | 
+drawings: second point segment | a74f0716 90a064b7 1eb524b8 73435580 36d8a9fb | fresh=1 scenes=3 cursor=0 holding=0 | 69,1,1 | 8{"id":"d1a143f8c7e03"}
+drawings: third point segment | 3283a7aa 598923e2 84db4e4d 9e8f7146 a7551b2b | fresh=1 scenes=3 cursor=0 holding=0 | 0,65 | 8{"id":null}
+drawings: let go segment | 3283a7aa 598923e2 84db4e4d 9e8f7146 a7551b2b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+drawings: tool longPosition | 7943c356 7f98ac04 46ee08a6 84a170c6 446b829f | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1 | 
+drawings: second point longPosition | c1455c32 63c1b302 e347ae17 ca1ae0c4 ab9338b3 | fresh=1 scenes=3 cursor=0 holding=0 | 69,1,1 | 8{"id":"d1a143f8c7e04"}
+drawings: third point longPosition | e6ee6644 598923e2 b4914836 70144dd4 a7551b2b | fresh=1 scenes=3 cursor=0 holding=0 | 0,65 | 8{"id":null}
+drawings: let go longPosition | e6ee6644 598923e2 b4914836 70144dd4 a7551b2b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+drawings: tool triangle | 8a19e283 7f98ac04 06d43763 96957976 446b829f | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1 | 
+drawings: second point triangle | e19e9014 598923e2 0ce34bd6 60e2d71f a7551b2b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1 | 
+drawings: third point triangle | c31e9014 6d991687 1ae166ff 568937e5 569020a3 | fresh=1 scenes=3 cursor=2 holding=0 | 69,1 | 8{"id":"d1a143f8c7e05"}
+drawings: let go triangle | 40cae4e2 598923e2 c987ee2c cc328809 a7551b2b | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":null}
+drawings: tool text | c90c2d75 9774ccce 0cec4c68 06157d17 0ded9907 | fresh=1 scenes=3 cursor=2 holding=0 | 1,69,1,1 | 8{"id":"d1a143f8c7e06"}
+drawings: second point text | 6800b721 6d991687 f6edd7e5 e7c577a5 569020a3 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1,1 | 8{"id":"d1a143f8c7e05"}
+drawings: third point text | 6800b721 6d991687 f6edd7e5 e7c577a5 569020a3 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1 | 
+drawings: let go text | bf2e7063 598923e2 36fd94fa 41572529 a7551b2b | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":null}
+drawings: tool anchoredVwap | a81f3e4a 043b3c55 9c758239 19c9f23f 5f61a197 | fresh=1 scenes=3 cursor=2 holding=0 | 1,69,1,1 | 8{"id":"d1a143f8c7e07"}
+drawings: second point anchoredVwap | abe2fe94 b1bc122a abf7243f e179b22d 615fa513 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1,1 | 8{"id":"d1a143f8c7e05"}
+drawings: third point anchoredVwap | abe2fe94 b1bc122a abf7243f e179b22d 615fa513 | fresh=1 scenes=3 cursor=2 holding=0 | 1,1 | 
+drawings: let go anchoredVwap | 039571a6 1466f2a9 e26e9a38 8b3e2191 b1038c7b | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":null}
+drawings: path | 09aeb8f5 8f3df7f2 4b06cae4 e69d9838 3c206387 | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1,1,1,1,1,69 | 8{"id":"d1a143f8c7e08"}
+drawings: brush | 335ecf82 6277e8a6 8c86eb97 45532b8a df948fbb | fresh=1 scenes=3 cursor=0 holding=1 | 1,1,1,1,1 | 
+drawings: brush let go | 10659346 2a123ea0 fcec51ad 37f23154 21b0196b | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":"d1a14416d7309"}
+drawings: three | 276927a3 97d24121 6a15258d 70418f9a 3765ffd1 | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: grab | bf351ac7 68910e66 ada4123f 3ef3a34a 0c87ce19 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1,1 | 8{"id":"a"}
+drawings: drop | bf351ac7 68910e66 ada4123f 3ef3a34a 0c87ce19 | fresh=1 scenes=3 cursor=2 holding=0 | 5 | 
+drawings: undo | f71c61af a3d585e9 505b5e08 6e80fd66 8a0d2c89 | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":"a"}
+drawings: redo | bf351ac7 68910e66 ada4123f 3ef3a34a 0c87ce19 | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":"a"}
+drawings: copy and paste | a5ff3b78 fe05200e c8d0e58a 7f327884 46fc4e19 | fresh=1 scenes=3 cursor=2 holding=0 | 0,69 | 8{"id":"d1a143ff3080a"}
+drawings: delete | 678ac113 0157e560 4c16f66e db2a923a 63ffea31 | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":null}
+drawings: locked | d98ac113 a8f8429a 501f9fe5 0020923a 79c19369 | fresh=1 scenes=3 cursor=2 holding=0 | 65,1 | 8{"id":"l"}
+drawings: edit | 2955bd62 a8f8429a a618bc1f 7307145c 79c19369 | fresh=1 scenes=7 cursor=2 holding=0 | 69 | 8{"id":"l"}
+drawings: duplicate | 07d8f794 baad87e2 aefe9316 80a0724c 1cf69239 | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":"d1a143ff3080b"}
+drawings: hide | 30a2caf5 1090413a 915ece62 5c0c2278 886a9f1f | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+drawings: show | f27530d8 baad87e2 87d3ef3a a210661c 1cf69239 | fresh=1 scenes=3 cursor=2 holding=0 | 69 | 8{"id":"d1a143ff3080b"}
+drawings: kept | f27530d8 baad87e2 87d3ef3a a210661c 1cf69239 | fresh=0 scenes=1 cursor=2 holding=0 | [{"id":"v","tool":"anchoredVwap","points":[{"timestamp":1792141500000,"value":91.55}],"locked":true},{"id":"l","tool":"segment","points":[{"timestamp":1792141500000,"value":95.55},{"timestamp":1792144500000,"value":95.55}],"locked":true},{"id":"a","tool":"segment","points":[{"timestamp":1792141860000,"value":90.63954262858681},{"timestamp":1792144860000,"value":90.63954262858681}],"text":"Up","style":{"color":"#ff00ff","width":3,"dash":"dashed"},"locked":true},{"id":"d1a143ff3080b","tool":"segment","points":[{"timestamp":1792142160000,"value":90.63954262858681},{"timestamp":1792145160000,"value":90.63954262858681}],"text":"Up","style":{"color":"#ff00ff","width":3,"dash":"dashed"},"locked":true}] | 
+drawings: tick | f27530d8 9ccc96d7 cb9ba159 a210661c c8fd7872 | fresh=0 scenes=1 cursor=2 holding=0 | 1 | 
+drawings: magnet | f658f794 20d724d5 69cc4903 bf08724c 4090107e | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 8{"id":"d1a143ff3080b"}
+drawings: smoothing on, frame 1 | f658f794 9f25f98d 25d5c3fc bf08724c 72033a16 | fresh=1 scenes=3 cursor=0 holding=0 | 0 | 
+drawings: smoothing on, at rest | f658f794 9f25f98d 25d5c3fc bf08724c 72033a16 | fresh=0 scenes=1 cursor=0 holding=0 | 0 | 
+drawings: home, frame 1 | f658f794 9f25f98d 25d5c3fc bf08724c 72033a16 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+drawings: home, at rest | f658f794 9f25f98d 25d5c3fc bf08724c 72033a16 | fresh=0 scenes=1 cursor=0 holding=0 | 1 | 
+drawings: moved between bars | f28ac625 852a0acf 1035b257 8570d098 018dfffa | fresh=1 scenes=3 cursor=2 holding=0 | 65,1,1,5 | 8{"id":"l"}
+drawings: drift, frame 1 | 8c815a37 fe674581 6a0eda2f b95004cc cbc68b92 | fresh=1 scenes=3 cursor=2 holding=0 | 3 | 
+drawings: drift, frame 2 | 290fbcf9 586ec503 48b73e5f a412c828 cccdb58a | fresh=1 scenes=3 cursor=2 holding=0 | 3 | 
+drawings: drift, frame 3 | d8bde76f 13f6c6e5 b231abcb 388ef944 d07b95fa | fresh=1 scenes=3 cursor=2 holding=0 | 3 | 
+drawings: drift, at rest | ac39f51c d0ab303a e61f915d c1f7edc4 20bbc1ba | fresh=1 scenes=3 cursor=2 holding=0 | 1 | 
+trading: lines | 28167b47 0d1d3449 c44b749b 4694ff88 2305112f | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+trading: hover a line | 2ebe1b47 60207b56 2b931bb8 4694ff88 7fd4c78f | fresh=1 scenes=7 cursor=1 holding=0 | 1 | 
+trading: hold the entry | 2ebe1b47 ff97ecfb e2b30d2d 4694ff88 8a0779b3 | fresh=1 scenes=3 cursor=1 holding=1 | 1,1,1 | 
+trading: second finger | 2ebe1b47 8d1506f2 f3a81d18 4694ff88 94db2283 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+trading: fingers up | 2ebe1b47 28db9f9e 2773fa6c 4694ff88 ccdd3c4b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+trading: drop the entry | 3c40622b aaf97929 90989857 58806460 b416fe9b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1,1,65 | 4{"id":"Entry","from":"91.55","to":"92.80","followers":[{"id":"Stop","price":"86.80"},{"id":"Target","price":"98.80"}],"problem":null}
+trading: a flat drag pans | 304ca924 2ce212e1 11400baf fd915184 e518c31a | fresh=1 scenes=3 cursor=1 holding=0 | 1,1,1,1,1,1 | 
+trading: locked line | 304ca924 645a9b18 a6a3d278 fd915184 9d683512 | fresh=1 scenes=3 cursor=0 holding=0 | 65,1 | 6{"id":"Held","reason":"filled"}
+trading: past the limit | 304ca924 a4fdc6a7 0c71b1f9 fd915184 0317f952 | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,1,1,65 | 4{"id":"Target","from":"98.80","to":"171.30","followers":[],"problem":"above_upper_limit"}
+trading: buttons | 304ca924 8211e903 d8d83e0b fd915184 e5dbef32 | fresh=1 scenes=3 cursor=0 holding=0 |  | 5{"id":"Held","button":"reverse"} 5{"id":"Held","button":"exit"} 5{"id":"Held","button":"exit"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"} 6{"id":"Held","reason":"filled"}
+trading: alerts | 3c40622b e8889759 c40af654 58806460 f3880a2b | fresh=1 scenes=7 cursor=0 holding=0 | 1,1,1 | 
+trading: hold an alert | 3c40622b f6380781 77b80260 58806460 7ce7194f | fresh=1 scenes=3 cursor=1 holding=1 | 1,1,1 | 
+trading: second finger | 3c40622b cd080b08 8247946f 58806460 135545cf | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1 | 
+trading: drop an alert | 3c40622b 367d397c d5d5beaf 58806460 e6701187 | fresh=1 scenes=3 cursor=1 holding=0 | 1,1,1,1,1,65 | 1{"id":"b","price":"86.80"}
+trading: ask for an alert | 3c40622b 9d730b1f bec1062c 58806460 8f34eaef | fresh=1 scenes=3 cursor=0 holding=0 | 1,65 | 2{"price":"85.80"}
+trading: fire | 3c40622b 19cc3d86 fcb7c0c9 58806460 81cdc7a5 | fresh=0 scenes=1 cursor=0 holding=0 | 65 | 3{"id":"a","price":"93.55"}
+trading: trade marks | 7ec2e327 19cc3d86 cc12064f 53203126 81cdc7a5 | fresh=1 scenes=7 cursor=0 holding=0 | 3 | 
+trading: click to buy | 7ec2e327 9f1fb4a5 ecbbb7e0 53203126 03cfc7a5 | fresh=1 scenes=3 cursor=0 holding=0 | 0,65 | 7{"side":"BUY","price":"92.30","order_type":"LIMIT"}
+trading: click to sell | 7ec2e327 9f1fb4a5 ecbbb7e0 53203126 03cfc7a5 | fresh=1 scenes=3 cursor=0 holding=0 | 0,65 | 7{"side":"SELL","price":"92.30","order_type":"STOP_LIMIT"}
+trading: alert gone | 7ec2e327 ed6beb85 a21174e7 53203126 bf10bff5 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+patterns: on | acbeb497 0434e999 a19ce2c7 70e14483 06e61b2b | fresh=1 scenes=7 cursor=0 holding=0 | 1 | 
+patterns: pressed | 0dcdd497 3fe6c586 16fe1734 70e14483 d7a11a4f | fresh=1 scenes=3 cursor=0 holding=0 |  | 9{"id":3071107719623556,"kind":"double_top","label":"Double top","scale":"small","stage":"forming","expected":"down","direction":null,"quality":7,"breakout":"85.40","target":"79.20","invalidation":"91.60"} 9{"id":3071107719623556,"kind":"double_top","label":"Double top","scale":"small","stage":"forming","expected":"down","direction":null,"quality":7,"breakout":"85.40","target":"79.20","invalidation":"91.60"} 9{"id":null} 9{"id":4138982251255536,"kind":"descending_triangle","label":"Descending triangle","scale":"small","stage":"failed","expected":"down","direction":"up","quality":7,"breakout":"69.20","target":"75.05","invalidation":null} 9{"id":4138982251255536,"kind":"descending_triangle","label":"Descending triangle","scale":"small","stage":"failed","expected":"down","direction":"up","quality":7,"breakout":"69.20","target":"75.05","invalidation":null} 9{"id":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null} 9{"id":2361431082736144,"kind":"falling_wedge","label":"Falling wedge","scale":"medium","stage":"target","expected":"up","direction":"up","quality":7,"breakout":"66.25","target":"84.65","invalidation":null} 9{"id":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null} 9{"id":954482653118488,"kind":"descending_channel","label":"Descending channel","scale":"small","stage":"target","expected":"either","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null}
+patterns: drawings then patterns | 07315f18 3fe6c586 cb2b5fbd 82f49ee9 d7a11a4f | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+patterns: pressed again | 07315f18 3fe6c586 cb2b5fbd 82f49ee9 d7a11a4f | fresh=1 scenes=3 cursor=0 holding=0 | 0 | 9{"id":3071107719623556,"kind":"double_top","label":"Double top","scale":"small","stage":"forming","expected":"down","direction":null,"quality":7,"breakout":"85.40","target":"79.20","invalidation":"91.60"} 9{"id":3071107719623556,"kind":"double_top","label":"Double top","scale":"small","stage":"forming","expected":"down","direction":null,"quality":7,"breakout":"85.40","target":"79.20","invalidation":"91.60"} 9{"id":null} 9{"id":4138982251255536,"kind":"descending_triangle","label":"Descending triangle","scale":"small","stage":"failed","expected":"down","direction":"up","quality":7,"breakout":"69.20","target":"75.05","invalidation":null} 9{"id":4138982251255536,"kind":"descending_triangle","label":"Descending triangle","scale":"small","stage":"failed","expected":"down","direction":"up","quality":7,"breakout":"69.20","target":"75.05","invalidation":null} 9{"id":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null} 9{"id":2361431082736144,"kind":"falling_wedge","label":"Falling wedge","scale":"medium","stage":"target","expected":"up","direction":"up","quality":7,"breakout":"66.25","target":"84.65","invalidation":null} 9{"id":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null} 9{"id":954482653118488,"kind":"descending_channel","label":"Descending channel","scale":"small","stage":"target","expected":"either","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":3924483716383624,"kind":"falling_wedge","label":"Falling wedge","scale":"small","stage":"target","expected":"up","direction":"up","quality":6,"breakout":"68.85","target":"72.95","invalidation":null} 9{"id":null}
+patterns: undo the copy | 07315f18 3fe6c586 cb2b5fbd 82f49ee9 d7a11a4f | fresh=0 scenes=1 cursor=0 holding=0 | 0 | 
+patterns: thirty bars on | 18e62a1f a2fc56af c8230f29 e6a653fc 644a5953 | fresh=1 scenes=3 cursor=0 holding=0 | 129 | 
+patterns: let go | 18e62a1f a2fc56af c8230f29 e6a653fc 644a5953 | fresh=1 scenes=3 cursor=0 holding=0 | 1,0 | 
+patterns: off | c7ccec6d a2fc56af 31fdcdfd d4e003c0 644a5953 | fresh=1 scenes=3 cursor=0 holding=0 |  | 
+replay: start | b2bfac74 dd9c8b9a 53a9251c 5051b067 8b28eb3b | fresh=1 scenes=7 cursor=0 holding=0 | 1,251 | 
+replay: step | 0c1ec9cd 78e04249 30dc6ce0 fff079a3 8355a050 | fresh=1 scenes=3 cursor=0 holding=0 | 1,1,1,252 | 
+replay: tick behind | 0c1ec9cd 78e04249 30dc6ce0 fff079a3 8355a050 | fresh=0 scenes=1 cursor=0 holding=0 | 65 | 3{"id":"up","price":"93.55"}
+replay: keys | 0c1ec9cd 78e04249 30dc6ce0 fff079a3 8355a050 | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+replay: older bars | 9bd981ee 9f98bbba d3bc5b21 70ef3332 52dea050 | fresh=1 scenes=3 cursor=0 holding=0 | 50 | 
+replay: escape | 5f5ce74c 313394a9 5f963e76 4d4483d0 938b0649 | fresh=1 scenes=7 cursor=0 holding=0 | 1,0 | 
+replay: pick | 232356e5 a4e9f6b2 f57739a8 39d30b0d 3f8225ce | fresh=1 scenes=7 cursor=0 holding=0 | 1,33,1 | 
+replay: escape the pick | 232356e5 a4e9f6b2 f57739a8 39d30b0d 3f8225ce | fresh=1 scenes=3 cursor=0 holding=0 | 1,383 | 
+replay: escape the replay | 5f5ce74c f2082a04 fed63a1b 4d4483d0 38c66a71 | fresh=1 scenes=3 cursor=0 holding=0 | 1,0 | 
+replay: bricks | 01d0bab7 b80f6f6f d1f2795e 2d7d2a09 9d476912 | fresh=1 scenes=7 cursor=0 holding=0 | 2 | 
+replay: replay on bricks | bfba513e 1da2c5cb 64dc5f68 9fc0a5e1 cea345e1 | fresh=1 scenes=7 cursor=0 holding=0 | 1,37,1 | 
+replay: tick behind both | bfba513e 521c8ecb fb346068 9fc0a5e1 31c29f2d | fresh=0 scenes=1 cursor=0 holding=0 | 65 | 3{"id":"down","price":"90.55"}
+replay: new bars behind both | bfba513e 521c8ecb fb346068 9fc0a5e1 31c29f2d | fresh=0 scenes=1 cursor=0 holding=0 | 129,129 | 
+replay: older bars behind both | bfba513e 521c8ecb fb346068 9fc0a5e1 31c29f2d | fresh=1 scenes=3 cursor=0 holding=0 | 0 | 
+replay: stop on bricks | cff5b0e1 416ae691 057b342b a0bca4b5 3a948f91 | fresh=1 scenes=3 cursor=0 holding=0 | 1,2.35 | 
+replay: bricks tick | b4c7592e c01d69b1 50842b81 f1da7f3b 05ec450b | fresh=1 scenes=3 cursor=0 holding=0 | 1,1 | 
+replay: bricks catch up | 4a5780db eb2f062d 98eca693 04e79479 781919c5 | fresh=1 scenes=3 cursor=0 holding=0 | 1 | 
+replay: new tick size | 6395693f dc7d2564 b8188c07 f84495d4 7de09cf5 | fresh=1 scenes=3 cursor=0 holding=0 | 1,2.25 | 
+replay: bars again | befc8105 78784d81 dfa0761c 91271675 d0121b8e | fresh=1 scenes=3 cursor=0 holding=0 |  | 

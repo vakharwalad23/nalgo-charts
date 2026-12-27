@@ -41,11 +41,17 @@ docs: ## API docs, without warnings
 
 WASM_TARGET = target/wasm32-unknown-unknown
 
-wasm: ## the chart and the indicator language as WebAssembly modules, in dist/wasm
-	cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
-	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
+# The plugins of nalgo_chart.wasm, by feature name: `make wasm PLUGINS="drawings alerts"`
+PLUGINS = plugins
+WASM_CHART = cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
+
+wasm: ## the chart with its plugins, the core alone and the indicator language, in dist/wasm
 	mkdir -p dist/wasm
+	$(WASM_CHART)
+	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart_core.wasm
+	$(WASM_CHART) --features "$(PLUGINS)"
 	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
+	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
 	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
 	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs crates/nalgo-charts-ffi/web/zone.mjs crates/nalgo-charts-ffi/web/locale.mjs dist/wasm/
 
@@ -53,3 +59,4 @@ bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
 	cargo run -q --release --locked -p nalgo-charts-ffi --example feel_bench
 	node bench/wasm.mjs dist/wasm/nalgo_chart.wasm --indicators=dist/wasm/nalgo_indicators.wasm
+	node bench/wasm.mjs dist/wasm/nalgo_chart_core.wasm --no-indicators

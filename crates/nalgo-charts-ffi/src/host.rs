@@ -1,14 +1,11 @@
 //! One chart with its frame buffer and the input buffers the caller fills before a call, so the
 //! C ABI and WebAssembly exports pass only numbers and the host owns every allocation.
 
-use nalgo_charts_core::Chart;
-use nalgo_charts_core::bars::Bar;
-use nalgo_charts_core::chart::{
-    ChartEvent, Frame, Key, Layer, Magnet, Modifiers, Response, Settings,
-};
-use nalgo_charts_core::drawings::DrawingTool;
-use nalgo_charts_core::paint::Rgba;
-use nalgo_charts_core::theme::Theme;
+use nalgo_charts::Chart;
+use nalgo_charts::bars::Bar;
+use nalgo_charts::chart::{ChartEvent, Frame, Key, Layer, Magnet, Modifiers, Response, Settings};
+use nalgo_charts::paint::Rgba;
+use nalgo_charts::theme::Theme;
 
 use crate::encoder::{FrameBuffer, Mark};
 
@@ -44,17 +41,10 @@ impl Flags {
         for e in &response.events {
             bits |= match e {
                 ChartEvent::NeedHistory => Self::NEED_HISTORY,
-                ChartEvent::DrawingsChanged => Self::DRAWINGS_CHANGED,
                 ChartEvent::PanesResized => Self::PANES_CHANGED,
-                ChartEvent::ReplayChanged => Self::REPLAY_CHANGED,
-                ChartEvent::LineDropped(_)
-                | ChartEvent::LineButton { .. }
-                | ChartEvent::LineLocked { .. }
-                | ChartEvent::TradeAt { .. }
-                | ChartEvent::AlertMoved { .. }
-                | ChartEvent::AlertRequested { .. }
-                | ChartEvent::DrawingSelected(_)
-                | ChartEvent::PatternSelected(_) => 0,
+                ChartEvent::Changed("drawings") => Self::DRAWINGS_CHANGED,
+                ChartEvent::Changed("replay") => Self::REPLAY_CHANGED,
+                ChartEvent::Changed(_) | ChartEvent::Plugin(_) => 0,
             };
         }
         Self(bits)
@@ -91,13 +81,15 @@ struct Body {
     frame: Frame,
 }
 
-// The engine new charts run indicators in: the page's module on a web build without the language,
-// else the one linked in
 fn new_chart(timeframe: &str, period_ms: i64) -> Chart {
-    #[cfg(all(target_arch = "wasm32", not(feature = "nsl")))]
-    return Chart::with_engine(timeframe, period_ms, crate::imports::engine());
-    #[cfg(not(all(target_arch = "wasm32", not(feature = "nsl"))))]
-    return Chart::new(timeframe, period_ms);
+    let chart = nalgo_charts::with_plugins(Chart::new(timeframe, period_ms));
+    // A web build without the language runs indicators in the module the page joins
+    #[cfg(all(target_arch = "wasm32", feature = "indicators", not(feature = "nsl")))]
+    let chart = {
+        let engine = crate::imports::engine();
+        chart.with(nalgo_charts::indicators::Indicators::new(engine))
+    };
+    chart
 }
 
 /// A chart hosted for a client that speaks only numbers.
@@ -117,6 +109,7 @@ pub struct ChartHost {
     numbers: Vec<f64>,
     text: Vec<u8>,
     out: Vec<u8>,
+    view: [f64; 8],
     events: events::Events,
     // The scene frames for GPU hosts, made on first use since the glyph atlas takes a megabyte
     gpu: Option<Box<scenes::Scenes>>,
@@ -153,6 +146,7 @@ impl ChartHost {
             numbers: Vec::new(),
             text: Vec::new(),
             out: Vec::new(),
+            view: [f64::NAN; 8],
             events: events::Events::default(),
             gpu: None,
         }
@@ -230,14 +224,6 @@ impl ChartHost {
         true
     }
 
-    /// Picks the drawing tool stored under the name in the text input; an empty, unreadable or
-    /// unknown name stops drawing. True when a tool is now in use.
-    pub fn set_tool(&mut self, name_len: usize) -> bool {
-        let tool = self.text_value(name_len).and_then(DrawingTool::from_name);
-        self.chart.set_tool(tool);
-        tool.is_some()
-    }
-
     /// Sets the colors, each `0xrrggbbaa`.
     pub fn set_theme(&mut self, words: [u32; 8]) {
         let [bg, grid, text, muted, up, down, accent, line] = words.map(rgba);
@@ -311,8 +297,9 @@ impl ChartHost {
         if self.chart.live_bar_time() != before {
             flags.0 |= Flags::BAR_OPENED;
         }
-        let fired = self.queue_fired();
-        if self.queue_pattern_change() || fired {
+        flags.0 |= self.respond(&Response::default()).0;
+        #[cfg(feature = "patterns")]
+        if self.queue_pattern_change() {
             flags.0 |= Flags::EVENT;
         }
         flags
@@ -346,27 +333,25 @@ impl ChartHost {
             .body
             .as_ref()
             .filter(|b| b.revision == revision && b.theme == theme && b.settings == settings);
-        let frame = match kept {
-            Some(body) => {
-                self.frame.truncate(body.end);
-                body.frame.clone()
-            }
-            None => {
-                self.frame.clear();
-                let frame = self.chart.frame();
-                self.chart.render_with(&mut self.frame, &frame, Layer::Body);
-                self.body = Some(Body {
-                    revision,
-                    theme,
-                    settings,
-                    end: self.frame.mark(),
-                    frame: frame.clone(),
-                });
-                frame
-            }
-        };
-        self.chart
-            .render_with(&mut self.frame, &frame, Layer::Pointer);
+        if let Some(body) = kept {
+            self.frame.truncate(body.end);
+        } else {
+            self.frame.clear();
+            let mut frame = self.chart.frame();
+            self.chart
+                .render_with(&mut self.frame, &mut frame, Layer::Body);
+            self.body = Some(Body {
+                revision,
+                theme,
+                settings,
+                end: self.frame.mark(),
+                frame,
+            });
+        }
+        if let Some(body) = &mut self.body {
+            self.chart
+                .render_with(&mut self.frame, &mut body.frame, Layer::Pointer);
+        }
         self.frame.finish();
         self.frame.words.len()
     }
@@ -376,24 +361,27 @@ impl ChartHost {
     /// overlay as images and draws base, live, overlay, then top over each other, so a tick or a
     /// hover repaints a few dozen calls instead of the whole chart.
     pub fn render_layers(&mut self) -> bool {
-        let frame = self.chart.frame();
+        let mut frame = self.chart.frame();
         let key = self.chart.base_key(&frame);
         let fresh = self.base_key != Some(key);
         if fresh {
             self.base.clear();
-            self.chart.render_with(&mut self.base, &frame, Layer::Base);
+            self.chart
+                .render_with(&mut self.base, &mut frame, Layer::Base);
             self.base_split = self.base.mark().words();
             self.chart
-                .render_with(&mut self.base, &frame, Layer::Overlay);
+                .render_with(&mut self.base, &mut frame, Layer::Overlay);
             self.base.finish();
             self.base_key = Some(key);
         }
         self.live.clear();
-        self.chart.render_with(&mut self.live, &frame, Layer::Live);
-        self.live_split = self.live.mark().words();
-        self.chart.render_with(&mut self.live, &frame, Layer::Top);
         self.chart
-            .render_with(&mut self.live, &frame, Layer::Pointer);
+            .render_with(&mut self.live, &mut frame, Layer::Live);
+        self.live_split = self.live.mark().words();
+        self.chart
+            .render_with(&mut self.live, &mut frame, Layer::Top);
+        self.chart
+            .render_with(&mut self.live, &mut frame, Layer::Pointer);
         self.live.finish();
         fresh
     }
@@ -439,12 +427,6 @@ impl ChartHost {
         };
     }
 
-    /// Shows the visible range volume profile in `rows` rows (clamped to 4 to 200); 0 hides it.
-    pub fn set_volume_profile(&mut self, rows: u32) {
-        self.chart
-            .set_volume_profile(u16::try_from(rows).unwrap_or(u16::MAX));
-    }
-
     /// Turns mesh mode on or off for every frame: rectangles and thin solid lines then come as
     /// triangles in the vertex buffer, drawn where a vertices op says.
     pub fn set_mesh(&mut self, on: bool) {
@@ -482,24 +464,51 @@ impl ChartHost {
     }
 }
 
+#[cfg(feature = "alerts")]
 #[path = "host_alerts.rs"]
 mod alerts;
+#[cfg(feature = "compare")]
 #[path = "host_compare.rs"]
 mod compare;
+#[cfg(feature = "drawings")]
+#[path = "host_drawings.rs"]
+mod drawings;
 #[path = "host_events.rs"]
 pub mod events;
+#[cfg(feature = "indicators")]
+#[path = "host_indicators.rs"]
+mod indicators;
 #[path = "host_input.rs"]
 pub mod input;
 #[path = "host_look.rs"]
 mod look;
+#[cfg(feature = "patterns")]
 #[path = "host_patterns.rs"]
 mod patterns;
+#[cfg(feature = "renko")]
+#[path = "host_renko.rs"]
+mod renko;
+#[cfg(feature = "replay")]
 #[path = "host_replay.rs"]
 mod replay;
 #[path = "host_scenes.rs"]
 pub mod scenes;
+#[cfg(feature = "sessions")]
+#[path = "host_sessions.rs"]
+mod sessions;
+#[cfg(feature = "shapes")]
+#[path = "host_shapes.rs"]
+mod shapes;
+#[path = "host_state.rs"]
+mod state;
 #[path = "host_surface.rs"]
 mod surface;
+#[cfg(feature = "trading")]
+#[path = "host_trading.rs"]
+mod trading;
+#[cfg(feature = "volume-profile")]
+#[path = "host_volume_profile.rs"]
+mod volume_profile;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]
