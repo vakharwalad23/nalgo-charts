@@ -7,3 +7,5 @@ that only show a message.
 flutter create . --platforms=ios,android,macos,windows,linux,web
 flutter run
 ```
+
+No real phone was tested yet, only simulators and emulators.

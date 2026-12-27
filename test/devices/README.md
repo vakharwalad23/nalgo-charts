@@ -31,7 +31,8 @@ knows that a drag, a flick, a pinch and a double tap moved the chart, that price
 or a drawing was added, changed and deleted, and that a restart kept them.
 
 It does not know whether the picture is right. Each run leaves about fifty pictures in
-`build/shots/<device>/<app>`; look at them. A simulator says nothing about speed.
+`build/shots/<device>/<app>`; look at them. A simulator says nothing about speed. No real phone was
+tested yet, only simulators and emulators.
 
 ## Steps
 

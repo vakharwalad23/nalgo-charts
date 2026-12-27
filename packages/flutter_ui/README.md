@@ -36,6 +36,7 @@ on each for 0.1.0:
 | Android emulators | Android 7.0 and 17, and 17 with pages of 16 KB |
 | macOS | 27.0, arm64 |
 
-Not tested: a real iPhone or iPad, a real Android phone, Windows, a window on Linux, and iOS before 26.
+No real phone was tested yet, neither an Android phone nor an iPhone, and no real tablet. Also not tested:
+Windows, a window on Linux, and iOS before 26.
 
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.
