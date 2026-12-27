@@ -26,3 +26,14 @@ test('the best of two runs is taken as a whole', () => {
   assert.deepEqual(best(run(10), run(9)).times.tick, { p50: 9, p95: 18 })
   assert.deepEqual(best(run(9), run(10)).times.tick, { p50: 9, p95: 18 })
 })
+
+test('only a large load may vary more', () => {
+  const load = (name, p50) => ({ times: { [name]: { p50 } }, allocations: {}, sizes: {} })
+  const check = (name, p50) => worse(load(name, 100), load(name, p50))
+  assert.deepEqual(check('native plain 50000 load', 119), [])
+  assert.deepEqual(check('native plain 50000 load', 121), ['times native plain 50000 load'])
+  assert.deepEqual(check('native plain 2000 load', 112), ['times native plain 2000 load'])
+  assert.deepEqual(check('native plain 50000 tick_frame', 112), [
+    'times native plain 50000 tick_frame',
+  ])
+})
