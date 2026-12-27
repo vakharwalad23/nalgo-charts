@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds the native libraries the Flutter package downloads, and writes their hashes into it.
 # Run on a Mac with Xcode, the Android NDK and Docker. Everything ends in dist/libraries.
+# With the targets of Linux or Windows named, it builds only those, which needs just Docker, and says
+# whether they are the files of the release.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -8,6 +10,29 @@ out=dist/libraries
 apple=(aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
 android=(aarch64-linux-android armv7-linux-androideabi x86_64-linux-android)
 version=$(sed -n 's/^version: //p' packages/flutter/pubspec.yaml)
+
+# Linked against the C library of Ubuntu 20.04, the oldest one Flutter runs on
+in_docker() {
+  docker build --quiet --tag nalgo-charts-libraries scripts/libraries >/dev/null
+  docker run --rm --volume "$PWD:/source:ro" --volume nalgo-charts-libraries:/build \
+    nalgo-charts-libraries /build.sh "$@"
+  docker run --rm --volume "$PWD/$out:/out" --volume nalgo-charts-libraries:/build:ro \
+    nalgo-charts-libraries sh -c 'cp /build/out/* /out/'
+}
+
+if [ $# -gt 0 ]; then
+  mkdir -p "$out"
+  in_docker "$@"
+  for target in "$@"; do
+    file=$(ls "$out/nalgo_charts_ffi-$target".*)
+    if grep -q "$(shasum -a 256 "$file" | cut -d ' ' -f 1)" packages/flutter/libraries.json; then
+      echo "$file is the file of the release"
+    else
+      echo "$file differs from the file of the release"
+    fi
+  done
+  exit
+fi
 
 ndk="${ANDROID_NDK_HOME:-}"
 if [ -z "$ndk" ]; then
@@ -45,15 +70,6 @@ on_this_mac() {
   for target in "${android[@]}"; do
     keep "target/libraries/$target" "$target" libnalgo_charts_ffi.so
   done
-}
-
-# Linked against the C library of Ubuntu 20.04, the oldest one Flutter runs on
-in_docker() {
-  docker build --quiet --tag nalgo-charts-libraries scripts/libraries >/dev/null
-  docker run --rm --volume "$PWD:/source:ro" --volume nalgo-charts-libraries:/build \
-    nalgo-charts-libraries
-  docker run --rm --volume "$PWD/$out:/out" --volume nalgo-charts-libraries:/build:ro \
-    nalgo-charts-libraries sh -c 'cp /build/out/* /out/'
 }
 
 name() {
