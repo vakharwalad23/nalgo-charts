@@ -12,7 +12,7 @@ const done = `# Release
 
 - [x] Windows library: 2026-01-02, Windows 11
 - [x] iPhone simulator: 2026-01-02, iOS 26
-- [x] Android phone: 2026-01-02, Android 16
+- [x] Android emulator: 2026-01-02, Android 16
 
 ## More
 `
@@ -20,7 +20,7 @@ const done = `# Release
 test('a release waits for every system, by version and with the day', () => {
   assert.deepEqual(openChecks(done, '1.0.0'), [])
   assert.equal(openChecks(done, '1.0.1').length, 1)
-  for (const name of ['Windows library', 'iPhone simulator', 'Android phone']) {
+  for (const name of ['Windows library', 'iPhone simulator', 'Android emulator']) {
     const open = [`not tried by hand for 1.0.0: ${name}`]
     assert.deepEqual(openChecks(done.replace(`[x] ${name}`, `[ ] ${name}`), '1.0.0'), open)
     assert.deepEqual(openChecks(done.replace(`- [x] ${name}`, `- [x] Other`), '1.0.0'), open)

@@ -9,7 +9,7 @@ const { wrongLibraries } = createRequire(import.meta.url)(
   '../packages/react_native/check-libraries.cjs',
 )
 
-const BY_HAND = ['Windows library', 'iPhone simulator', 'Android phone']
+const BY_HAND = ['Windows library', 'iPhone simulator', 'Android emulator']
 
 /** What docs/release.md still lacks for `version`. A tick counts only with the day it was tried. */
 export function openChecks(text, version) {
