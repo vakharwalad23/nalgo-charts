@@ -18,8 +18,8 @@ name too.
 
 | Module | Holds | gzip -9 | raw |
 |---|---|---|---|
-| `nalgo_chart_core.wasm` | the core alone | 125,758 | 314,181 |
-| `nalgo_chart.wasm` | the core and every plugin | 261,239 | 663,971 |
+| `nalgo_chart_core.wasm` | the core alone | 121,834 | 282,695 |
+| `nalgo_chart.wasm` | the core and every plugin | 250,470 | 587,597 |
 | `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,291 | 519,702 |
 
 Name the plugins to build another set as `nalgo_chart.wasm`:
@@ -31,7 +31,8 @@ make wasm PLUGINS="drawings alerts"
 The exports of a plugin that is left out are absent, so a page tests for one with
 `'nalgo_chart_set_alert' in exports`. The indicator language is needed only with `indicators`.
 
-A test holds the core to 135,000 bytes gzip.
+The chart modules go through `wasm-opt -O3` of Binaryen. A test holds the core to 135,000 bytes gzip and
+the full one to 255,000.
 
 ## The strategy feature
 

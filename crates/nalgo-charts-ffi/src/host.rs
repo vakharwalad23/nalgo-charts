@@ -201,6 +201,9 @@ impl ChartHost {
         // A new chart restarts its revisions, so a kept body or base could match by accident
         self.body = None;
         self.base_key = None;
+        if let Some(gpu) = self.gpu.as_deref_mut() {
+            gpu.forget_base();
+        }
         self.chart.theme = theme;
         self.chart.resize(w, h);
         true

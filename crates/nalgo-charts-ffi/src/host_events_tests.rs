@@ -146,8 +146,8 @@ fn click_trading_queues_a_trade_at_event() {
     assert_ne!(up.0 & Flags::EVENT, 0);
     let (kind, trade) = next(&mut host).unwrap();
     assert_eq!(kind, 7);
-    assert_eq!(trade["side"], "BUY");
-    assert_eq!(trade["order_type"], "LIMIT");
+    assert_eq!(trade["side"], "buy");
+    assert_eq!(trade["order_type"], "limit");
     assert!(trade["price"].is_string());
     host.set_click_trade(0);
     host.pointer(0, 1, 0, Spot::untimed(300.0, y));

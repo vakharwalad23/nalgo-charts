@@ -19,10 +19,10 @@ pub enum LineKind {
     BracketTarget,
     /// An open position at its average price.
     Position,
-    /// A GTT stop loss.
-    GttStop,
-    /// A GTT target.
-    GttTarget,
+    /// A stop loss that waits for its trigger price.
+    TriggerStop,
+    /// A target that waits for its trigger price.
+    TriggerTarget,
     /// An entry not sent yet.
     DraftEntry,
     /// A stop loss not sent yet.
@@ -40,8 +40,8 @@ impl LineKind {
             "bracket-stop" => Self::BracketStop,
             "bracket-target" => Self::BracketTarget,
             "position" => Self::Position,
-            "gtt-stop" => Self::GttStop,
-            "gtt-target" => Self::GttTarget,
+            "trigger-stop" => Self::TriggerStop,
+            "trigger-target" => Self::TriggerTarget,
             "draft-entry" => Self::DraftEntry,
             "draft-stop" => Self::DraftStop,
             "draft-target" => Self::DraftTarget,

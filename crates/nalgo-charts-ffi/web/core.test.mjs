@@ -7,9 +7,11 @@ import zlib from 'node:zlib';
 import { loadChart } from './nalgo_chart.mjs';
 import { BARS, H, MINUTE, W, walk } from './session.mjs';
 
-const bytes = fs.readFileSync(path.join(process.env.NALGO_CHART_DIR, 'nalgo_chart_core.wasm'));
-// The most a page that only wants candles downloads, in bytes
-const MOST = 135_000;
+const read = (name) => fs.readFileSync(path.join(process.env.NALGO_CHART_DIR, name));
+const bytes = read('nalgo_chart_core.wasm');
+// The most a page downloads, in bytes: one that only wants candles, and one with every plugin
+const MOST_CORE = 135_000;
+const MOST_FULL = 255_000;
 
 test('the core draws a chart without any plugin', async () => {
   const { exports: e } = await loadChart(bytes);
@@ -32,7 +34,9 @@ test('the core draws a chart without any plugin', async () => {
   assert.ok(e.nalgo_chart_save_state(h) > 0);
 });
 
-test('the core stays within its size', () => {
-  const size = zlib.gzipSync(bytes, { level: 9 }).length;
-  assert.ok(size <= MOST, `${size} bytes gzip`);
+test('the modules stay within their sizes', () => {
+  const size = (data) => zlib.gzipSync(data, { level: 9 }).length;
+  assert.ok(size(bytes) <= MOST_CORE, `${size(bytes)} bytes gzip for the core`);
+  const full = size(read('nalgo_chart.wasm'));
+  assert.ok(full <= MOST_FULL, `${full} bytes gzip with every plugin`);
 });
