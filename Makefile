@@ -118,9 +118,11 @@ device-apps: ## the example apps for iOS simulators and Android; needs ANDROID_H
 test-devices: ## the example apps on DEVICES="<simulator id> <adb serial>", see test/devices/README.md
 	test/devices/all.sh $(DEVICES)
 
-test-browsers: web-ui ## the web example in real BROWSERS="chrome firefox safari", see test/devices/README.md
+test-browsers: web-ui ## the web example and the demo in real BROWSERS="chrome firefox safari", see test/devices/README.md
 	node packages/web_ui/test/bundle.mjs
-	set -e; for browser in $(or $(BROWSERS),chrome firefox); do node test/browsers/run.mjs $$browser; done
+	node demo/build.mjs
+	set -e; for browser in $(or $(BROWSERS),chrome firefox); do \
+		node test/browsers/run.mjs $$browser controls; node test/browsers/run.mjs $$browser demo; done
 
 test-desktop: flutter-sources ui-sources ## the example as an app for SYSTEM=macos, windows or linux; opens a window
 	test/desktop/run.sh $(or $(SYSTEM),macos)

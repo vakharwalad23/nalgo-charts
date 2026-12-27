@@ -1,5 +1,5 @@
-// Does the steps of test/devices/flutter.json in a real browser, on the web example with its controls:
-// run.mjs chrome|firefox|safari [steps] [out]. The controls have the same names on every platform.
+// Does a list of steps in a real browser: run.mjs chrome|firefox|safari [controls|demo]. The web example with
+// its controls takes the list of test/devices/flutter.json, as the names are the same on every platform.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,11 +8,15 @@ import { openPlaywright } from './playwright.mjs'
 import { openSafari } from './safari.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
-const [kind, list = 'test/devices/flutter.json', to = `build/shots/${kind}`] = process.argv.slice(2)
+const [kind, what = 'controls'] = process.argv.slice(2)
+const { list, folder, page } = {
+  controls: { list: '../devices/flutter.json', folder: 'packages/web_ui', page: 'example' },
+  demo: { list: 'demo.json', folder: 'dist', page: 'demo' },
+}[what]
 const open = { chrome: openPlaywright, firefox: openPlaywright, safari: openSafari }[kind]
 if (!open) throw new Error('name a browser: chrome, firefox or safari')
-const steps = JSON.parse(fs.readFileSync(path.resolve(root, list), 'utf8'))
-const out = path.resolve(root, to)
+const steps = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, list), 'utf8'))
+const out = path.join(root, 'build/shots', kind, what)
 fs.rmSync(out, { recursive: true, force: true })
 fs.mkdirSync(out, { recursive: true })
 
@@ -71,11 +75,11 @@ const until = async (test, otherwise) => {
 }
 
 const server = spawn(process.execPath, [path.join(root, 'packages/web/test/server.mjs')], {
-  env: { ...process.env, ROOT: path.join(root, 'packages/web_ui'), PORT: String(PORT) },
+  env: { ...process.env, ROOT: path.join(root, folder), PORT: String(PORT) },
   stdio: 'inherit',
 })
 process.on('exit', () => server.kill())
-const url = `http://127.0.0.1:${PORT}/example/index.html`
+const url = `http://127.0.0.1:${PORT}/${page}/index.html`
 await until(async () => (await fetch(url).catch(() => null))?.ok, 'the page is not served')
 
 const browser = await open(kind, url, WIDE)
@@ -177,10 +181,12 @@ try {
   }
   const wrong = await browser.errors()
   if (wrong.length > 0) throw new Error(`the page reported: ${wrong.join('\n')}`)
-  console.log(`passed  ${await browser.name()}`)
+  console.log(`passed  ${await browser.name()}  ${what}`)
 } catch (error) {
   await picture('failed').catch(() => {})
-  console.error(`FAILED  ${await browser.name()}, step ${at} of ${steps.length}: ${error.message}`)
+  console.error(
+    `FAILED  ${await browser.name()}  ${what}, step ${at} of ${steps.length}: ${error.message}`,
+  )
   process.exitCode = 1
 } finally {
   await browser.close()

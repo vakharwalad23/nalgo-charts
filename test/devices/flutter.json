@@ -19,7 +19,7 @@
   {"do": "picture", "name": "03-flick"},
   {"do": "keep", "has": "ACME, 5m", "part": "on screen (from [^ ]* to [0-9.]*)", "as": "flicked"},
   {"do": "pinch", "has": "ACME, 5m", "scale": 2.5},
-  {"do": "wait", "s": 1.5},
+  {"do": "wait", "s": 3},
   {"do": "other", "has": "ACME, 5m", "part": "on screen (from [^ ]* to [0-9.]*)", "as": "flicked"},
   {"do": "picture", "name": "04-pinch"},
   {"do": "keep", "has": "ACME, 5m", "part": "on screen (from [^ ]* to [0-9.]*)", "as": "pinched"},
