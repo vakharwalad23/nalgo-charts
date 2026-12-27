@@ -5,7 +5,7 @@ use crate::settings::Scale;
 fn piv(index: u64, price: f64, high: bool) -> Pivot {
     Pivot {
         index,
-        time: index as i64 * 60,
+        time: index as i64 * 60_000,
         price,
         high,
     }
@@ -18,7 +18,7 @@ fn recent(n: u64, close: impl Fn(u64) -> f64) -> Recent {
         r.push(
             i,
             Bar {
-                time: i as i64 * 60,
+                time: i as i64 * 60_000,
                 open: c,
                 high: c + 0.1,
                 low: c - 0.1,

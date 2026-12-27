@@ -244,7 +244,7 @@ fn specific_errors() {
         vec!["chained_comparison"]
     );
     assert_eq!(
-        codes("strategy \"a\"\nseries s = x every 7d\n"),
+        codes("strategy \"a\"\nseries s = x every 0h\n"),
         vec!["invalid_timeframe"]
     );
     assert_eq!(codes("strategy \"a\"\non start\n"), vec!["unexpected_end"]);

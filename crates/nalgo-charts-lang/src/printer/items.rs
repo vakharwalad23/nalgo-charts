@@ -259,12 +259,16 @@ pub fn strike_text(strike: &Strike) -> String {
 /// A timeframe as written after `every`.
 pub fn timeframe_text(timeframe: Timeframe) -> String {
     match timeframe {
-        Timeframe::Tick => "tick".to_owned(),
+        Timeframe::TICK => "tick".to_owned(),
+        Timeframe::Ticks { n } => format!("{n}t"),
+        Timeframe::Millis { n } => format!("{n}ms"),
+        Timeframe::Seconds { n } => format!("{n}s"),
         Timeframe::Minutes { n } => format!("{n}m"),
         Timeframe::Hours { n } => format!("{n}h"),
-        Timeframe::Day => "1d".to_owned(),
-        Timeframe::Week => "1w".to_owned(),
-        Timeframe::Month => "1mo".to_owned(),
+        Timeframe::Days { n } => format!("{n}d"),
+        Timeframe::Weeks { n } => format!("{n}w"),
+        Timeframe::Months { n } => format!("{n}mo"),
+        Timeframe::Years { n } => format!("{n}y"),
     }
 }
 

@@ -5,7 +5,7 @@ use nalgo_charts_core::paint::{
     Align, Baseline, Dash, Painter, Point, Rect, Rgba, Stroke, TextStyle,
 };
 
-use crate::{ATLAS_SIZE, Atlas, Scene, Vertex};
+use crate::{ATLAS_SIZE, Atlas, Picture, Scene, Vertex};
 
 const RED: Rgba = Rgba::rgb(255, 0, 0);
 
@@ -485,4 +485,50 @@ fn a_fade_loses_its_alpha_evenly_down_to_the_floor() {
     let alpha = |i: usize| scene.vertices[i].color.to_le_bytes()[3];
     assert_eq!([alpha(0), alpha(1), alpha(2), alpha(3)], [128, 64, 0, 0]);
     assert_eq!(alpha(5), 13);
+}
+
+#[test]
+fn a_word_the_face_cannot_write_is_asked_for_once_and_drawn_from_its_picture() {
+    let mut a = Atlas::new().unwrap();
+    let text = "5 \u{76ee}\u{6a19} 24,510";
+    let before = a.layout(text, 11.0, 2.0);
+    a.layout(text, 11.0, 2.0);
+    assert_eq!(a.wanted().len(), 1);
+    assert_eq!(a.wanted()[0].text, "\u{76ee}\u{6a19}");
+    assert_eq!(a.wanted()[0].px(), 22.0);
+    a.take_dirty();
+    let alpha = [255_u8; 40 * 20];
+    let picture = Picture {
+        width: 40,
+        height: 20,
+        left: 1,
+        top: -18,
+        advance: 60.0,
+        alpha: &alpha,
+    };
+    assert!(!a.supply(&Picture {
+        height: 21,
+        ..picture
+    }));
+    assert!(a.supply(&picture));
+    assert!(a.wanted().is_empty() && a.take_dirty().is_some());
+    assert!(!a.supply(&picture), "nothing is wanted");
+    let run = a.layout(text, 11.0, 2.0);
+    assert!(a.wanted().is_empty());
+    assert_eq!(run.glyphs.len(), before.glyphs.len() + 1);
+    let word = run.glyphs[1];
+    assert_eq!((word.width, word.height, word.y), (20.0, 10.0, -9.0));
+    let texel = (word.v as usize) * ATLAS_SIZE as usize + word.u as usize;
+    assert_eq!(a.texels()[texel], 255);
+    // The figures after it start where the word leaves the pen
+    let plain = |t: &str, a: &mut Atlas| a.layout(t, 11.0, 2.0).width;
+    let around = plain("5 ", &mut a) + plain(" 24,510", &mut a);
+    assert!((run.width - around - 30.0).abs() < 1e-9);
+}
+
+#[test]
+fn number_formats_of_any_region_stay_in_the_face() {
+    let mut a = Atlas::new().unwrap();
+    a.layout("\u{2212}1\u{202f}234\u{2019}567,50\u{a0}%", 11.0, 2.0);
+    assert!(a.wanted().is_empty());
 }

@@ -146,6 +146,6 @@ pub const BARS_KEPT: usize = 512;
 /// by a few trades, not by a market.
 pub const DENSE_SHARE: f64 = 0.8;
 /// Bars this far apart belong to different sessions, so nothing is missing between them.
-pub const SESSION_BREAK_SECS: i64 = 4 * 3_600;
+pub const SESSION_BREAK_MS: i64 = 4 * 3_600_000;
 /// Bars of history a detector needs to find the largest patterns.
 pub const WARMUP_BARS: usize = 500;

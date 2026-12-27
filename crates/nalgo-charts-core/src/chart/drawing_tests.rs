@@ -3,7 +3,7 @@ use crate::drawings::{DrawingTool, Prim};
 use crate::paint::Point;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn chart() -> Chart {
@@ -56,7 +56,7 @@ fn drag(c: &mut Chart, from: Point, to: Point) {
 #[test]
 fn two_presses_place_a_long_position_with_its_stop_mirrored() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoLongPosition));
+    c.set_tool(Some(DrawingTool::LongPosition));
     assert!(click(&mut c, 300.0, 200.0).events.is_empty());
     let done = click(&mut c, 450.0, 150.0);
     assert!(done.events.contains(&ChartEvent::DrawingsChanged));
@@ -72,7 +72,7 @@ fn two_presses_place_a_long_position_with_its_stop_mirrored() {
 #[test]
 fn a_short_position_puts_its_target_below_the_entry_whichever_way_it_is_drawn() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoShortPosition));
+    c.set_tool(Some(DrawingTool::ShortPosition));
     click(&mut c, 300.0, 200.0);
     click(&mut c, 450.0, 150.0);
     let points = &c.drawings()[0].points;
@@ -83,7 +83,7 @@ fn a_short_position_puts_its_target_below_the_entry_whichever_way_it_is_drawn() 
 #[test]
 fn dragging_the_stop_handle_moves_only_the_stop() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoLongPosition));
+    c.set_tool(Some(DrawingTool::LongPosition));
     click(&mut c, 300.0, 200.0);
     click(&mut c, 450.0, 150.0);
     let before = c.drawings()[0].points.clone();
@@ -120,7 +120,7 @@ fn three_point_tools_take_three_presses() {
 #[test]
 fn an_arrow_takes_two_presses_and_draws_a_head() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoArrow));
+    c.set_tool(Some(DrawingTool::Arrow));
     click(&mut c, 200.0, 300.0);
     click(&mut c, 300.0, 150.0);
     assert_eq!(c.drawings()[0].points.len(), 2);
@@ -137,9 +137,9 @@ fn an_arrow_takes_two_presses_and_draws_a_head() {
 fn stored_position_tools_parse_by_their_saved_names() {
     let point = serde_json::json!({"timestamp": OPEN, "value": 24_500.0});
     for (name, tool) in [
-        ("nalgoLongPosition", DrawingTool::NalgoLongPosition),
-        ("nalgoShortPosition", DrawingTool::NalgoShortPosition),
-        ("nalgoArrow", DrawingTool::NalgoArrow),
+        ("longPosition", DrawingTool::LongPosition),
+        ("shortPosition", DrawingTool::ShortPosition),
+        ("arrow", DrawingTool::Arrow),
         ("fibonacciExtension", DrawingTool::FibonacciExtension),
         ("andrewsPitchfork", DrawingTool::AndrewsPitchfork),
     ] {

@@ -1,5 +1,4 @@
-//! Session bands, such as the closing auction, snapped to whole bars of the timeframe. Mirrors
-//! the web charts' band placement so every client shades the same bars.
+//! Session bands, such as the closing auction, snapped to whole bars of the timeframe.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +11,7 @@ pub struct TimeBand {
     pub from: i64,
     /// End, excluded.
     pub to: i64,
-    /// Label, as the admin session config names it.
+    /// Label.
     pub label: String,
 }
 
@@ -91,19 +90,15 @@ pub fn place_bands(bands: &[TimeBand], times: &[i64], period: i64) -> Vec<Placed
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgo_charts_time::Date;
 
     const MINUTE: i64 = 60_000;
 
-    fn at_on(day: i8, clock: &str) -> i64 {
+    // A time of a day of October 2026, in UTC
+    fn at_on(day: i64, clock: &str) -> i64 {
+        const FIRST: i64 = 1_790_812_800_000;
         let (h, m) = clock.split_once(':').unwrap();
-        let date = Date::new(2026, 10, day).ok().unwrap();
-        let local = date
-            .checked_at(h.parse().unwrap(), m.parse().unwrap(), 0)
-            .unwrap();
-        nalgo_charts_time::Timestamp::from_local(local, nalgo_charts_time::ist())
-            .unwrap()
-            .as_millisecond()
+        let minutes = h.parse::<i64>().unwrap() * 60 + m.parse::<i64>().unwrap();
+        FIRST + (day - 1) * crate::bars::DAY_MS + minutes * MINUTE
     }
 
     fn at(clock: &str) -> i64 {

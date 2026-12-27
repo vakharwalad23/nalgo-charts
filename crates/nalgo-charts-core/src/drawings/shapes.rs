@@ -1,6 +1,6 @@
 //! Geometry of the plain shapes: boxes, ellipses, triangles, paths, arrow marks and ranges.
 
-use super::geometry::{Ink, Prim, Sketch, measure_label};
+use super::geometry::{Ink, Prim, Sketch, bars_label, change_label};
 use super::tools::head;
 use crate::paint::Point;
 
@@ -103,9 +103,7 @@ pub(super) fn price_range(out: &mut Vec<Prim>, s: &Sketch<'_>, a: Point, b: Poin
     out.push(Prim::Line(Point::new(a.x, b.y), b));
     let x = (a.x + b.x) / 2.0;
     super::tools::arrow(out, Point::new(x, a.y), Point::new(x, b.y));
-    // Without the bars, which this tool does not measure
-    let label = measure_label(s.value(0), s.value(1), 0, s.decimals);
-    let label = label.split(',').next().unwrap_or_default().to_owned();
+    let label = change_label(s.locale, s.value(0), s.value(1), s.decimals);
     pill_over(out, label, a, b, way(s));
 }
 
@@ -117,23 +115,12 @@ pub(super) fn date_range(out: &mut Vec<Prim>, s: &Sketch<'_>, a: Point, b: Point
     out.push(Prim::Line(Point::new(b.x, a.y), b));
     let y = (a.y + b.y) / 2.0;
     super::tools::arrow(out, Point::new(a.x, y), Point::new(b.x, y));
-    let count = s.bars.unsigned_abs();
-    let unit = if count == 1 { "bar" } else { "bars" };
-    let label = format!("{count} {unit}, {}", span(s.span_ms));
+    let label = format!(
+        "{}, {}",
+        bars_label(s.locale, s.bars),
+        s.locale.span(s.span_ms)
+    );
     pill_over(out, label, a, b, Ink::Own);
-}
-
-/// A length of time in its two largest units: `3d 4h`, `2h 15m`, `45m`.
-pub(super) fn span(ms: i64) -> String {
-    let minutes = ms.unsigned_abs() / 60_000;
-    let (days, hours, minutes) = (minutes / 1_440, minutes / 60 % 24, minutes % 60);
-    match (days, hours, minutes) {
-        (0, 0, m) => format!("{m}m"),
-        (0, h, 0) => format!("{h}h"),
-        (0, h, m) => format!("{h}h {m}m"),
-        (d, 0, _) => format!("{d}d"),
-        (d, h, _) => format!("{d}d {h}h"),
-    }
 }
 
 #[cfg(test)]

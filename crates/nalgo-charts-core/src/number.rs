@@ -107,6 +107,12 @@ pub fn within(value: f64, least: f64, most: f64) -> f64 {
     }
 }
 
+/// The change from one price to another in percent of the first one's size, so a rise is above
+/// zero from a price below it too; `None` from zero.
+pub fn percent_change(from: f64, to: f64) -> Option<f64> {
+    (from != 0.0).then(|| (to - from) / from.abs() * 100.0)
+}
+
 // `digits` times ten to `exponent`, rounded once down to `MOST_DECIMALS` places and for whole
 // numbers of 128 bits; the few past either are rounded twice, an error far below any tick
 fn scale(digits: u64, exponent: i32) -> f64 {

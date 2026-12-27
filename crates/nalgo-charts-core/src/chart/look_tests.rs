@@ -1,9 +1,10 @@
 use super::*;
 use crate::bars::Bar;
+use crate::locale::Locale;
 use crate::paint::{Op, Point, Recorder};
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn look(doc: &str) -> Look {
@@ -190,7 +191,9 @@ fn a_price_only_fit_ignores_far_overlays() {
 
 #[test]
 fn units_write_the_axis_the_tag_and_the_legend() {
-    let c = chart(r#"{"unit":{"rate":50,"prefix":"Rs ","grouping":"indian","decimals":0}}"#);
+    let mut c = chart(r#"{"unit":{"rate":50,"prefix":"Rs ","decimals":0}}"#);
+    let indian = Json::parse(r#"{"numbers":{"grouping":"indian"}}"#).unwrap();
+    assert!(c.set_locale(Locale::from_json(&indian).unwrap()));
     let r = drawn(&c);
     let texts = r.texts();
     let last = c.bars().last().unwrap().close * 50.0;
@@ -212,7 +215,7 @@ fn a_change_unit_counts_from_the_first_bar_on_screen() {
     assert_eq!(c.price_text(&frame.price, first, 0), "0 t");
     assert_eq!(c.price_text(&frame.price, first + 1.5, 0), "+30 t");
     // The legend keeps the quoted price
-    assert_eq!(c.quoted_text(first), format!("{first:.2}"));
+    assert_eq!(c.quoted_text(first), c.locale.numbers.text(first, 2));
 }
 
 #[test]

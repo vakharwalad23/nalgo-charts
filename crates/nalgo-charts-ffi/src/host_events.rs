@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 
 use nalgo_charts_core::chart::{ChartEvent, Response};
 use nalgo_charts_core::json::Json;
+use nalgo_charts_core::trading::PriceProblem;
 
 use super::{ChartHost, Flags};
 
@@ -20,7 +21,8 @@ pub enum EventKind {
     AlertRequested = 2,
     /// A trade crossed an alert: `id`, `price`.
     AlertFired = 3,
-    /// A trade line was dropped: `id`, `from`, `to`, `followers`, `problem`.
+    /// A trade line was dropped: `id`, `from`, `to`, `followers`, and `problem`,
+    /// a `PriceProblem` code, when the price is refused.
     LineDropped = 4,
     /// A button on a line's label was pressed: `id`, `button`.
     LineButton = 5,
@@ -80,7 +82,7 @@ fn encode(event: &ChartEvent) -> Option<(EventKind, Json)> {
                             .collect(),
                     ),
                 ),
-                ("problem", drop.problem.as_deref().into()),
+                ("problem", drop.problem.map(PriceProblem::code).into()),
             ]),
         ),
         ChartEvent::LineButton { id, button } => (

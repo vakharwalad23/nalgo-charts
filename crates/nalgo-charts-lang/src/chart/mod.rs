@@ -10,9 +10,9 @@ mod tests;
 
 use std::sync::Arc;
 
-use nalgo_charts_time::{Date, Timestamp};
+use nalgo_charts_time::Timestamp;
 
-pub use sessions::{SessionDay, Sessions};
+pub use sessions::Sessions;
 pub use summary::{
     BackgroundSummary, ChartSummary, FillSummary, HlineSummary, MarkerSummary, PlotSummary, summary,
 };
@@ -23,7 +23,6 @@ use crate::ir::{ChartIr, EdgeIr, EventIr, MarkerAtIr, Program, SeriesSource, Val
 use crate::store::{Store, StoredBar};
 use crate::tree::Timeframe;
 use eval::{CHART_INST, Eval, Moment, exec};
-use sessions::{exchange_date, exchange_seconds};
 
 /// A bar of the chart, as the page holds it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,7 +65,7 @@ pub(crate) struct State {
     store: Store,
     vars: Vec<Value>,
     higher: Vec<Higher>,
-    session: Option<Date>,
+    session: Option<SessionInfo>,
 }
 
 /// A compiled indicator running over one chart.
@@ -88,7 +87,7 @@ impl ChartRunner {
         if program.chart.is_none() {
             return Err(ChartError::NotAnIndicator);
         }
-        let state = Self::fresh(&program);
+        let state = Self::fresh(&program, timeframe);
         Ok(Self {
             program,
             timeframe,
@@ -97,7 +96,7 @@ impl ChartRunner {
         })
     }
 
-    fn fresh(program: &Program) -> State {
+    fn fresh(program: &Program, timeframe: Timeframe) -> State {
         let higher = program
             .series
             .iter()
@@ -107,7 +106,7 @@ impl ChartRunner {
             .map(|(i, s)| Higher {
                 series: i,
                 timeframe: s.timeframe,
-                aggregator: Aggregator::new(s.timeframe),
+                aggregator: Aggregator::new(s.timeframe, timeframe),
                 drop_first: None,
             })
             .collect();
@@ -139,7 +138,7 @@ impl ChartRunner {
 
     /// Forgets every bar.
     pub fn reset(&mut self) {
-        self.state = Self::fresh(&self.program);
+        self.state = Self::fresh(&self.program, self.timeframe);
     }
 
     /// Runs from the start: the first `closed` bars close, the rest are evaluated as forming.
@@ -187,22 +186,21 @@ fn row_width(c: &ChartIr) -> usize {
     c.plots.len() * 2 + c.fills.len() * 3 + c.markers.len() * 2 + c.backgrounds.len()
 }
 
-// A bar's open and close: intraday bars end a timeframe later or at the close, longer bars
-// span the session
+// A bar's open and close: an intraday bar ends a timeframe later or at the close, a bar of trades
+// where it starts since only the next one tells, and a calendar bar spans the session
 fn span(timeframe: Timeframe, bar: &ChartBar, s: &SessionInfo) -> (Timestamp, Timestamp) {
-    match timeframe.intraday_seconds() {
-        Some(len) => (
-            bar.time,
-            bar.time
-                .saturating_add(nalgo_charts_time::SignedDuration::from_secs(len))
-                .min(s.close)
-                .max(bar.time),
-        ),
-        None => (s.open, s.close),
+    if timeframe.is_ticks() {
+        return (bar.time, bar.time);
     }
+    let Some(len) = timeframe.fixed_ms() else {
+        return (s.open, s.close);
+    };
+    let end = bar.time.plus_ms(len);
+    let cut = timeframe.intraday_ms().is_some() && bar.time < s.close;
+    (bar.time, if cut { end.min(s.close) } else { end })
 }
 
-fn stored(b: &BaseBar, s: &SessionInfo) -> StoredBar {
+fn stored(b: &BaseBar, s: &SessionInfo, sessions: &Sessions) -> StoredBar {
     StoredBar {
         bar: Bar {
             open: b.open,
@@ -212,32 +210,31 @@ fn stored(b: &BaseBar, s: &SessionInfo) -> StoredBar {
             volume: b.volume,
             oi: b.oi,
             session: s.date,
-            open_offset: (b.start - s.open).as_secs(),
-            close_offset: (b.end - s.open).as_secs(),
-            start: b.start.as_second(),
+            open_offset: b.start.ms() - s.open.ms(),
+            close_offset: b.end.ms() - s.open.ms(),
+            start: b.start.ms(),
         },
-        time: exchange_seconds(b.start),
+        time: sessions.clock(b.start),
     }
 }
 
 // A longer series starting mid-bucket would build its first bar from part of the bucket
 fn starts_partway(h: &Higher, start: Timestamp, s: &SessionInfo, sessions: &Sessions) -> bool {
-    let into = (start - s.open).as_secs();
-    match h.timeframe {
-        Timeframe::Tick => false,
-        Timeframe::Minutes { .. } | Timeframe::Hours { .. } => {
-            let len = h.timeframe.intraday_seconds().unwrap_or(60).max(1);
-            into.rem_euclid(len) != 0
-        }
-        Timeframe::Day => into > 0,
-        Timeframe::Week => {
-            into > 0 || sessions.previous_date(s.date).iso_week() == s.date.iso_week()
-        }
-        Timeframe::Month => {
-            let previous = sessions.previous_date(s.date);
-            into > 0 || (previous.month() == s.date.month() && previous.year() == s.date.year())
-        }
+    let into = start.ms() - s.open.ms();
+    if h.timeframe.is_ticks() {
+        return false;
     }
+    if let Some(len) = h.timeframe.fixed_ms() {
+        let from = if h.timeframe.intraday_ms().is_some() {
+            into
+        } else {
+            start.ms()
+        };
+        return from.rem_euclid(len.max(1)) != 0;
+    }
+    let bucket = h.timeframe.bucket_of(s.date);
+    bucket.is_some()
+        && (into > 0 || h.timeframe.bucket_of(sessions.previous_date(s.date)) == bucket)
 }
 
 // Closes one chart bar: the chart series, the longer series it completes, the nodes, then the
@@ -249,10 +246,14 @@ fn advance(
     state: &mut State,
     bar: &ChartBar,
 ) -> Moment {
-    let date = exchange_date(bar.time);
-    let info = sessions.info(date);
-    if state.session != Some(date) {
-        state.session = Some(date);
+    // Most bars fall in the session of the bar before
+    let info = state
+        .session
+        .filter(|s| s.open <= bar.time && bar.time < s.close)
+        .unwrap_or_else(|| sessions.at(bar.time));
+    let new_session = state.session.is_none_or(|s| s.date != info.date);
+    state.session = Some(info);
+    if new_session {
         for (slot, def) in state.vars.iter_mut().zip(&program.vars) {
             if def.daily {
                 *slot = def.initial.clone();
@@ -270,7 +271,9 @@ fn advance(
         volume: bar.volume,
         oi: None,
     };
-    state.store.push(0, CHART_INST, stored(&base, &info));
+    state
+        .store
+        .push(0, CHART_INST, stored(&base, &info, sessions));
     let mut closed = vec![0];
     for h in &mut state.higher {
         let drop = match h.drop_first {
@@ -288,7 +291,9 @@ fn advance(
         }
         for b in built {
             let s = sessions.info(b.session);
-            state.store.push(h.series, CHART_INST, stored(&b.bar, &s));
+            state
+                .store
+                .push(h.series, CHART_INST, stored(&b.bar, &s, sessions));
             if !closed.contains(&h.series) {
                 closed.push(h.series);
             }
@@ -299,7 +304,8 @@ fn advance(
         end,
         open: info.open,
         close: info.close,
-        date,
+        date: info.date,
+        clock: [end, info.open, info.close].map(|t| sessions.clock(t)),
     };
     update_nodes(program, state, moment, &closed);
     for s in &closed {

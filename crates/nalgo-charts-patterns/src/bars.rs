@@ -2,12 +2,12 @@
 
 use std::collections::VecDeque;
 
-use crate::settings::{ATR_BARS, BARS_KEPT, DENSE_SHARE, SESSION_BREAK_SECS, VOLUME_BARS};
+use crate::settings::{ATR_BARS, BARS_KEPT, DENSE_SHARE, SESSION_BREAK_MS, VOLUME_BARS};
 
 /// A closed bar.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bar {
-    /// Bar open time, Unix seconds.
+    /// Bar open time, Unix milliseconds.
     pub time: i64,
     /// Open.
     pub open: f64,
@@ -75,7 +75,7 @@ impl Recent {
         for kept in self.span(from, to) {
             present += 1;
             let apart = last.map_or(step, |time| kept.bar.time - time);
-            if apart < SESSION_BREAK_SECS {
+            if apart < SESSION_BREAK_MS {
                 missing += (apart / step - 1).max(0);
             }
             last = Some(kept.bar.time);
@@ -162,19 +162,19 @@ mod tests {
 
     #[test]
     fn bars_missing_inside_a_session_make_a_window_sparse() {
-        assert!(recent((0..50).map(|i| i * 60)).dense(0, 49));
+        assert!(recent((0..50).map(|i| i * 60_000)).dense(0, 49));
         // One minute in five without a trade still counts as dense, one in three does not
-        let fifth = recent((0..100).filter(|i| i % 5 != 4).map(|i| i * 60));
+        let fifth = recent((0..100).filter(|i| i % 5 != 4).map(|i| i * 60_000));
         assert!(fifth.dense(0, 79));
-        let third = recent((0..99).filter(|i| i % 3 != 2).map(|i| i * 60));
+        let third = recent((0..99).filter(|i| i % 3 != 2).map(|i| i * 60_000));
         assert!(!third.dense(0, 65));
         assert!(recent([]).dense(0, 0));
     }
 
     #[test]
     fn nights_and_weekends_are_no_missing_bars() {
-        let day = 86_400;
-        let sessions = (0..3).flat_map(|d| (0..20).map(move |i| d * day + i * 60));
+        let day = 86_400_000;
+        let sessions = (0..3).flat_map(|d| (0..20).map(move |i| d * day + i * 60_000));
         assert!(recent(sessions).dense(0, 59));
         let daily = (0..30).filter(|d| d % 7 < 5).map(|d| d * day);
         assert!(recent(daily).dense(0, 21));

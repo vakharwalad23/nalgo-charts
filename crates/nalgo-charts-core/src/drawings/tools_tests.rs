@@ -1,5 +1,6 @@
 use super::super::{DrawingTool, Sketch, prims};
 use super::*;
+use crate::locale::Locale;
 
 const PLOT: Rect = Rect::new(0.0, 0.0, 400.0, 300.0);
 
@@ -14,6 +15,7 @@ fn draw(tool: DrawingTool, pixels: &[Point], values: &[f64]) -> Vec<Prim> {
         trail: &[],
         plot: PLOT,
         decimals: 2,
+        locale: &Locale::default(),
     })
 }
 
@@ -62,11 +64,7 @@ fn a_long_position_shows_target_and_stop_zones_with_the_ratio() {
         Point::new(200.0, 100.0),
         Point::new(200.0, 175.0),
     ];
-    let pieces = draw(
-        DrawingTool::NalgoLongPosition,
-        &pixels,
-        &[100.0, 110.0, 95.0],
-    );
+    let pieces = draw(DrawingTool::LongPosition, &pixels, &[100.0, 110.0, 95.0]);
     let zones = zones(&pieces);
     assert_eq!(zones.len(), 2);
     let (target, up) = &zones[0];
@@ -88,23 +86,19 @@ fn a_position_without_risk_shows_no_ratio() {
         Point::new(200.0, 100.0),
         Point::new(200.0, 150.0),
     ];
-    let pieces = draw(
-        DrawingTool::NalgoShortPosition,
-        &pixels,
-        &[100.0, 90.0, 100.0],
-    );
+    let pieces = draw(DrawingTool::ShortPosition, &pixels, &[100.0, 90.0, 100.0]);
     assert!(texts(&pieces).contains(&"R:R -".to_owned()));
 }
 
 #[test]
 fn a_position_draft_mirrors_the_stop_on_the_side_its_tool_names() {
     let pixels = [Point::new(100.0, 150.0), Point::new(200.0, 120.0)];
-    let long = draw(DrawingTool::NalgoLongPosition, &pixels, &[100.0, 106.0]);
+    let long = draw(DrawingTool::LongPosition, &pixels, &[100.0, 106.0]);
     let zones_long = zones(&long);
     assert_eq!(span(&zones_long[0].0), (120.0, 150.0));
     assert_eq!(span(&zones_long[1].0), (150.0, 180.0));
     assert!(texts(&long).contains(&"Stop 94.00 (-6.00%)".to_owned()));
-    let short = draw(DrawingTool::NalgoShortPosition, &pixels, &[100.0, 106.0]);
+    let short = draw(DrawingTool::ShortPosition, &pixels, &[100.0, 106.0]);
     let zones_short = zones(&short);
     assert_eq!(span(&zones_short[0].0), (150.0, 180.0));
     assert_eq!(span(&zones_short[1].0), (120.0, 150.0));
@@ -115,7 +109,7 @@ fn a_position_draft_mirrors_the_stop_on_the_side_its_tool_names() {
 fn an_arrow_has_a_head_at_its_second_point() {
     let a = Point::new(100.0, 100.0);
     let b = Point::new(200.0, 100.0);
-    let pieces = draw(DrawingTool::NalgoArrow, &[a, b], &[100.0, 100.0]);
+    let pieces = draw(DrawingTool::Arrow, &[a, b], &[100.0, 100.0]);
     let lines = lines(&pieces);
     assert_eq!(lines.len(), 3);
     assert_eq!(lines[0], (a, b));
@@ -131,7 +125,7 @@ fn an_arrow_has_a_head_at_its_second_point() {
 #[test]
 fn a_zero_length_arrow_draws_no_head() {
     let a = Point::new(100.0, 100.0);
-    let pieces = draw(DrawingTool::NalgoArrow, &[a, a], &[100.0, 100.0]);
+    let pieces = draw(DrawingTool::Arrow, &[a, a], &[100.0, 100.0]);
     assert_eq!(lines(&pieces).len(), 1);
 }
 
@@ -202,11 +196,7 @@ fn a_press_inside_a_zone_hits_the_position() {
         Point::new(200.0, 100.0),
         Point::new(200.0, 175.0),
     ];
-    let pieces = draw(
-        DrawingTool::NalgoLongPosition,
-        &pixels,
-        &[100.0, 110.0, 95.0],
-    );
+    let pieces = draw(DrawingTool::LongPosition, &pixels, &[100.0, 110.0, 95.0]);
     assert!(super::super::hit(
         &pieces,
         Point::new(150.0, 125.0),

@@ -355,7 +355,7 @@ pub extern "C" fn nalgo_chart_set_now(handle: *mut ChartHost, now_ms: f64) -> u3
 }
 
 /// Picks the drawing tool stored under the name in the text input (`segment`,
-/// `nalgoLongPosition`); an empty or unknown name stops drawing. 1 when a tool is in use.
+/// `longPosition`); an empty or unknown name stops drawing. 1 when a tool is in use.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_tool(handle: *mut ChartHost, name_len: u32) -> u32 {
     with(handle, 0, |h| u32::from(h.set_tool(len(name_len))))

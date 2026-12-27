@@ -36,11 +36,11 @@ pub struct Bar {
     pub oi: Option<f64>,
     /// Exchange date of the session the bar belongs to.
     pub session: Date,
-    /// Seconds from the session open to the bar open.
+    /// Milliseconds from the session open to the bar open.
     pub open_offset: i64,
-    /// Seconds from the session open to the bar close.
+    /// Milliseconds from the session open to the bar close.
     pub close_offset: i64,
-    /// Bar open time, Unix seconds.
+    /// Bar open time, Unix milliseconds.
     pub start: i64,
 }
 
@@ -172,8 +172,8 @@ pub fn build(kind: &NodeKind) -> Box<dyn Indicator> {
         | Func::PrevSessionLow
         | Func::PrevSessionClose
         | Func::GapPct => Box::new(session::Levels::new(func)),
-        Func::RangeHigh => Box::new(session::Range::new(c(0) as i64, true)),
-        Func::RangeLow => Box::new(session::Range::new(c(0) as i64, false)),
+        Func::RangeHigh => Box::new(session::Range::new(c(0) as i64 * 1_000, true)),
+        Func::RangeLow => Box::new(session::Range::new(c(0) as i64 * 1_000, false)),
         Func::Ha => Box::new(candles::HeikinAshi::default()),
         Func::Doji
         | Func::Hammer

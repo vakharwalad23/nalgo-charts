@@ -24,7 +24,7 @@ impl Compiler<'_> {
         if let Some(s) = bars {
             let tf = self.series.get(s).map(|d| d.timeframe);
             if warmup::needs_sessions(spec.func)
-                && matches!(tf, Some(Timeframe::Week | Timeframe::Month))
+                && tf.is_some_and(|tf| tf.rank() > Timeframe::DAY.rank())
             {
                 self.error(
                     "needs_intraday_series",
@@ -37,10 +37,7 @@ impl Compiler<'_> {
                 return Lowered::any();
             }
             if warmup::needs_intraday(spec.func)
-                && !matches!(
-                    tf,
-                    Some(Timeframe::Tick | Timeframe::Minutes { .. } | Timeframe::Hours { .. })
-                )
+                && tf.is_none_or(|tf| tf.rank() >= Timeframe::DAY.rank())
             {
                 self.error(
                     "needs_intraday_series",
@@ -160,8 +157,15 @@ impl Compiler<'_> {
         let tf = triggers
             .first()
             .and_then(|s| self.series.get(*s))
-            .map_or(Timeframe::Day, |d| d.timeframe);
-        let (own_ready, own_settle) = warmup::own(&kind, tf);
+            .map_or(Timeframe::DAY, |d| d.timeframe);
+        let (own_ready, own_settle) = match &kind {
+            // An indicator starts at whatever bar the chart holds first, so no session is loaded
+            // for it; these functions keep one value a session, however short its bars are
+            NodeKind::Func { func, .. } if self.is_indicator() && warmup::needs_sessions(*func) => {
+                (1, 1)
+            }
+            _ => warmup::own(&kind, tf),
+        };
         let ready = own_ready + ready_in - 1;
         let settle = own_settle.max(own_ready) + settle_in - 1;
         if settle > self.limits.history {
@@ -213,16 +217,16 @@ impl Compiler<'_> {
     }
 
     fn check_uneven(&mut self, clock: &Clock, span: Span) {
-        let seconds: Vec<i64> = clock
+        let lengths: Vec<i64> = clock
             .series
             .iter()
             .filter_map(|s| self.series.get(*s))
-            .filter_map(|d| d.timeframe.intraday_seconds())
+            .filter_map(|d| d.timeframe.intraday_ms())
             .collect();
-        let (Some(min), Some(max)) = (seconds.iter().min(), seconds.iter().max()) else {
+        let (Some(min), Some(max)) = (lengths.iter().min(), lengths.iter().max()) else {
             return;
         };
-        if seconds.iter().any(|s| s % min != 0) && self.uneven_warned.insert(format!("{min}-{max}"))
+        if lengths.iter().any(|s| s % min != 0) && self.uneven_warned.insert(format!("{min}-{max}"))
         {
             self.warn("uneven_clocks", "series whose timeframes do not divide each other close at different moments; the slower one is read at its last close", span);
         }

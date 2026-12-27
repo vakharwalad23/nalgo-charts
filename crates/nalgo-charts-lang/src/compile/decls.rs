@@ -39,7 +39,7 @@ pub(crate) fn parse_date(text: &str) -> Option<Date> {
     let year = next()?.parse().ok()?;
     let month = next()?.parse().ok()?;
     let day = next()?.parse().ok()?;
-    Date::new(year, month, day).ok()
+    Date::new(year, month, day)
 }
 
 pub(crate) const fn ty_of(name: TypeName) -> Ty {

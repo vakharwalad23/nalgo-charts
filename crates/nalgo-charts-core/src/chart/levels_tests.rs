@@ -74,7 +74,7 @@ fn quotes_mark_the_axis_clear_of_the_last_price() {
     assert!(!c.set_quote(Quote {
         bid: Some(103.9),
         ask: Some(104.1),
-        previous_close: Some(-1.0),
+        previous_close: None,
     }));
     let axis = 900.0 - PRICE_AXIS_WIDTH;
     let row = |text: &str| {

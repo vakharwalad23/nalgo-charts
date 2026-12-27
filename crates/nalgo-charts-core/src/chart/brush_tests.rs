@@ -5,7 +5,7 @@ use crate::drawings::parse_drawing;
 use crate::paint::Recorder;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn chart() -> Chart {
@@ -58,14 +58,14 @@ fn wave() -> Vec<(f64, f64)> {
 #[test]
 fn a_drag_places_one_simplified_brush_off_the_bar_grid() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoBrush));
+    c.set_tool(Some(DrawingTool::Brush));
     let done = stroke(&mut c, &wave(), PointerKind::Up);
     assert!(done.events.contains(&ChartEvent::DrawingsChanged));
     assert_eq!(c.tool(), None);
     let [d] = c.drawings() else {
         panic!("one drawing expected");
     };
-    assert_eq!(d.tool, DrawingTool::NalgoBrush);
+    assert_eq!(d.tool, DrawingTool::Brush);
     assert!(
         d.points.len() > 4 && d.points.len() < 120,
         "{}",
@@ -81,10 +81,10 @@ fn a_drag_places_one_simplified_brush_off_the_bar_grid() {
 #[test]
 fn a_click_or_a_cancel_places_nothing() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoBrush));
+    c.set_tool(Some(DrawingTool::Brush));
     stroke(&mut c, &[(300.0, 200.0), (301.0, 200.5)], PointerKind::Up);
     assert!(c.drawings().is_empty());
-    assert_eq!(c.tool(), Some(DrawingTool::NalgoBrush));
+    assert_eq!(c.tool(), Some(DrawingTool::Brush));
     stroke(&mut c, &wave(), PointerKind::Cancel);
     assert!(c.drawings().is_empty());
 }
@@ -92,7 +92,7 @@ fn a_click_or_a_cancel_places_nothing() {
 #[test]
 fn a_stroke_in_progress_is_drawn() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoBrush));
+    c.set_tool(Some(DrawingTool::Brush));
     let mut rec = Recorder::default();
     c.render(&mut rec);
     let before = rec.ops.len();
@@ -106,7 +106,7 @@ fn a_stroke_in_progress_is_drawn() {
 #[test]
 fn a_press_on_the_path_selects_it_and_a_drag_moves_it_by_whole_bars() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoBrush));
+    c.set_tool(Some(DrawingTool::Brush));
     stroke(
         &mut c,
         &[(200.0, 200.0), (300.0, 200.0), (400.0, 260.0)],
@@ -133,8 +133,7 @@ fn a_press_on_the_path_selects_it_and_a_drag_moves_it_by_whole_bars() {
 fn stored_brushes_take_two_to_the_most_points() {
     let point = serde_json::json!({"timestamp": OPEN + 1_234, "value": 24_500.0});
     let raw = |n: usize| {
-        let raw =
-            serde_json::json!({"id": "b", "tool": "nalgoBrush", "points": vec![point.clone(); n]});
+        let raw = serde_json::json!({"id": "b", "tool": "brush", "points": vec![point.clone(); n]});
         crate::json::Json::parse(&raw.to_string()).unwrap()
     };
     assert_eq!(parse_drawing(&raw(1)), None);

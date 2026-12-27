@@ -8,6 +8,7 @@ use crate::drawings::{
     DrawingStyle, DrawingTool, Ink, OWN_LEVEL, Prim, SavedDrawing, Sketch, handles, level_color,
     pill_box, prims,
 };
+use crate::locale::words;
 use crate::paint::{Align, Baseline, Painter, Rect, Rgba, Stroke, TextStyle};
 
 /// Opacity of a position tool's target and stop zones.
@@ -37,7 +38,7 @@ impl Chart {
             ),
             _ => (0, 0),
         };
-        let trail = if d.tool == DrawingTool::NalgoAnchoredVwap {
+        let trail = if d.tool == DrawingTool::AnchoredVwap {
             self.vwap_trail(frame, d)
         } else {
             Vec::new()
@@ -52,6 +53,7 @@ impl Chart {
             trail: &trail,
             plot: frame.layout.plot,
             decimals: self.terms.decimals() as usize,
+            locale: &self.locale,
         });
         let (fill, labels) = (d.style.fill != Some(false), d.style.labels != Some(false));
         let written = d.tool.has_text();
@@ -87,10 +89,7 @@ impl Chart {
 
     // The color of a drawing's lines: its own, or the way it went for a measure
     fn drawing_color(&self, d: &SavedDrawing) -> Rgba {
-        let measures = matches!(
-            d.tool,
-            DrawingTool::NalgoMeasure | DrawingTool::NalgoPriceRange
-        );
+        let measures = matches!(d.tool, DrawingTool::Measure | DrawingTool::PriceRange);
         d.style.color.unwrap_or(match d.points.as_slice() {
             [a, b, ..] if measures && b.value < a.value => self.theme.down,
             _ if measures => self.theme.up,
@@ -139,7 +138,7 @@ impl Chart {
                 }
                 Prim::Path(points) => {
                     let mut stroke = stroke(own);
-                    let bare = d.tool == DrawingTool::NalgoBrush;
+                    let bare = d.tool == DrawingTool::Brush;
                     if selected && bare && self.hovered.as_deref() != Some(d.id.as_str()) {
                         stroke.width += MARKED_PX;
                     }
@@ -207,7 +206,10 @@ impl Chart {
                 id: String::new(),
                 tool: draft.tool,
                 points,
-                text: draft.tool.has_text().then(|| super::brush::NOTE.to_owned()),
+                text: draft
+                    .tool
+                    .has_text()
+                    .then(|| self.locale.words.text(words::NOTE).to_owned()),
                 style: self.next_style,
                 locked: false,
             };
@@ -238,7 +240,7 @@ impl Chart {
     /// Prices and times of the selected drawing's points on the axes.
     pub(crate) fn draw_drawing_tags(&self, p: &mut dyn Painter, frame: &Frame) {
         let selected = self.shown_drawings().iter().find(|d| {
-            self.selected.as_deref() == Some(d.id.as_str()) && d.tool != DrawingTool::NalgoBrush
+            self.selected.as_deref() == Some(d.id.as_str()) && d.tool != DrawingTool::Brush
         });
         let Some(d) = selected else {
             return;
@@ -251,7 +253,7 @@ impl Chart {
             let new_price = !earlier.iter().any(|q| q.value == point.value);
             if !matches!(
                 d.tool,
-                DrawingTool::VerticalStraightLine | DrawingTool::NalgoAnchoredVwap
+                DrawingTool::VerticalStraightLine | DrawingTool::AnchoredVwap
             ) && new_price
                 && at.y >= 0.0
                 && at.y <= plot.bottom()

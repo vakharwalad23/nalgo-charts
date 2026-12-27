@@ -14,7 +14,7 @@ fn path(points: &[(u64, f64)], volume: impl Fn(u64) -> f64) -> Vec<Bar> {
         for i in i0..i1 {
             let c = p0 + (p1 - p0) * (i - i0) as f64 / (i1 - i0) as f64;
             bars.push(Bar {
-                time: 1_700_000_000 + i as i64 * 60,
+                time: 1_700_000_000_000 + i as i64 * 60_000,
                 open: c,
                 high: c + 0.2,
                 low: c - 0.2,

@@ -1,6 +1,8 @@
 //! One indicator on the chart: its plan, its runner and its rows, computed once over the loaded
 //! bars, then bar by bar as ticks close and form bars.
 
+use nalgo_charts_time::Zone;
+
 use std::cell::Cell;
 
 use super::engine::{IndicatorEngine, IndicatorError, IndicatorRunner};
@@ -69,9 +71,10 @@ impl Indicator {
         self.plan.overlay
     }
 
-    /// Sets the trading sessions from open and close times in milliseconds; call `run` after.
-    pub fn set_sessions(&mut self, sessions: &[(i64, i64)]) {
-        self.runner.set_sessions(sessions);
+    /// Sets the trading sessions from open and close times in milliseconds and the exchange's time
+    /// zone; call `run` after.
+    pub fn set_sessions(&mut self, sessions: &[(i64, i64)], zone: &Zone) {
+        self.runner.set_sessions(sessions, zone);
     }
 
     /// Runs over every bar from the start, as after a load.
@@ -291,7 +294,7 @@ mod tests {
     const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
     const VWAP: &str = include_str!("../../../nalgo-charts-indicators/indicators/vwap.nsl");
     const MIN: i64 = 60_000;
-    // 2026-10-16 09:15 IST
+    // 2026-10-16 03:45 UTC
     const OPEN: i64 = 1_792_122_300_000;
 
     fn compile(text: &str, timeframe: &str, inputs: &str) -> Result<Indicator, IndicatorError> {
@@ -330,7 +333,7 @@ mod tests {
         for text in [RIBBON, RSI, VWAP] {
             let mut bars = loaded(120, true);
             let mut live = compile(text, "1m", "").unwrap();
-            live.set_sessions(&[(OPEN, OPEN + 375 * MIN)]);
+            live.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &Zone::UTC);
             live.run(&bars);
             let start = bars.last().unwrap().time;
             for k in 1..200_i64 {
@@ -339,7 +342,7 @@ mod tests {
                 live.sync(&bars);
             }
             let mut full = compile(text, "1m", "").unwrap();
-            full.set_sessions(&[(OPEN, OPEN + 375 * MIN)]);
+            full.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &Zone::UTC);
             full.run(&bars);
             assert_eq!(live.rows.len(), bars.len() * live.width());
             let same = live
@@ -399,7 +402,7 @@ mod tests {
         let bars = loaded(90, true);
         for text in [RIBBON, RSI, VWAP] {
             let mut ind = compile(text, "1m", "").unwrap();
-            ind.set_sessions(&[(OPEN, OPEN + 375 * MIN)]);
+            ind.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &Zone::UTC);
             ind.run(&bars);
             for from in (0..95).step_by(7) {
                 for to in (from..100).step_by(5) {

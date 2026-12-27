@@ -14,7 +14,7 @@ const LAYERED: [Layer; 5] = [
     Layer::Top,
     Layer::Pointer,
 ];
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 const TEMPLATES: [&str; 5] = [
     include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl"),
@@ -113,7 +113,7 @@ fn busy_chart(n: usize) -> Chart {
         },
         SavedDrawing {
             id: "d2".into(),
-            tool: DrawingTool::NalgoLongPosition,
+            tool: DrawingTool::LongPosition,
             points: [
                 (t, 24_500.0),
                 (t + 15 * MIN, 24_530.0),
@@ -127,7 +127,7 @@ fn busy_chart(n: usize) -> Chart {
         },
         SavedDrawing {
             id: "d3".into(),
-            tool: DrawingTool::NalgoBrush,
+            tool: DrawingTool::Brush,
             points: [
                 (t + 1_500, 24_470.0),
                 (t + 4 * MIN + 700, 24_490.0),

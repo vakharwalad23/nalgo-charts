@@ -1,7 +1,7 @@
 //! Gann's fan and box: angles and levels of price against time.
 
 use super::geometry::{Ink, Prim, extend};
-use crate::number::shortest;
+use crate::locale::Numbers;
 use crate::paint::{Align, Point, Rect};
 
 /// Price moved for each unit of time, from the flattest line to the steepest, with their names.
@@ -59,7 +59,7 @@ pub(super) fn fan(out: &mut Vec<Prim>, a: Point, b: Point, plot: Rect) {
 }
 
 /// Price and time levels across the box between two corners.
-pub(super) fn square(out: &mut Vec<Prim>, a: Point, b: Point) {
+pub(super) fn square(out: &mut Vec<Prim>, numbers: &Numbers, a: Point, b: Point) {
     let (left, top) = (a.x.min(b.x), a.y.min(b.y));
     let mut before = None;
     for (k, level) in BOX.into_iter().enumerate() {
@@ -76,7 +76,7 @@ pub(super) fn square(out: &mut Vec<Prim>, a: Point, b: Point) {
         before = Some(y);
         out.push(Prim::Level(Point::new(a.x, y), Point::new(b.x, y), k));
         out.push(Prim::Level(Point::new(x, a.y), Point::new(x, b.y), k));
-        let name = shortest(level).unwrap_or_default();
+        let name = numbers.shortest(level);
         let (beside, over) = (Point::new(left - 4.0, y + 4.0), Point::new(x, top - 3.0));
         let ink = Ink::Level(k);
         out.push(Prim::Label(name.clone(), beside, Align::Right, ink));

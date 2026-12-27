@@ -72,14 +72,16 @@ impl Chart {
         let right = label_right(layout);
         let button = self.lines.lines().iter().any(|line| {
             let y = frame.price.y_of(self.lines.shown_price(line));
-            let (_, buttons) = button_rects(line, right, y);
+            let (_, buttons) = button_rects(line, &self.locale.words, right, y);
             buttons.iter().any(|(_, r)| r.contains(at))
         });
         if button {
             return Cursor::Press;
         }
         let reach = super::grab::LINE_REACH_PX;
-        let line = self.lines.hit(at, reach, right, &frame.price);
+        let line = self
+            .lines
+            .hit(at, reach, right, &frame.price, &self.locale.words);
         if line.is_some_and(|(l, _)| l.draggable) || self.alert_at(frame, at, reach).is_some() {
             return Cursor::Rows;
         }

@@ -17,10 +17,36 @@ fn frame<T>(
 }
 
 /// Builds the scene frames for `scale` device pixels per logical pixel; bit 1 ready (without
-/// it draw the layered frames), 2 the base was built again, 4 the atlas image changed.
+/// it draw the layered frames), 2 the base was built again, 4 the atlas image changed,
+/// 8 some words wait for a picture from the host.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_render_scenes(handle: *mut ChartHost, scale: f64) -> u32 {
     with(handle, 0, |h| h.render_scenes(scale))
+}
+
+/// Writes the words the chart's face cannot write to the text output, as a JSON list of `text` and
+/// `px`, the font size in device pixels; how many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_wanted_texts(handle: *mut ChartHost) -> u32 {
+    with(handle, 0, |h| word(h.wanted_texts()))
+}
+
+/// Takes the picture of the first wanted word: `width * height` bytes of coverage in the text
+/// input, how far right of the pen and below the baseline it starts, and how far it moves the
+/// pen, all in device pixels. An empty picture leaves the word blank. 1 when it was taken; build
+/// the scenes again after the last one.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_supply_text(
+    handle: *mut ChartHost,
+    width: u32,
+    height: u32,
+    left: i32,
+    top: i32,
+    advance: f64,
+) -> u32 {
+    with(handle, 0, |h| {
+        u32::from(h.supply_text((width, height), (left, top), advance))
+    })
 }
 
 /// Vertex count of a scene frame.

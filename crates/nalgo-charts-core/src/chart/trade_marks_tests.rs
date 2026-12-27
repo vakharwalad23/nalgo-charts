@@ -4,7 +4,7 @@ use crate::chart::{ChartType, Layer};
 use crate::paint::{Op, Recorder, Rgba};
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn chart() -> Chart {
@@ -145,12 +145,10 @@ fn an_averaged_candle_keeps_the_arrow_clear_of_its_wick() {
 #[test]
 fn unusable_marks_are_dropped_and_words_are_cut() {
     let mut c = chart();
-    let mut free = mark(40, Side::Buy, "");
-    free.price = 0.0;
     let mut broken = mark(40, Side::Buy, "");
     broken.price = f64::NAN;
     let wordy = mark(40, Side::Buy, &"x".repeat(200));
-    assert_eq!(c.set_trade_marks(vec![free, broken, wordy]), 1);
+    assert_eq!(c.set_trade_marks(vec![broken, wordy]), 1);
     assert_eq!(c.trade_marks()[0].label.len(), MAX_LABEL);
     let many = vec![mark(40, Side::Sell, ""); MAX_TRADE_MARKS + 1];
     assert_eq!(c.set_trade_marks(many), MAX_TRADE_MARKS);

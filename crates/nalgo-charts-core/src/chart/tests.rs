@@ -10,7 +10,7 @@ const LEGEND_ROW: f64 = 16.0;
 const TEXT: f64 = 11.0;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 const RIBBON: &str = include_str!("../../../nalgo-charts-indicators/indicators/ema-ribbon.nsl");
 const RSI: &str = include_str!("../../../nalgo-charts-indicators/indicators/rsi-levels.nsl");
@@ -246,6 +246,10 @@ fn order(id: &str, price: rust_decimal::Decimal, kind: LineKind, group: Option<&
 #[test]
 fn dragging_an_order_line_drops_it_on_the_tick_with_its_exits() {
     let mut c = chart();
+    c.set_terms(InstrumentTerms {
+        tick_size: dec!(0.05),
+        ..InstrumentTerms::default()
+    });
     c.set_follow_exits(true);
     c.set_lines(vec![
         order("e", dec!(24500), LineKind::BracketEntry, Some("b")),
@@ -274,7 +278,8 @@ fn line_buttons_and_locked_lines_raise_events() {
     let frame = c.frame();
     let y = frame.price.y_of(24_500.0);
     let line = &c.lines().lines()[0];
-    let (_, buttons) = crate::trading::button_rects(line, frame.layout.plot.right() - 4.0, y);
+    let (_, buttons) =
+        crate::trading::button_rects(line, &c.locale.words, frame.layout.plot.right() - 4.0, y);
     let b = buttons[0].1;
     let r = c.pointer(mouse(PointerKind::Down, b.x + 2.0, b.y + 2.0));
     assert_eq!(
@@ -539,7 +544,7 @@ fn a_short_chart_keeps_each_legend_row_inside_its_pane() {
 
 #[test]
 fn an_indicator_added_later_reads_the_sessions_already_set() {
-    // A session starting at noon IST restarts the session average there
+    // A session starting at 06:30 UTC restarts the session average there
     let noon = OPEN + 165 * MIN;
     let sessions = [
         (noon - 86_400_000, noon - 86_100_000),

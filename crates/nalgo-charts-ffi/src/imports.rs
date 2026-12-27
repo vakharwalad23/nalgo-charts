@@ -16,7 +16,7 @@ unsafe extern "C" {
     fn compile(text: *const u8, text_len: usize, options: *const u8, options_len: usize) -> u32;
     fn answer_len() -> usize;
     fn answer(out: *mut u8, len: usize);
-    fn sessions(handle: u32, times: *const f64, count: usize);
+    fn sessions(handle: u32, numbers: *const f64, len: usize, count: usize);
     fn run(
         handle: u32,
         bars: *const f64,
@@ -54,9 +54,9 @@ impl IndicatorModule for PageModule {
         Some((handle, String::from_utf8(bytes).ok()?))
     }
 
-    fn sessions(&self, handle: u32, times: &[f64]) {
-        // SAFETY: the loader reads `count` pairs, all inside the slice.
-        unsafe { sessions(handle, times.as_ptr(), times.len() / 2) };
+    fn sessions(&self, handle: u32, numbers: &[f64], count: usize) {
+        // SAFETY: the loader reads exactly the slice before it returns.
+        unsafe { sessions(handle, numbers.as_ptr(), numbers.len(), count) };
     }
 
     fn run(&self, handle: u32, bars: &[f64], closed: usize, rows: &mut [f64]) -> bool {

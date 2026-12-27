@@ -8,9 +8,12 @@ use super::tags::TAG_RADIUS;
 use super::{Chart, ChartType, Frame};
 use crate::bars::DAY_MS;
 use crate::drawings::{DrawingPoint, DrawingStyle, DrawingTool, SavedDrawing, distance_to_segment};
+use crate::locale::{Word, words};
 use crate::number::within;
-use crate::paint::{Align, Baseline, GLYPH_ADVANCE, Painter, Point, Rect, Rgba, Stroke, TextStyle};
-use crate::patterns::{Direction, Expected, Line, Pattern, PatternScan, Scale, Stage, end_index};
+use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle, text_width};
+use crate::patterns::{
+    Direction, Expected, Line, Pattern, PatternKind, PatternScan, Scale, Stage, end_index,
+};
 use crate::trading::{from_chart, snap_to_tick};
 
 /// Most patterns drawn at once; past it the chart hides the oldest ended ones.
@@ -32,7 +35,7 @@ pub struct PatternPick {
     /// Pattern name, such as `double_top`.
     pub kind: &'static str,
     /// Name as people read it.
-    pub label: &'static str,
+    pub label: String,
     /// Pivot scale.
     pub scale: Scale,
     /// Stage.
@@ -78,14 +81,21 @@ struct Placed<'a> {
     text: String,
 }
 
-fn stage_word(stage: Stage) -> &'static str {
+const fn stage_word(stage: Stage) -> Word {
     match stage {
-        Stage::Forming => "forming",
-        Stage::Breakout => "breakout",
-        Stage::Failed => "failed",
-        Stage::Target => "target reached",
-        Stage::Invalidated => "ruled out",
-        Stage::Expired => "expired",
+        Stage::Forming => words::STAGE_FORMING,
+        Stage::Breakout => words::STAGE_BREAKOUT,
+        Stage::Failed => words::STAGE_FAILED,
+        Stage::Target => words::STAGE_TARGET,
+        Stage::Invalidated => words::STAGE_INVALIDATED,
+        Stage::Expired => words::STAGE_EXPIRED,
+    }
+}
+
+const fn kind_word(kind: PatternKind) -> Word {
+    Word {
+        key: kind.name(),
+        english: kind.label(),
     }
 }
 
@@ -160,7 +170,7 @@ impl Chart {
         Some(PatternPick {
             id: p.id,
             kind: p.kind.name(),
-            label: p.kind.label(),
+            label: self.locale.words.text(kind_word(p.kind)).to_owned(),
             scale: p.scale,
             stage: p.stage,
             expected: p.expected,
@@ -328,7 +338,13 @@ impl Chart {
                     .flatten()
                     .filter(|t| t.index > p.last_index())
                     .and_then(|t| Some([*swings.last()?, at(t.index as f64, t.price)]));
-                let text = format!("{} {} {}", p.kind.label(), p.quality, stage_word(p.stage));
+                let word = |w| self.locale.words.text(w);
+                let text = format!(
+                    "{} {} {}",
+                    word(kind_word(p.kind)),
+                    p.quality,
+                    word(stage_word(p.stage))
+                );
                 let label = label_rect(p, (&text, self.text_px()), &swings, &lines, room, &labels);
                 labels.push(label);
                 Placed {
@@ -407,9 +423,13 @@ impl Chart {
         let from = placed.swings.last().map_or(plot.x, |s| s.x.max(plot.x));
         let pattern = placed.pattern;
         let levels = [
-            ("Breakout", pattern.breakout, self.theme.text),
-            ("Target", pattern.target, self.theme.up),
-            ("Ruled out", pattern.invalidation, self.theme.down),
+            (words::PATTERN_BREAKOUT, pattern.breakout, self.theme.text),
+            (words::PATTERN_TARGET, pattern.target, self.theme.up),
+            (
+                words::PATTERN_RULED_OUT,
+                pattern.invalidation,
+                self.theme.down,
+            ),
         ];
         for (name, level, color) in levels {
             let Some(level) = level else { continue };
@@ -422,7 +442,10 @@ impl Chart {
                 Stroke::dashed(color.with_alpha(0.8), 1.0),
             );
             p.text(
-                &format!("{name} {}", super::format::price(level, decimals)),
+                &self.locale.words.fill(
+                    name,
+                    &[("price", &self.locale.numbers.text(level, decimals))],
+                ),
                 Point::new(plot.right() - 6.0, y - 3.0),
                 TextStyle {
                     color,
@@ -451,7 +474,7 @@ fn label_rect(
         fold(f64::min, |q| q.x).unwrap_or(room.x).max(room.x),
         fold(f64::max, |q| q.x).unwrap_or(room.x).min(room.right()),
     );
-    let width = text.chars().count() as f64 * size * GLYPH_ADVANCE + 10.0;
+    let width = text_width(text, size) + 10.0;
     let tall = size + LABEL_PAD;
     let below = p.expected == Expected::Up;
     let step = if below { tall } else { -tall };

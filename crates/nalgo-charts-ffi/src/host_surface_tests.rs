@@ -117,12 +117,12 @@ fn terms_read_decimals_and_refuse_a_bad_tick() {
     assert!(host.set_terms(n));
     assert_eq!(host.chart.terms().tick_size.to_string(), "0.10");
     assert_eq!(
-        host.chart.terms().upper_circuit.map(|d| d.to_string()),
+        host.chart.terms().upper_limit.map(|d| d.to_string()),
         Some("25000".into())
     );
     let n = text(&mut host, "0.05\t\t");
     assert!(host.set_terms(n));
-    assert_eq!(host.chart.terms().lower_circuit, None);
+    assert_eq!(host.chart.terms().lower_limit, None);
     for bad in ["0\t\t", "x\t\t", "0.05\t\t\t", "0.05"] {
         let n = text(&mut host, bad);
         assert!(!host.set_terms(n), "{bad}");
@@ -212,4 +212,25 @@ fn selecting_a_drawing_queues_its_id() {
     );
     let fields: Value = serde_json::from_slice(host.event_text()).unwrap();
     assert_eq!(fields["id"], "d1");
+}
+
+#[test]
+fn zones_come_as_pairs_of_numbers_or_are_refused_whole() {
+    let mut host = ChartHost::new();
+    let set = |host: &mut ChartHost, numbers: &[f64], shown, exchange| {
+        host.numbers(numbers.len()).copy_from_slice(numbers);
+        host.set_zones(shown, exchange)
+    };
+    assert!(set(&mut host, &[0.0, 19_800.0], 1, 0));
+    let changes = [0.0, -14_400.0, 1.793_512_8e12, -18_000.0, 0.0, 3_600.0];
+    assert!(set(&mut host, &changes, 2, 1));
+    // A change of timeframe keeps them
+    let kept = host.chart.zones().1.clone();
+    assert_eq!(kept.offset_at(0), 3_600);
+    let len = text(&mut host, "5m");
+    assert!(host.configure(300_000.0, len));
+    assert_eq!(host.chart.zones().1, &kept);
+    assert!(!set(&mut host, &[5.0, 0.0, 5.0, 60.0, 0.0, 0.0], 2, 0));
+    assert!(!set(&mut host, &[0.0, 1e9], 1, 0));
+    assert!(!host.set_zones(9_000, 9_000));
 }

@@ -1,19 +1,15 @@
-//! UTC timestamps, dates and exchange time zones.
+//! Moments, calendar dates and time zones for charts, with no time zone data and no clock of
+//! their own. A [`Zone`] is a table of UTC offset changes the host fills in.
 
 mod date;
+#[cfg(feature = "zones")]
+mod named;
 mod timestamp;
-mod zones;
+mod zone;
 
-pub use date::{Date, date};
-pub use jiff::civil::{DateTime, Time, Weekday, datetime, time};
-pub use jiff::tz::{AmbiguousOffset, Offset, TimeZone};
-pub use jiff::{Error, SignedDuration, Span, Unit, Zoned};
+pub use date::Date;
 pub use timestamp::Timestamp;
-pub use zones::{ist, ist_offset, utc};
+pub use zone::{Local, Zone, ZoneError};
 
-const SECONDS_PER_DAY: i64 = 86_400;
-
-/// A duration of `n` whole 24-hour days.
-pub const fn days(n: i64) -> SignedDuration {
-    SignedDuration::from_secs(n * SECONDS_PER_DAY)
-}
+/// Milliseconds in a day of 24 hours.
+pub const DAY_MS: i64 = 86_400_000;

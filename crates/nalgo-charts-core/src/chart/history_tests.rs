@@ -5,7 +5,7 @@ use crate::drawings::DrawingTool;
 use crate::paint::Point;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn chart() -> Chart {
@@ -106,7 +106,7 @@ fn a_cancelled_move_records_nothing_and_a_load_clears_history() {
 #[test]
 fn note_text_changes_undo() {
     let mut c = chart();
-    c.set_tool(Some(DrawingTool::NalgoText));
+    c.set_tool(Some(DrawingTool::Text));
     press(&mut c, PointerKind::Down, 300.0, 200.0);
     press(&mut c, PointerKind::Up, 300.0, 200.0);
     let id = c.drawings()[0].id.clone();

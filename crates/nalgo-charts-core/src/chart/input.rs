@@ -112,7 +112,7 @@ impl Chart {
         if self.replay_pick {
             return Some(self.pick_replay(frame, p.at));
         }
-        if self.tool == Some(DrawingTool::NalgoBrush) {
+        if self.tool == Some(DrawingTool::Brush) {
             self.gesture = Gesture::Brush(vec![p.at]);
             return Some(Response::redraw());
         }

@@ -6,18 +6,17 @@ use crate::indicators::candles;
 use crate::ir::NodeKind;
 use crate::tree::Timeframe;
 
-/// Bound on a session's length in seconds: admins set the hours, and no session outlasts a day.
-const LONGEST_SESSION: i64 = 24 * 60 * 60;
+/// Bound on a session's length: no session outlasts a day.
+const LONGEST_SESSION_MS: i64 = nalgo_charts_time::DAY_MS;
 
 /// Bars of `sessions` full sessions at this timeframe, plus one. History loaded before a
 /// mid-session start holds today's bars too, so a full previous session needs two sessions of bars.
 fn session_bars(tf: Timeframe, sessions: i64) -> usize {
-    match tf.intraday_seconds() {
-        Some(seconds) if seconds > 0 => {
-            (sessions * LONGEST_SESSION + seconds - 1) as usize / seconds as usize + 1
-        }
+    match tf.intraday_ms() {
+        Some(ms) if ms > 0 => ((sessions * LONGEST_SESSION_MS + ms - 1) / ms) as usize + 1,
         _ => match tf {
-            Timeframe::Tick => 1,
+            Timeframe::Ticks { .. } => 1,
+            // A bar of several days holds as many sessions
             _ => sessions as usize,
         },
     }
@@ -164,7 +163,7 @@ mod tests {
         assert_eq!(f(Func::Rsi, &[14.0]), (15, 42));
         assert_eq!(f(Func::Macd, &[12.0, 26.0, 9.0]), (34, 105));
         assert_eq!(f(Func::Hma, &[16.0]), (19, 19));
-        assert_eq!(own(&NodeKind::History(5), Timeframe::Day), (6, 6));
+        assert_eq!(own(&NodeKind::History(5), Timeframe::DAY), (6, 6));
         assert_eq!(f(Func::PrevSessionClose, &[]), (577, 577));
         assert_eq!(f(Func::RangeHigh, &[900.0]), (289, 289));
     }

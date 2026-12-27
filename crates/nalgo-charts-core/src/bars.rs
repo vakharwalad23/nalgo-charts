@@ -1,11 +1,14 @@
 //! The chart's bars: loaded history plus the forming bar that live ticks build.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::Calendar;
 use crate::order::sort_by_key;
+use crate::step::{Place, Step};
 
-/// Milliseconds in a day; timeframes this long or longer are not bucketed by ticks.
-pub const DAY_MS: i64 = 86_400_000;
+pub use nalgo_charts_time::DAY_MS;
 /// Largest bar index `Bars::time_at` reads, far past any chart and inside `i64` times.
 const MAX_FRACTIONAL_INDEX: f64 = 1e9;
 
@@ -41,11 +44,16 @@ pub enum TickEffect {
 #[derive(Clone, Debug)]
 pub struct Bars {
     period_ms: i64,
+    step: Step,
     bars: Vec<Bar>,
     // Whether the last bar is still forming
     forming: bool,
     // Open time of the running session, so intraday buckets line up with the exchange open
     session_open: Option<i64>,
+    // Trades in the newest bar of a chart that counts them
+    trades: u32,
+    // Whether bars may share an open time, as bars of trades do and bricks
+    shared: bool,
 }
 
 impl Bars {
@@ -53,10 +61,55 @@ impl Bars {
     pub fn new(period_ms: i64) -> Self {
         Self {
             period_ms: period_ms.max(1),
+            step: Step::Fixed(period_ms.max(1)),
             bars: Vec::new(),
             forming: false,
             session_open: None,
+            trades: 0,
+            shared: false,
         }
+    }
+
+    /// The same timeframe and session without its bars, which may share an open time.
+    pub(crate) fn bricks(&self) -> Self {
+        Self {
+            shared: true,
+            ..self.emptied()
+        }
+    }
+
+    /// The same timeframe and session without its bars.
+    pub(crate) fn emptied(&self) -> Self {
+        Self {
+            step: self.step.clone(),
+            session_open: self.session_open,
+            shared: self.shared,
+            ..Self::new(self.period_ms)
+        }
+    }
+
+    // Lets bars follow what the timeframe says: a time, trades or the exchange's calendar
+    pub(crate) fn set_calendar(&mut self, timeframe: &str, calendar: &Arc<Calendar>) {
+        self.step = Step::of(timeframe, self.period_ms, calendar);
+        self.shared |= matches!(self.step, Step::Trades(..));
+    }
+
+    pub(crate) fn step(&self) -> &Step {
+        &self.step
+    }
+
+    /// Most ms a mark inside a bar may lie after its open without reaching the next bar.
+    pub(crate) fn room(&self) -> i64 {
+        match self.step {
+            Step::Trades(..) => 0,
+            _ => self.period_ms - 1,
+        }
+    }
+
+    /// Sets how many trades the forming bar holds, on a chart whose bars count them; a loaded
+    /// bar is taken to hold one.
+    pub fn set_trades(&mut self, trades: u32) {
+        self.trades = trades.max(1);
     }
 
     /// Timeframe length in milliseconds.
@@ -64,15 +117,18 @@ impl Bars {
         self.period_ms
     }
 
-    /// Replaces every bar, sorted and without duplicate times; `last_forming` marks the newest as
-    /// the bar ticks build on.
+    /// Replaces every bar, sorted and without duplicate times, which only bars of trades may have;
+    /// `last_forming` marks the newest as the bar ticks build on.
     pub fn load(&mut self, mut bars: Vec<Bar>, last_forming: bool) {
         bars.retain(valid);
         sort_by_key(&mut bars, |b| b.time);
         // A repeated open time keeps the later copy, which the API sends as the fresher one
-        bars.reverse();
-        bars.dedup_by_key(|b| b.time);
-        bars.reverse();
+        if !self.shared {
+            bars.reverse();
+            bars.dedup_by_key(|b| b.time);
+            bars.reverse();
+        }
+        self.trades = 1;
         self.forming = last_forming && !bars.is_empty();
         self.bars = bars;
     }
@@ -97,10 +153,25 @@ impl Bars {
         } else {
             last_forming
         };
-        let mut bars = std::mem::take(&mut self.bars);
-        bars.retain(|b| b.time < first || b.time > last);
-        bars.append(&mut fresh);
+        let trades = if newest > last { self.trades } else { 1 };
+        // Bars of trades can start or end a copy among others of one millisecond; those that the
+        // copy lacks stay
+        let lacks = |time: i64| {
+            let of = |bars: &[Bar]| bars.iter().filter(|b| b.time == time).count();
+            of(&self.bars).saturating_sub(of(&fresh))
+        };
+        let (before, after) = match (self.shared, last > first) {
+            (false, _) => (0, 0),
+            (true, false) => (lacks(first), 0),
+            (true, true) => (lacks(first), lacks(last)),
+        };
+        let from = self.bars.partition_point(|b| b.time < first) + before;
+        let to = self.bars.partition_point(|b| b.time <= last) - after;
+        let older = self.bars.get(..from).unwrap_or_default();
+        let newer = self.bars.get(to.max(from)..).unwrap_or_default();
+        let bars = [older, &fresh, newer].concat();
         self.load(bars, forming);
+        self.trades = trades;
         true
     }
 
@@ -109,10 +180,19 @@ impl Bars {
         let first = self.bars.first().map_or(i64::MAX, |b| b.time);
         let mut older: Vec<Bar> = older
             .into_iter()
-            .filter(|b| valid(b) && b.time < first)
+            .filter(|b| valid(b) && (b.time < first || self.shared && b.time == first))
             .collect();
         sort_by_key(&mut older, |b| b.time);
-        older.dedup_by_key(|b| b.time);
+        if self.shared {
+            // Bars of the first millisecond that both hold are taken once
+            let most = older.iter().rev().take_while(|b| b.time == first).count();
+            let both = (1..=most.min(self.bars.len()))
+                .rev()
+                .find(|n| older.get(older.len() - n..) == self.bars.get(..*n));
+            older.truncate(older.len() - both.unwrap_or(0));
+        } else {
+            older.dedup_by_key(|b| b.time);
+        }
         let added = older.len();
         older.append(&mut self.bars);
         self.bars = older;
@@ -129,7 +209,8 @@ impl Bars {
 
     /// Appends a closed bar after the last one; false when it is not newer or not usable.
     pub fn push_closed(&mut self, bar: Bar) -> bool {
-        if !valid(&bar) || self.bars.last().is_some_and(|b| b.time >= bar.time) {
+        let old = |b: &Bar| b.time > bar.time || (b.time == bar.time && !self.shared);
+        if !valid(&bar) || self.bars.last().is_some_and(old) {
             return false;
         }
         self.bars.push(bar);
@@ -147,11 +228,6 @@ impl Bars {
     /// Sets the open time of the running session; ticks bucket from it.
     pub fn set_session_open(&mut self, open_ms: Option<i64>) {
         self.session_open = open_ms;
-    }
-
-    /// Open time of the running session, when known.
-    pub(crate) fn session_open(&self) -> Option<i64> {
-        self.session_open
     }
 
     /// Number of bars.
@@ -190,7 +266,7 @@ impl Bars {
 
     /// Applies a trade: `volume` is what traded since the previous tick.
     pub fn tick(&mut self, at_ms: i64, price: f64, volume: f64) -> TickEffect {
-        if !price.is_finite() || price <= 0.0 {
+        if !price.is_finite() {
             return TickEffect::Ignored;
         }
         let volume = if volume.is_finite() && volume > 0.0 {
@@ -199,40 +275,49 @@ impl Bars {
             0.0
         };
         let Some(last) = self.bars.last_mut() else {
-            self.bars
-                .push(fresh(self.bucket_from(at_ms, None), price, volume));
-            self.forming = true;
-            return TickEffect::Opened;
+            let time = match (&self.step, self.session_open) {
+                (Step::Fixed(_), Some(_)) => self.bucket_from(at_ms, None),
+                _ => self.step.first_open(at_ms),
+            };
+            return self.open(time, price, volume);
         };
-        if at_ms < last.time {
-            return TickEffect::Ignored;
-        }
-        let intraday = self.period_ms < DAY_MS;
-        if !intraday || at_ms < last.time + self.period_ms {
-            if !self.forming && !intraday {
-                // A closed daily bar takes no more trades; the client loads the next session's bar
-                return TickEffect::Ignored;
+        let place = match &self.step {
+            Step::Trades(..) if at_ms < last.time => Place::Before,
+            Step::Trades(most, _) if self.forming && self.trades < *most => Place::Inside,
+            Step::Trades(..) => Place::Later(at_ms),
+            step => step.place(last.time, at_ms),
+        };
+        match place {
+            Place::Before => TickEffect::Ignored,
+            Place::Inside if self.forming => {
+                last.high = last.high.max(price);
+                last.low = last.low.min(price);
+                last.close = price;
+                last.volume += volume;
+                self.trades = self.trades.saturating_add(1);
+                TickEffect::Updated
             }
-            if !self.forming {
-                return self.open(at_ms, price, volume);
+            // A closed bar takes no more trades
+            Place::Inside => TickEffect::Ignored,
+            Place::Later(time) => {
+                let last = last.time;
+                let time = if matches!(self.step, Step::Fixed(_)) {
+                    self.bucket_from(at_ms, Some(last))
+                } else {
+                    time
+                };
+                if time < last || (time == last && !self.shared) {
+                    return TickEffect::Ignored;
+                }
+                self.open(time, price, volume)
             }
-            last.high = last.high.max(price);
-            last.low = last.low.min(price);
-            last.close = price;
-            last.volume += volume;
-            return TickEffect::Updated;
         }
-        self.open(at_ms, price, volume)
     }
 
-    fn open(&mut self, at_ms: i64, price: f64, volume: f64) -> TickEffect {
-        let last = self.bars.last().map(|b| b.time);
-        let time = self.bucket_from(at_ms, last);
-        if last.is_some_and(|t| time <= t) {
-            return TickEffect::Ignored;
-        }
+    fn open(&mut self, time: i64, price: f64, volume: f64) -> TickEffect {
         self.bars.push(fresh(time, price, volume));
         self.forming = true;
+        self.trades = 1;
         TickEffect::Opened
     }
 
@@ -248,17 +333,17 @@ impl Bars {
         origin + (at_ms - origin).div_euclid(self.period_ms) * self.period_ms
     }
 
-    /// Fractional bar index of a time: whole at bar opens, past the last bar in whole periods.
+    /// Fractional bar index of a time: whole at bar opens, past the last bar in whole bars.
     pub fn index_of_time(&self, time: i64) -> f64 {
         let (Some(first), Some(last)) = (self.bars.first(), self.bars.last()) else {
             return 0.0;
         };
         let n = self.bars.len();
         if time >= last.time {
-            return (n - 1) as f64 + (time - last.time) as f64 / self.period_ms as f64;
+            return (n - 1) as f64 + self.step.count(last.time, time);
         }
         if time <= first.time {
-            return (time - first.time) as f64 / self.period_ms as f64;
+            return self.step.count(first.time, time);
         }
         let i = self.bars.partition_point(|b| b.time <= time);
         // `i` is at least 1 and below `n` here, since first.time < time < last.time
@@ -285,17 +370,17 @@ impl Bars {
         Some(start + ((end - start) as f64 * frac).round() as i64)
     }
 
-    /// The open time of a bar index, extended in whole periods on either side of the bars.
+    /// The open time of a bar index, extended in whole bars on either side of the bars.
     pub fn time_of_index(&self, index: i64) -> Option<i64> {
         let n = i64::try_from(self.bars.len()).ok()?;
         if n == 0 {
             return None;
         }
         if index < 0 {
-            return Some(self.bars.first()?.time + index * self.period_ms);
+            return Some(self.step.after(self.bars.first()?.time, index));
         }
         if index >= n {
-            return Some(self.bars.last()?.time + (index - n + 1) * self.period_ms);
+            return Some(self.step.after(self.bars.last()?.time, index - n + 1));
         }
         self.bars.get(usize::try_from(index).ok()?).map(|b| b.time)
     }
@@ -404,13 +489,75 @@ mod tests {
         assert_eq!(bars.last().unwrap().time, next_open + 25 * MIN);
     }
 
+    fn of(timeframe: &str, period: i64) -> Bars {
+        let mut bars = Bars::new(period);
+        bars.set_calendar(timeframe, &Arc::new(Calendar::default()));
+        bars
+    }
+
     #[test]
-    fn daily_bars_never_open_from_ticks() {
-        let mut bars = Bars::new(DAY_MS);
+    fn a_day_takes_trades_until_its_date_ends_and_then_the_next_opens() {
+        let mut bars = of("1d", DAY_MS);
         bars.load(vec![bar(0, 100.0)], true);
-        assert_eq!(bars.tick(DAY_MS * 3, 105.0, 1.0), TickEffect::Updated);
+        assert_eq!(bars.tick(DAY_MS - 1, 105.0, 1.0), TickEffect::Updated);
+        assert_eq!(bars.tick(DAY_MS * 3 + 5, 106.0, 1.0), TickEffect::Opened);
+        assert_eq!(bars.last().unwrap().time, DAY_MS * 3);
+        assert_eq!(bars.closed(), 1);
+        // A day loaded as closed keeps its close
         bars.load(vec![bar(0, 100.0)], false);
-        assert_eq!(bars.tick(DAY_MS * 3, 105.0, 1.0), TickEffect::Ignored);
+        assert_eq!(bars.tick(DAY_MS - 1, 105.0, 1.0), TickEffect::Ignored);
+        assert_eq!(bars.tick(DAY_MS, 105.0, 1.0), TickEffect::Opened);
+    }
+
+    #[test]
+    fn bars_of_trades_close_on_their_count_and_share_a_millisecond() {
+        let mut bars = of("3t", 1_000);
+        for (i, price) in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0].into_iter().enumerate() {
+            let opened = bars.tick(50, price, 1.0) == TickEffect::Opened;
+            assert_eq!(opened, i % 3 == 0, "{i}");
+        }
+        let closes: Vec<_> = bars.as_slice().iter().map(|b| (b.time, b.close)).collect();
+        assert_eq!(closes, [(50, 3.0), (50, 6.0), (50, 7.0)]);
+        assert_eq!(bars.tick(49, 1.0, 1.0), TickEffect::Ignored);
+        // A loaded bar with two trades takes one more
+        bars.load(vec![bar(50, 1.0), bar(50, 2.0)], true);
+        assert_eq!(bars.len(), 2);
+        bars.set_trades(2);
+        assert_eq!(bars.tick(60, 3.0, 1.0), TickEffect::Updated);
+        assert_eq!(bars.tick(60, 4.0, 1.0), TickEffect::Opened);
+    }
+
+    #[test]
+    fn pages_and_copies_join_inside_a_shared_millisecond() {
+        let closes = |b: &Bars| b.as_slice().iter().map(|b| b.close).collect::<Vec<_>>();
+        let mut bars = of("tick", 1);
+        bars.load(vec![bar(10, 3.0), bar(10, 4.0), bar(11, 5.0)], false);
+        assert!(bars.push_closed(bar(11, 6.0)));
+        // One page ends before the bars held, the other repeats the first of them
+        let mut copy = bars.clone();
+        assert_eq!(copy.prepend(vec![bar(9, 1.0), bar(10, 2.0)]), 2);
+        assert_eq!(closes(&copy), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!(
+            bars.prepend(vec![bar(9, 1.0), bar(10, 2.0), bar(10, 3.0)]),
+            2
+        );
+        assert_eq!(closes(&bars), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        // A fresh copy from the middle of one millisecond to the middle of another
+        assert!(bars.catch_up(vec![bar(10, 4.0), bar(11, 5.5)], false));
+        assert_eq!(closes(&bars), [1.0, 2.0, 3.0, 4.0, 5.5, 6.0]);
+        assert_eq!(bars.index_of_time(10), 3.0);
+        assert_eq!(bars.time_at(1.5), Some(10));
+    }
+
+    #[test]
+    fn a_bar_can_last_a_millisecond() {
+        let mut bars = of("1ms", 1);
+        for at in [5, 5, 6, 9] {
+            bars.tick(at, at as f64, 1.0);
+        }
+        let times: Vec<_> = bars.as_slice().iter().map(|b| b.time).collect();
+        assert_eq!(times, [5, 6, 9]);
+        assert_eq!(bars.time_of_index(4), Some(11));
     }
 
     #[test]

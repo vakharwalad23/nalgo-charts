@@ -13,7 +13,7 @@ const MARKED: &str = "indicator \"M\"\noverlay\nplot chart.close \"C\" color #11
     marker chart.close > chart.open \"up\" shape square at below color #00ff00\n\
     background chart.close < chart.open color #ff0000 opacity 20%\n";
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 // The indicator module without a browser between: the same engine its exports call
@@ -35,8 +35,8 @@ impl IndicatorModule for Linked {
         let (handle, checked) = self.0.lock().unwrap().compile_json(text, options);
         Some((handle, serde_json::to_string(&checked).unwrap()))
     }
-    fn sessions(&self, handle: u32, times: &[f64]) {
-        assert!(self.0.lock().unwrap().sessions(handle, times));
+    fn sessions(&self, handle: u32, numbers: &[f64], count: usize) {
+        assert!(self.0.lock().unwrap().sessions(handle, numbers, count));
     }
     fn run(&self, handle: u32, bars: &[f64], closed: usize, rows: &mut [f64]) -> bool {
         copy(self.0.lock().unwrap().run(handle, bars, closed), rows)
@@ -63,7 +63,7 @@ impl IndicatorModule for Broken {
     fn compile(&self, _: &str, _: &str) -> Option<(u32, String)> {
         self.0.map(|(handle, answer)| (handle, answer.to_owned()))
     }
-    fn sessions(&self, _: u32, _: &[f64]) {}
+    fn sessions(&self, _: u32, _: &[f64], _: usize) {}
     fn run(&self, _: u32, _: &[f64], _: usize, _: &mut [f64]) -> bool {
         false
     }
@@ -165,7 +165,7 @@ fn a_second_runner_repeats_the_first_from_the_start() {
     let plugged: Arc<dyn IndicatorEngine> = Arc::new(PluginEngine(Linked::default()));
     for engine in [linked, plugged] {
         let mut first = engine.compile(VWAP, "1m", "").unwrap().runner;
-        first.set_sessions(&[(OPEN, OPEN + 375 * MIN)]);
+        first.set_sessions(&[(OPEN, OPEN + 375 * MIN)], &nalgo_charts_time::Zone::UTC);
         let bars = bars(80);
         let mut whole = Vec::new();
         first.run(&bars, 80, &mut whole);

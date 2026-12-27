@@ -10,6 +10,7 @@ use nalgo_charts_core::indicators::{
 };
 use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::Rgba;
+use nalgo_charts_time::Zone;
 
 use crate::host::BAR_FIELDS;
 
@@ -19,8 +20,8 @@ pub trait IndicatorModule: Clone + Debug + Send + Sync + 'static {
     /// Compiles `text` with `options`, a JSON object with `inputs` and `timeframe`: the handle,
     /// 0 when refused, and the JSON answer. `None` when no module is loaded.
     fn compile(&self, text: &str, options: &str) -> Option<(u32, String)>;
-    /// Sets a runner's sessions.
-    fn sessions(&self, handle: u32, times: &[f64]);
+    /// Sets a runner's `count` sessions; `numbers` holds their pairs, then the exchange's zone.
+    fn sessions(&self, handle: u32, numbers: &[f64], count: usize);
     /// Runs over every bar into `rows`; false when it did not fill them.
     fn run(&self, handle: u32, bars: &[f64], closed: usize, rows: &mut [f64]) -> bool;
     /// Closes a bar into `row`; false when it did not fill it.
@@ -168,12 +169,13 @@ impl<M: IndicatorModule> PluginRunner<M> {
 }
 
 impl<M: IndicatorModule> IndicatorRunner for PluginRunner<M> {
-    fn set_sessions(&mut self, sessions: &[(i64, i64)]) {
-        let times: Vec<f64> = sessions
+    fn set_sessions(&mut self, sessions: &[(i64, i64)], zone: &Zone) {
+        let mut numbers: Vec<f64> = sessions
             .iter()
             .flat_map(|(open, close)| [*open as f64, *close as f64])
             .collect();
-        self.module.sessions(self.handle, &times);
+        numbers.extend(zone.to_numbers());
+        self.module.sessions(self.handle, &numbers, sessions.len());
     }
 
     fn run(&mut self, bars: &[Bar], closed: usize, rows: &mut Vec<f64>) {

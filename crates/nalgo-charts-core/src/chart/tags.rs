@@ -1,7 +1,6 @@
 //! Tags on the axes: the last price with its countdown, trade lines, alerts and times.
 
 use super::axes::LABEL_X;
-use super::format::{crosshair_time, price};
 use super::levels::{Taken, ink_on};
 use super::{Chart, Frame};
 use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, TextStyle};
@@ -58,7 +57,7 @@ impl Chart {
         bg: Rgba,
         fg: Rgba,
     ) {
-        let text = crosshair_time(time, self.bars.period_ms());
+        let text = self.crosshair_time(time);
         let w = p.measure_text(&text, self.text_px()) + 12.0;
         let ta = frame.layout.time_axis;
         let frame_box = Rect::new(
@@ -166,7 +165,7 @@ impl Chart {
                     p,
                     frame,
                     y,
-                    &price(v, self.decimals()),
+                    &self.locale.numbers.text(v, self.decimals()),
                     self.tone(l.tone),
                     self.theme.bg,
                 );
@@ -196,7 +195,7 @@ impl Chart {
                     p,
                     frame,
                     y,
-                    &price(v, self.decimals()),
+                    &self.locale.numbers.text(v, self.decimals()),
                     color,
                     self.theme.bg,
                 );

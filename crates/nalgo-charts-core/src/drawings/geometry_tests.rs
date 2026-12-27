@@ -1,4 +1,5 @@
 use super::*;
+use crate::locale::Locale;
 
 const PLOT: Rect = Rect::new(0.0, 0.0, 400.0, 300.0);
 
@@ -23,17 +24,24 @@ fn draw(tool: DrawingTool, pixels: &[Point]) -> Vec<Prim> {
         trail: &[],
         plot: PLOT,
         decimals: 2,
+        locale: &Locale::default(),
     })
 }
 
 #[test]
 fn measure_labels_match_the_web_tool() {
     assert_eq!(
-        measure_label(100.0, 112.3, 14, 2),
+        measure_label(&Locale::default(), 100.0, 112.3, 14, 2),
         "+12.30 (+12.30%), 14 bars"
     );
-    assert_eq!(measure_label(100.0, 90.0, -1, 1), "-10.0 (-10.00%), 1 bar");
-    assert_eq!(measure_label(0.0, 0.0, 0, 0), "0 (0.00%), 0 bars");
+    assert_eq!(
+        measure_label(&Locale::default(), 100.0, 90.0, -1, 1),
+        "-10.0 (-10.00%), 1 bar"
+    );
+    assert_eq!(
+        measure_label(&Locale::default(), 0.0, 0.0, 0, 0),
+        "0 (0.00%), 0 bars"
+    );
 }
 
 #[test]
@@ -121,7 +129,7 @@ fn fibonacci_levels_are_labelled_with_prices() {
 #[test]
 fn presses_hit_lines_fills_and_labels() {
     let rect = draw(
-        DrawingTool::NalgoRect,
+        DrawingTool::Rect,
         &[Point::new(100.0, 100.0), Point::new(200.0, 200.0)],
     );
     assert!(hit(&rect, Point::new(150.0, 150.0), 4.0, 11.0));
@@ -132,7 +140,7 @@ fn presses_hit_lines_fills_and_labels() {
     );
     assert!(hit(&seg, Point::new(50.0, 3.0), 4.0, 11.0));
     assert!(!hit(&seg, Point::new(150.0, 0.0), 4.0, 11.0));
-    let note = draw(DrawingTool::NalgoText, &[Point::new(10.0, 50.0)]);
+    let note = draw(DrawingTool::Text, &[Point::new(10.0, 50.0)]);
     assert!(hit(&note, Point::new(15.0, 45.0), 4.0, 11.0));
     assert!(draw(DrawingTool::Segment, &[]).is_empty());
 }

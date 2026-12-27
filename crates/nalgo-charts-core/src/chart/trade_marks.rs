@@ -3,7 +3,7 @@
 
 use super::{Chart, Frame};
 use crate::json::Json;
-use crate::paint::{Align, Baseline, GLYPH_ADVANCE, Painter, Point, Rect, Rgba, Stroke, TextStyle};
+use crate::paint::{Align, Baseline, Painter, Point, Rect, Rgba, Stroke, TextStyle, text_width};
 use crate::trading::Side;
 
 /// Most trade marks a chart holds.
@@ -58,13 +58,13 @@ fn parse_mark(raw: &Json) -> Option<TradeMark> {
 }
 
 impl Chart {
-    /// Replaces the trade marks and returns how many were kept: a price that is not positive and
+    /// Replaces the trade marks and returns how many were kept: a price that is not finite and
     /// marks past `MAX_TRADE_MARKS` are dropped, and labels are cut to a short line.
     pub fn set_trade_marks(&mut self, marks: Vec<TradeMark>) -> usize {
         self.touch();
         self.trade_marks = marks
             .into_iter()
-            .filter(|m| m.price.is_finite() && m.price > 0.0)
+            .filter(|m| m.price.is_finite())
             .take(MAX_TRADE_MARKS)
             .map(|m| TradeMark {
                 label: m.label.chars().take(MAX_LABEL).collect(),
@@ -173,7 +173,7 @@ impl Chart {
             Side::Sell => end - GAP_PX - size,
         };
         for mark in stack.marks.iter().filter(|m| !m.label.is_empty()) {
-            let width = mark.label.chars().count() as f64 * size * GLYPH_ADVANCE;
+            let width = text_width(&mark.label, size);
             let left = (x - width / 2.0).min(plot.right() - width).max(plot.x);
             let room = Rect::new(left, row, width, size);
             if room.y < plot.y || room.bottom() > plot.bottom() {

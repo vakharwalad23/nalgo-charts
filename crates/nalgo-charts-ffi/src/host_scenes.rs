@@ -3,7 +3,8 @@
 //! chart is a handful of draw calls and no text layout runs on the host.
 
 use nalgo_charts_core::chart::Layer;
-use nalgo_charts_scene::{ATLAS_SIZE, Atlas, Scene};
+use nalgo_charts_core::json::Json;
+use nalgo_charts_scene::{ATLAS_SIZE, Atlas, Picture, Scene};
 
 use super::ChartHost;
 
@@ -98,6 +99,8 @@ impl SceneFlags {
     pub const BASE: u32 = 2;
     /// The atlas image changed: read it with `atlas_rgba` before drawing.
     pub const ATLAS: u32 = 4;
+    /// Some words need letters the chart's face lacks: read them with `wanted_texts`.
+    pub const WANTED: u32 = 8;
 }
 
 impl Scenes {
@@ -189,7 +192,50 @@ impl ChartHost {
         if g.sync_atlas() {
             flags |= SceneFlags::ATLAS;
         }
+        if !g.atlas.wanted().is_empty() {
+            flags |= SceneFlags::WANTED;
+        }
         flags
+    }
+
+    /// Writes the words the scenes wait for to the text output, as a list of `text` and `px`, the
+    /// font size in device pixels; how many there are.
+    pub fn wanted_texts(&mut self) -> usize {
+        let wanted = self.gpu.as_deref().map_or(&[][..], |g| g.atlas.wanted());
+        let list = wanted
+            .iter()
+            .map(|w| {
+                Json::object([
+                    ("text", w.text.as_str().into()),
+                    ("px", Json::Number(w.px())),
+                ])
+            })
+            .collect();
+        let count = wanted.len();
+        self.write_out(&Json::List(list).to_string());
+        count
+    }
+
+    /// Takes the picture of the first wanted word from the text input, a byte of coverage per
+    /// device pixel; the next scenes draw it. False when it does not fit its size.
+    pub fn supply_text(&mut self, size: (u32, u32), at: (i32, i32), advance: f64) -> bool {
+        let (width, height) = size;
+        let len = (width as usize).saturating_mul(height as usize);
+        let (Some(g), Some(alpha)) = (self.gpu.as_deref_mut(), self.text.get(..len)) else {
+            return false;
+        };
+        let taken = g.atlas.supply(&Picture {
+            width,
+            height,
+            left: at.0,
+            top: at.1,
+            advance,
+            alpha,
+        });
+        if taken {
+            g.base_key = None;
+        }
+        taken
     }
 
     /// The scenes of the last `render_scenes`, if it was ready.

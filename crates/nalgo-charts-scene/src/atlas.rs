@@ -2,8 +2,10 @@
 //! it wrote them, rasterised at device resolution so text is as sharp as the platform's own.
 
 use ab_glyph_rasterizer::{Point, Rasterizer, point};
+use nalgo_charts_core::paint::text_width;
 
 use crate::face::{Face, GlyphId, Segment};
+use crate::pictures::{Picture, Pictures, Wanted, plain, unknown_words};
 
 /// Anek Latin set narrow, the app's figures face, subset to printable ASCII and currency signs. Its
 /// digits are all one width, because characters map straight to glyphs with no font features.
@@ -52,7 +54,7 @@ pub struct Run {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Slot {
+pub(crate) struct Slot {
     u: u32,
     v: u32,
     w: u32,
@@ -83,6 +85,7 @@ pub struct Atlas {
     texels: Vec<u8>,
     // A chart writes a handful of sizes, so a search in order beats hashing
     sizes: Vec<GlyphSize>,
+    pictures: Pictures,
     shelf_x: u32,
     shelf_y: u32,
     shelf_h: u32,
@@ -129,6 +132,7 @@ impl Atlas {
             face,
             texels: vec![0; (ATLAS_SIZE * ATLAS_SIZE) as usize],
             sizes: Vec::new(),
+            pictures: Pictures::default(),
             shelf_x: 0,
             shelf_y: 0,
             shelf_h: 0,
@@ -147,6 +151,7 @@ impl Atlas {
             }
         }
         self.sizes.clear();
+        self.pictures.clear();
         self.shelf_x = WHITE_SIDE + PAD;
         self.shelf_y = 0;
         self.shelf_h = WHITE_SIDE;
@@ -214,10 +219,8 @@ impl Atlas {
         made
     }
 
-    fn rasterise(&mut self, glyph: GlyphId, key: u32) -> Option<Slot> {
-        let outline = self.face.outline(glyph, ppem(key))?;
-        let (x0, y0, x1, y1) = outline.bounds()?;
-        let (w, h) = ((x1 - x0) as u32, (y1 - y0) as u32);
+    // Room for a box, with the texels it covers marked as written
+    fn shelve(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
         if w == 0 || h == 0 || w + PAD > ATLAS_SIZE {
             return None;
         }
@@ -230,6 +233,53 @@ impl Atlas {
         if self.shelf_y + h > ATLAS_SIZE {
             return None;
         }
+        let at = (self.shelf_x, self.shelf_y);
+        self.shelf_x += w + PAD;
+        self.shelf_h = self.shelf_h.max(h);
+        self.mark(at.1, at.1 + h);
+        Some(at)
+    }
+
+    /// Words of the last layouts the face has no letters for, for the host to draw.
+    pub fn wanted(&self) -> &[Wanted] {
+        self.pictures.wanted()
+    }
+
+    /// Takes the picture of the first wanted word. False when none is wanted or the coverage is of
+    /// another size; an empty picture, or a full atlas, leaves the word blank.
+    pub fn supply(&mut self, picture: &Picture<'_>) -> bool {
+        let (w, h) = (picture.width as usize, picture.height as usize);
+        let fits = w.checked_mul(h) == Some(picture.alpha.len()) && picture.advance.is_finite();
+        if !fits || self.wanted().is_empty() {
+            return false;
+        }
+        let slot = self
+            .shelve(picture.width, picture.height)
+            .map(|(u, v)| Slot {
+                u,
+                v,
+                w: picture.width,
+                h: picture.height,
+                left: picture.left,
+                top: picture.top,
+            });
+        if let Some(s) = slot {
+            for (row, line) in picture.alpha.chunks_exact(w).enumerate() {
+                let from = (s.v as usize + row) * ATLAS_SIZE as usize + s.u as usize;
+                if let Some(to) = self.texels.get_mut(from..from + w) {
+                    to.copy_from_slice(line);
+                }
+            }
+        }
+        self.pictures.keep(slot, picture.advance);
+        true
+    }
+
+    fn rasterise(&mut self, glyph: GlyphId, key: u32) -> Option<Slot> {
+        let outline = self.face.outline(glyph, ppem(key))?;
+        let (x0, y0, x1, y1) = outline.bounds()?;
+        let (w, h) = ((x1 - x0) as u32, (y1 - y0) as u32);
+        let (u, v) = self.shelve(w, h)?;
         let mut raster = Rasterizer::new(w as usize, h as usize);
         let at = |p: Point| point(p.x - x0, p.y - y0);
         for segment in &outline.segments {
@@ -238,7 +288,6 @@ impl Atlas {
                 Segment::Quad(a, b, c) => raster.draw_quad(at(a), at(b), at(c)),
             }
         }
-        let (u, v) = (self.shelf_x, self.shelf_y);
         let texels = &mut self.texels;
         raster.for_each_pixel_2d(|x, y, cov| {
             let i = ((v + y) * ATLAS_SIZE + u + x) as usize;
@@ -246,9 +295,6 @@ impl Atlas {
                 *t = (cov.clamp(0.0, 1.0) * 255.0).round() as u8;
             }
         });
-        self.shelf_x += w + PAD;
-        self.shelf_h = self.shelf_h.max(h);
-        self.mark(v, v + h);
         Some(Slot {
             u,
             v,
@@ -277,25 +323,66 @@ impl Atlas {
             ascent: (ascent + gap / 2.0) / scale,
             glyphs: Vec::with_capacity(text.len()),
         };
+        let sized = AtSize {
+            size: self.size(key),
+            key,
+            em,
+            scale,
+        };
         // The pen moves on whole device pixels so every glyph lands on the texel grid
         let mut pen = 0.0_f64;
-        let size = self.size(key);
-        for c in text.chars() {
-            let glyph = self.face.glyph_id(c);
-            if let Some(s) = self.slot(size, key, glyph) {
-                run.glyphs.push(PlacedGlyph {
-                    x: (pen.round() + f64::from(s.left)) / scale,
-                    y: f64::from(s.top) / scale,
-                    width: f64::from(s.w) / scale,
-                    height: f64::from(s.h) / scale,
-                    u: f64::from(s.u),
-                    v: f64::from(s.v),
-                    texels: (f64::from(s.w), f64::from(s.h)),
-                });
-            }
-            pen += f64::from(self.face.advance(glyph, em));
+        let mut rest = text;
+        while !text.is_ascii()
+            && let Some((from, to)) = unknown_words(rest, |c| self.face.has(plain(c)))
+        {
+            self.letters(&mut run, &mut pen, &rest[..from], &sized);
+            self.words(&mut run, &mut pen, &rest[from..to], &sized);
+            rest = &rest[to..];
         }
+        self.letters(&mut run, &mut pen, rest, &sized);
         run.width = pen / scale;
         run
+    }
+
+    fn letters(&mut self, run: &mut Run, pen: &mut f64, text: &str, sized: &AtSize) {
+        for c in text.chars() {
+            let glyph = self.face.glyph_id(plain(c));
+            if let Some(s) = self.slot(sized.size, sized.key, glyph) {
+                run.glyphs.push(sized.placed(s, *pen));
+            }
+            *pen += f64::from(self.face.advance(glyph, sized.em));
+        }
+    }
+
+    fn words(&mut self, run: &mut Run, pen: &mut f64, text: &str, sized: &AtSize) {
+        if let Some((slot, advance)) = self.pictures.find(text, sized.key) {
+            run.glyphs.extend(slot.map(|s| sized.placed(s, *pen)));
+            *pen += advance;
+        } else {
+            *pen += text_width(text, f64::from(sized.em));
+        }
+    }
+}
+
+// A size laid out for a target
+struct AtSize {
+    size: usize,
+    key: u32,
+    em: f32,
+    scale: f64,
+}
+
+impl AtSize {
+    fn placed(&self, s: Slot, pen: f64) -> PlacedGlyph {
+        let scale = self.scale;
+        PlacedGlyph {
+            x: (pen.round() + f64::from(s.left)) / scale,
+            y: f64::from(s.top) / scale,
+            width: f64::from(s.w) / scale,
+            height: f64::from(s.h) / scale,
+            u: f64::from(s.u),
+            v: f64::from(s.v),
+            texels: (f64::from(s.w), f64::from(s.h)),
+        }
     }
 }

@@ -4,7 +4,6 @@ use crate::ids::InstrumentId;
 use nalgo_charts_time::Timestamp;
 
 use super::State;
-use super::sessions::exchange_seconds;
 use crate::catalog::Func;
 use crate::ir::{Arg, BinOp, Ex, St, Value};
 use crate::ops;
@@ -20,6 +19,8 @@ pub(crate) struct Moment {
     pub open: Timestamp,
     pub close: Timestamp,
     pub date: nalgo_charts_time::Date,
+    /// The exchange's clock at the end, the open and the close, in seconds since midnight.
+    pub clock: [u32; 3],
 }
 
 /// Evaluation over borrowed state, with loop variables bound.
@@ -28,10 +29,6 @@ pub(crate) struct Eval<'a> {
     pub vars: &'a [Value],
     pub at: Moment,
     pub slots: Vec<(usize, Value)>,
-}
-
-fn time_of(t: Timestamp) -> Value {
-    Value::Time(exchange_seconds(t))
 }
 
 impl Eval<'_> {
@@ -99,16 +96,17 @@ impl Eval<'_> {
             return v;
         }
         let at = self.at;
+        let [now, open, close] = at.clock;
         let minutes =
-            |from: Timestamp, to: Timestamp| Value::Num((to - from).as_secs() as f64 / 60.0);
+            |from: Timestamp, to: Timestamp| Value::Num(to.seconds_since(from) as f64 / 60.0);
         match func {
-            Func::Now => time_of(at.end),
+            Func::Now => Value::Time(now),
             Func::Today => Value::Date(at.date),
-            Func::DayOfWeek => Value::Num(f64::from(at.date.weekday().to_monday_one_offset())),
+            Func::DayOfWeek => Value::Num(f64::from(at.date.weekday())),
             Func::DayOfMonth => Value::Num(f64::from(at.date.day())),
             Func::Month => Value::Num(f64::from(at.date.month())),
-            Func::Open => time_of(at.open),
-            Func::Close => time_of(at.close),
+            Func::Open => Value::Time(open),
+            Func::Close => Value::Time(close),
             Func::MinutesSinceOpen => minutes(at.open, at.end),
             Func::MinutesToClose => minutes(at.end, at.close),
             _ => Value::Na,

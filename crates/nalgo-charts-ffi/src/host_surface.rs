@@ -11,6 +11,7 @@ use nalgo_charts_core::indicators::IndicatorError;
 use nalgo_charts_core::json::Json;
 use nalgo_charts_core::paint::Rgba;
 use nalgo_charts_core::trading::{InstrumentTerms, Side, TradeLine};
+use nalgo_charts_time::Zone;
 use rust_decimal::Decimal;
 
 use super::{ChartHost, ms};
@@ -28,7 +29,7 @@ impl ChartHost {
         &self.out
     }
 
-    fn write_out(&mut self, text: &str) {
+    pub(super) fn write_out(&mut self, text: &str) {
         self.out.clear();
         self.out.extend_from_slice(text.as_bytes());
     }
@@ -133,6 +134,27 @@ impl ChartHost {
         self.chart.set_sessions(&sessions);
     }
 
+    /// Sets the time zones from the number input, as pairs of a moment in ms and the offset in
+    /// seconds from it on: `shown` pairs for the clock of the labels, then `exchange` pairs for the
+    /// dates of long bars and sessions, or none when they are the same. False when unreadable.
+    pub fn set_zones(&mut self, shown: usize, exchange: usize) -> bool {
+        let all = self.numbers.get(..(shown + exchange) * 2);
+        let Some((a, b)) = all.map(|n| n.split_at(shown * 2)) else {
+            return false;
+        };
+        let b = if exchange == 0 { a } else { b };
+        let (Ok(shown), Ok(exchange)) = (Zone::from_numbers(a), Zone::from_numbers(b)) else {
+            return false;
+        };
+        self.chart.set_zones(shown, exchange);
+        true
+    }
+
+    /// Sets how many trades the forming bar holds, on a chart whose bars count them.
+    pub fn set_trades(&mut self, trades: u32) {
+        self.chart.set_trades(trades);
+    }
+
     /// Sets the running session's open time; a value that is not finite or below zero clears it.
     pub fn set_session_open(&mut self, open_ms: f64) {
         self.chart
@@ -169,7 +191,7 @@ impl ChartHost {
     }
 
     /// Sets the instrument terms from `tick\tupper\tlower` decimals in the text input, empty
-    /// circuits for none; false when unreadable or the tick is not positive.
+    /// limits for none; false when unreadable or the tick is not positive.
     pub fn set_terms(&mut self, text_len: usize) -> bool {
         let Some(text) = self.text_value(text_len) else {
             return false;
@@ -180,7 +202,7 @@ impl ChartHost {
         else {
             return false;
         };
-        let (Some(Some(tick_size)), Some(upper_circuit), Some(lower_circuit)) =
+        let (Some(Some(tick_size)), Some(upper_limit), Some(lower_limit)) =
             (decimal(tick), decimal(upper), decimal(lower))
         else {
             return false;
@@ -190,8 +212,8 @@ impl ChartHost {
         }
         self.chart.set_terms(InstrumentTerms {
             tick_size,
-            upper_circuit,
-            lower_circuit,
+            upper_limit,
+            lower_limit,
         });
         true
     }

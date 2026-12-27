@@ -76,3 +76,32 @@ fn scene_frames_are_laid_out_for_sixteen_bit_vertex_lists() {
     }
     assert!(host.scene_frame(2).is_none());
 }
+
+#[test]
+fn words_of_another_script_are_drawn_by_the_host() {
+    let mut host = host_with_bars(300);
+    let doc = "{\"words\":{\"open\":\"\u{59cb}\u{5024}\",\"oct\":\"10\u{6708}\"}}".as_bytes();
+    host.text_input(doc.len()).copy_from_slice(doc);
+    assert!(host.set_locale(doc.len()));
+    assert_ne!(host.render_scenes(2.0) & SceneFlags::WANTED, 0);
+    let wanted = host.wanted_texts();
+    let list = std::str::from_utf8(host.out()).unwrap().to_owned();
+    assert!(
+        list.contains("{\"text\":\"\u{59cb}\u{5024}\",\"px\":22}"),
+        "{list}"
+    );
+    let waiting = host.scene_frame(1).unwrap().indices.len();
+    for _ in 0..wanted {
+        host.text_input(44 * 20).fill(200);
+        assert!(!host.supply_text((44, 5_000_000), (0, -18), 44.0));
+        assert!(host.supply_text((44, 20), (0, -18), 44.0));
+    }
+    assert!(!host.supply_text((44, 20), (0, -18), 44.0));
+    let flags = host.render_scenes(2.0);
+    assert_eq!(
+        flags,
+        SceneFlags::READY | SceneFlags::BASE | SceneFlags::ATLAS
+    );
+    assert!(host.scene_frame(1).unwrap().indices.len() > waiting);
+    assert_eq!(host.render_scenes(2.0), SceneFlags::READY);
+}

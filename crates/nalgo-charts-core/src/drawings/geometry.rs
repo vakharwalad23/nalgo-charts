@@ -2,8 +2,9 @@
 //! tell whether a press lands on it.
 
 use super::DrawingTool;
-use crate::number::{price, shortest};
-use crate::paint::{Align, Point, Rect};
+use crate::locale::{Locale, words};
+use crate::number::percent_change;
+use crate::paint::{Align, Point, Rect, text_width};
 
 /// Fibonacci retracement levels, as the web charts draw them.
 pub const FIB_LEVELS: [f64; 7] = [0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0];
@@ -75,6 +76,8 @@ pub struct Sketch<'a> {
     pub plot: Rect,
     /// Decimals of prices.
     pub decimals: usize,
+    /// How its labels are written.
+    pub locale: &'a Locale,
 }
 
 impl Sketch<'_> {
@@ -83,8 +86,8 @@ impl Sketch<'_> {
     }
 }
 
-/// "+12.30 (+0.95%), 14 bars": the change between two prices, as the measure tool labels it.
-pub fn measure_label(from: f64, to: f64, bars: i64, decimals: usize) -> String {
+/// "+12.30 (+0.95%)": the change between two prices.
+pub(super) fn change_label(locale: &Locale, from: f64, to: f64, decimals: usize) -> String {
     let change = to - from;
     let sign = if change > 0.0 {
         "+"
@@ -93,24 +96,35 @@ pub fn measure_label(from: f64, to: f64, bars: i64, decimals: usize) -> String {
     } else {
         ""
     };
-    let percent = if from == 0.0 {
-        0.0
-    } else {
-        change.abs() / from.abs() * 100.0
-    };
-    let count = bars.unsigned_abs();
-    let unit = if count == 1 { "bar" } else { "bars" };
+    let percent = percent_change(from, to).unwrap_or(0.0);
     format!(
-        "{sign}{} ({sign}{}%), {count} {unit}",
-        price(change.abs(), decimals),
-        price(percent, 2)
+        "{sign}{} ({})",
+        locale.numbers.text(change.abs(), decimals),
+        locale.percent(percent, 2, true)
     )
 }
 
+/// "14 bars".
+pub(super) fn bars_label(locale: &Locale, bars: i64) -> String {
+    let count = bars.unsigned_abs();
+    let word = if count == 1 { words::BAR } else { words::BARS };
+    locale.words.fill(word, &[("n", &count.to_string())])
+}
+
+/// "+12.30 (+0.95%), 14 bars": the change between two prices, as the measure tool labels it.
+pub fn measure_label(locale: &Locale, from: f64, to: f64, bars: i64, decimals: usize) -> String {
+    let change = change_label(locale, from, to, decimals);
+    format!("{change}, {}", bars_label(locale, bars))
+}
+
 // A Fibonacci ratio with the price it stands at
-pub(super) fn level_label(level: f64, value: f64, decimals: usize) -> String {
-    let ratio = shortest(level).unwrap_or_default();
-    format!("{ratio} ({})", price(value, decimals))
+pub(super) fn level_label(locale: &Locale, level: f64, value: f64, decimals: usize) -> String {
+    let numbers = &locale.numbers;
+    format!(
+        "{} ({})",
+        numbers.shortest(level),
+        numbers.text(value, decimals)
+    )
 }
 
 // The part of the line through `a` and `b` inside `plot`, from `a` onwards when `ray`
@@ -177,19 +191,19 @@ pub fn prims(s: &Sketch<'_>) -> Vec<Prim> {
                 Point::new(a.x, plot.bottom()),
             ));
         }
-        DrawingTool::NalgoText => {
+        DrawingTool::Text => {
             out.push(Prim::Note(s.text.unwrap_or("").to_owned(), a, Align::Left));
         }
-        DrawingTool::NalgoBrush => out.push(Prim::Path(s.pixels.to_vec())),
-        DrawingTool::NalgoAnchoredVwap => out.push(Prim::Path(s.trail.to_vec())),
-        DrawingTool::NalgoArrowUp => super::shapes::mark(&mut out, a, true),
-        DrawingTool::NalgoArrowDown => super::shapes::mark(&mut out, a, false),
-        DrawingTool::NalgoPath => super::shapes::path(&mut out, s.pixels),
-        DrawingTool::NalgoElliottImpulse
-        | DrawingTool::NalgoElliottCorrection
-        | DrawingTool::NalgoElliottTriangle
-        | DrawingTool::NalgoElliottDoubleCombo
-        | DrawingTool::NalgoElliottTripleCombo => {
+        DrawingTool::Brush => out.push(Prim::Path(s.pixels.to_vec())),
+        DrawingTool::AnchoredVwap => out.push(Prim::Path(s.trail.to_vec())),
+        DrawingTool::ArrowUp => super::shapes::mark(&mut out, a, true),
+        DrawingTool::ArrowDown => super::shapes::mark(&mut out, a, false),
+        DrawingTool::Path => super::shapes::path(&mut out, s.pixels),
+        DrawingTool::ElliottImpulse
+        | DrawingTool::ElliottCorrection
+        | DrawingTool::ElliottTriangle
+        | DrawingTool::ElliottDoubleCombo
+        | DrawingTool::ElliottTripleCombo => {
             super::elliott::wave(&mut out, s.tool, s.pixels);
         }
         _ => {
@@ -243,49 +257,49 @@ fn two_or_three(out: &mut Vec<Prim>, s: &Sketch<'_>, a: Point, b: Point, c: Opti
             let (va, vb) = (s.value(0), s.value(1));
             let left = a.x.min(b.x);
             let rows = FIB_LEVELS.map(|level| {
-                let label = level_label(level, vb + (va - vb) * level, decimals);
+                let label = level_label(s.locale, level, vb + (va - vb) * level, decimals);
                 (b.y + (a.y - b.y) * level, label)
             });
             levels(out, rows, left, plot.right());
             out.push(Prim::Line(a, b));
         }
-        DrawingTool::NalgoRect | DrawingTool::NalgoMeasure => {
+        DrawingTool::Rect | DrawingTool::Measure => {
             super::shapes::rect(out, a, b);
-            if s.tool == DrawingTool::NalgoMeasure {
-                let label = measure_label(s.value(0), s.value(1), s.bars, decimals);
+            if s.tool == DrawingTool::Measure {
+                let label = measure_label(s.locale, s.value(0), s.value(1), s.bars, decimals);
                 super::shapes::pill_over(out, label, a, b, super::shapes::way(s));
             }
         }
-        DrawingTool::NalgoEllipse => super::shapes::ellipse(out, a, b),
-        DrawingTool::NalgoTriangle => super::shapes::triangle(out, a, b, c),
-        DrawingTool::NalgoPriceRange => super::shapes::price_range(out, s, a, b),
-        DrawingTool::NalgoDateRange => super::shapes::date_range(out, s, a, b),
-        DrawingTool::NalgoCallout => {
+        DrawingTool::Ellipse => super::shapes::ellipse(out, a, b),
+        DrawingTool::Triangle => super::shapes::triangle(out, a, b, c),
+        DrawingTool::PriceRange => super::shapes::price_range(out, s, a, b),
+        DrawingTool::DateRange => super::shapes::date_range(out, s, a, b),
+        DrawingTool::Callout => {
             out.push(Prim::Line(a, b));
             out.push(Prim::Pill(s.text.unwrap_or("").to_owned(), b, Ink::Own));
         }
-        DrawingTool::NalgoGannFan => super::gann::fan(out, a, b, plot),
-        DrawingTool::NalgoGannBox => super::gann::square(out, a, b),
-        DrawingTool::NalgoLongPosition | DrawingTool::NalgoShortPosition => {
-            let long = s.tool == DrawingTool::NalgoLongPosition;
-            super::tools::position(out, long, (a, b, c), s.values, decimals);
+        DrawingTool::GannFan => super::gann::fan(out, a, b, plot),
+        DrawingTool::GannBox => super::gann::square(out, &s.locale.numbers, a, b),
+        DrawingTool::LongPosition | DrawingTool::ShortPosition => {
+            let long = s.tool == DrawingTool::LongPosition;
+            super::tools::position(out, long, (a, b, c), s);
         }
-        DrawingTool::NalgoArrow => super::tools::arrow(out, a, b),
+        DrawingTool::Arrow => super::tools::arrow(out, a, b),
         DrawingTool::FibonacciExtension => super::tools::fib_extension(out, (a, b, c), s),
         DrawingTool::AndrewsPitchfork => super::tools::pitchfork(out, (a, b, c), plot),
         DrawingTool::HorizontalStraightLine
         | DrawingTool::VerticalStraightLine
-        | DrawingTool::NalgoText
-        | DrawingTool::NalgoBrush
-        | DrawingTool::NalgoPath
-        | DrawingTool::NalgoArrowUp
-        | DrawingTool::NalgoArrowDown
-        | DrawingTool::NalgoAnchoredVwap
-        | DrawingTool::NalgoElliottImpulse
-        | DrawingTool::NalgoElliottCorrection
-        | DrawingTool::NalgoElliottTriangle
-        | DrawingTool::NalgoElliottDoubleCombo
-        | DrawingTool::NalgoElliottTripleCombo => {}
+        | DrawingTool::Text
+        | DrawingTool::Brush
+        | DrawingTool::Path
+        | DrawingTool::ArrowUp
+        | DrawingTool::ArrowDown
+        | DrawingTool::AnchoredVwap
+        | DrawingTool::ElliottImpulse
+        | DrawingTool::ElliottCorrection
+        | DrawingTool::ElliottTriangle
+        | DrawingTool::ElliottDoubleCombo
+        | DrawingTool::ElliottTripleCombo => {}
     }
 }
 
@@ -351,7 +365,7 @@ pub fn distance_to_segment(p: Point, a: Point, b: Point) -> f64 {
 
 /// Size of a pill for a text: its width and height.
 pub(super) fn pill_size(text: &str, text_size: f64) -> (f64, f64) {
-    let wide = text.chars().count() as f64 * text_size * crate::paint::GLYPH_ADVANCE;
+    let wide = text_width(text, text_size);
     (wide + 2.0 * PILL_PAD_PX, text_size + 9.0)
 }
 
@@ -365,7 +379,7 @@ pub fn pill_box(text: &str, at: Point, text_size: f64) -> Rect {
 /// inside a fill.
 pub fn hit(pieces: &[Prim], p: Point, tolerance: f64, text_size: f64) -> bool {
     let label = |text: &str, at: Point, align: Align| {
-        let w = text.len() as f64 * text_size * crate::paint::GLYPH_ADVANCE;
+        let w = text_width(text, text_size);
         let x = match align {
             Align::Left => at.x,
             Align::Center => at.x - w / 2.0,

@@ -1,7 +1,7 @@
 // Loads the chart engine and joins the indicator module to it. Each module keeps its own memory;
 // the functions the chart imports copy texts, bars and rows between the two.
 
-const INDICATOR_ABI = 1
+const INDICATOR_ABI = 2
 const NOT_LOADED = 0xffffffff
 const BAR_FIELDS = 6
 
@@ -98,9 +98,9 @@ class ChartModule {
           new Uint8Array(e.memory.buffer, e.nsl_text_ptr(), length),
         )
       },
-      sessions: (handle, times, count) => {
-        const [t] = this.#pass([times, count * 16])
-        this.#indicators.nsl_sessions(handle, t, count)
+      sessions: (handle, numbers, length, count) => {
+        const [n] = this.#pass([numbers, length * 8])
+        this.#indicators.nsl_sessions(handle, n, length, count)
       },
       run: (handle, bars, count, closed, rows, length) => {
         const [b] = this.#pass([bars, count * BAR_FIELDS * 8])

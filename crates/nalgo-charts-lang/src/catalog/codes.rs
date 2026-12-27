@@ -74,7 +74,7 @@ pub static DIAGNOSTICS: &[DiagnosticCode] = &[
     e("invalid_number", "A number that cannot be read."),
     e("invalid_tag", "A tag that is too long or not plain text."),
     e("invalid_time", "A time of day that is not HH:MM or HH:MM:SS within the day."),
-    e("invalid_timeframe", "A timeframe that is not tick, 1m to 375m, 1h, 2h, 1d, 1w or 1mo."),
+    e("invalid_timeframe", "A timeframe whose number is 0 or whose bars are longer than a hundred years."),
     e("leg_needs_member", "A leg kept per member is read outside a loop over its universe."),
     e("leg_scope_conflict", "A leg is used both inside and outside a loop over members."),
     e("lock_above_trigger", "`lock_profit` keeps more than the profit that arms it."),

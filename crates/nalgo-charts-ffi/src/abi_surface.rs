@@ -40,10 +40,27 @@ pub extern "C" fn nalgo_chart_set_indicator_colors(handle: *mut ChartHost, text_
     })
 }
 
+/// Sets the time zones from `shown` and then `exchange` pairs in the number input, each a moment in
+/// ms and the UTC offset in seconds from it on; without exchange pairs both are the same. 1 when
+/// taken, 0 when unreadable.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_zones(handle: *mut ChartHost, shown: u32, exchange: u32) -> u32 {
+    with(handle, 0, |h| {
+        u32::from(h.set_zones(len(shown), len(exchange)))
+    })
+}
+
 /// Sets the trading sessions from `count` open and close pairs in the number input.
 #[unsafe(no_mangle)]
 pub extern "C" fn nalgo_chart_set_sessions(handle: *mut ChartHost, count: u32) {
     with(handle, (), |h| h.set_sessions(len(count)));
+}
+
+/// Sets how many trades the forming bar holds, on a chart whose bars count them (`100t`); a loaded
+/// bar is taken to hold one.
+#[unsafe(no_mangle)]
+pub extern "C" fn nalgo_chart_set_trades(handle: *mut ChartHost, trades: u32) {
+    with(handle, (), |h| h.set_trades(trades));
 }
 
 /// Sets the running session's open time in ms; below zero or not finite clears it.
@@ -155,6 +172,7 @@ mod tests {
         assert_eq!(nalgo_chart_remove_indicator(h, 3), 0);
         assert_eq!(nalgo_chart_set_indicator_visible(h, 3, 1), 0);
         nalgo_chart_set_sessions(h, 1);
+        nalgo_chart_set_trades(h, 1);
         nalgo_chart_set_session_open(h, 1.0);
         assert_eq!(nalgo_chart_set_bands(h, 3), 0);
         assert_eq!(nalgo_chart_set_terms(h, 3), 0);

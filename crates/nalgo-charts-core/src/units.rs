@@ -3,7 +3,7 @@
 //! knows no currency of its own.
 
 use crate::json::Json;
-use crate::number::price;
+use crate::locale::Numbers;
 use crate::scale::{Reading, Reads};
 
 /// Longest text before or after a number, in characters.
@@ -23,30 +23,6 @@ pub enum UnitKind {
     Relative,
 }
 
-/// How the digits of a number are grouped.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Grouping {
-    /// `1234567`.
-    #[default]
-    None,
-    /// `1,234,567`.
-    Thousands,
-    /// `12,34,567`.
-    Indian,
-}
-
-/// How large volumes are shortened.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ShortForm {
-    /// In full.
-    None,
-    /// Thousand, lakh and crore.
-    #[default]
-    Indian,
-    /// Thousand, million and billion.
-    Western,
-}
-
 /// A unit prices read in.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unit {
@@ -60,10 +36,6 @@ pub struct Unit {
     pub prefix: String,
     /// After the number.
     pub suffix: String,
-    /// Digit grouping.
-    pub grouping: Grouping,
-    /// Volumes in the legend.
-    pub short_form: ShortForm,
 }
 
 impl Default for Unit {
@@ -74,8 +46,6 @@ impl Default for Unit {
             decimals: None,
             prefix: String::new(),
             suffix: String::new(),
-            grouping: Grouping::None,
-            short_form: ShortForm::Indian,
         }
     }
 }
@@ -109,24 +79,6 @@ impl Unit {
             decimals,
             prefix: affix("prefix")?,
             suffix: affix("suffix")?,
-            grouping: match raw
-                .optional("grouping", |v| v.text().map(str::to_owned))?
-                .as_deref()
-            {
-                None | Some("none") => Grouping::None,
-                Some("thousands") => Grouping::Thousands,
-                Some("indian") => Grouping::Indian,
-                Some(_) => return None,
-            },
-            short_form: match raw
-                .optional("short_form", |v| v.text().map(str::to_owned))?
-                .as_deref()
-            {
-                None | Some("indian") => ShortForm::Indian,
-                Some("western") => ShortForm::Western,
-                Some("none") => ShortForm::None,
-                Some(_) => return None,
-            },
         })
     }
 
@@ -135,9 +87,10 @@ impl Unit {
     pub fn reads(&self, base: f64) -> Option<Reads> {
         let (k, c) = match self.kind {
             UnitKind::Price => (self.rate, 0.0),
-            _ if base <= 0.0 || !base.is_finite() => return None,
+            _ if !base.is_finite() => return None,
             UnitKind::Change => (self.rate, -self.rate * base),
-            UnitKind::Relative => (self.rate / base, -self.rate),
+            UnitKind::Relative if base == 0.0 => return None,
+            UnitKind::Relative => (self.rate / base.abs(), -self.rate * base.signum()),
         };
         Some(Reads {
             kind: Reading::Unit,
@@ -157,56 +110,23 @@ impl Unit {
     }
 
     /// Appends a number already in this unit.
-    pub fn push(&self, out: &mut String, value: f64, decimals: usize) {
-        let text = price(value.abs(), decimals);
+    pub fn push(&self, out: &mut String, numbers: &Numbers, value: f64, decimals: usize) {
+        let text = numbers.text(value.abs(), decimals);
         // A value that rounds to zero carries no sign
-        let zero = text.bytes().all(|b| matches!(b, b'0' | b'.'));
+        let zero = !text.bytes().any(|b| matches!(b, b'1'..=b'9'));
         if value < 0.0 && !zero {
             out.push('-');
         } else if self.is_change() && !zero {
             out.push('+');
         }
         out.push_str(&self.prefix);
-        push_grouped(out, &text, self.grouping);
+        out.push_str(&text);
         out.push_str(&self.suffix);
     }
 
     /// Appends a quoted price in this unit, for a unit that measures prices.
-    pub fn push_price(&self, out: &mut String, quoted: f64, price_decimals: usize) {
-        self.push(out, quoted * self.rate, self.decimals(price_decimals));
-    }
-
-    /// A volume in the unit's short form.
-    pub fn volume(&self, v: f64) -> String {
-        let steps: &[(f64, usize, &str)] = match self.short_form {
-            ShortForm::None => &[],
-            ShortForm::Indian => &[(1.0e7, 2, "Cr"), (1.0e5, 2, "L"), (1.0e3, 1, "K")],
-            ShortForm::Western => &[(1.0e9, 2, "B"), (1.0e6, 2, "M"), (1.0e3, 1, "K")],
-        };
-        match steps.iter().find(|(from, _, _)| v.abs() >= *from) {
-            Some((by, decimals, name)) => price(v / by, *decimals) + name,
-            None => {
-                let mut out = String::new();
-                push_grouped(&mut out, &price(v, 0), self.grouping);
-                out
-            }
-        }
-    }
-}
-
-fn push_grouped(out: &mut String, text: &str, grouping: Grouping) {
-    let whole = text.find('.').unwrap_or(text.len());
-    for (i, c) in text.chars().enumerate() {
-        let left = whole.saturating_sub(i);
-        let split = match grouping {
-            Grouping::None => false,
-            Grouping::Thousands => left % 3 == 0,
-            Grouping::Indian => left == 3 || (left > 3 && left % 2 == 1),
-        };
-        if i > 0 && left > 0 && split {
-            out.push(',');
-        }
-        out.push(c);
+    pub fn push_price(&self, out: &mut String, numbers: &Numbers, quoted: f64, decimals: usize) {
+        self.push(out, numbers, quoted * self.rate, self.decimals(decimals));
     }
 }
 
@@ -216,28 +136,8 @@ mod tests {
 
     fn written(unit: &Unit, value: f64, decimals: usize) -> String {
         let mut out = String::new();
-        unit.push(&mut out, value, decimals);
+        unit.push(&mut out, &Numbers::default(), value, decimals);
         out
-    }
-
-    #[test]
-    fn digits_group_the_indian_and_the_western_way() {
-        let of = |grouping| Unit {
-            grouping,
-            ..Unit::default()
-        };
-        assert_eq!(written(&of(Grouping::None), 12_345_678.5, 2), "12345678.50");
-        assert_eq!(
-            written(&of(Grouping::Indian), 12_345_678.5, 2),
-            "1,23,45,678.50"
-        );
-        assert_eq!(written(&of(Grouping::Indian), 123_456.0, 0), "1,23,456");
-        assert_eq!(written(&of(Grouping::Indian), 999.0, 0), "999");
-        assert_eq!(
-            written(&of(Grouping::Thousands), 1_234_567.0, 0),
-            "1,234,567"
-        );
-        assert_eq!(written(&of(Grouping::Thousands), 123.25, 2), "123.25");
     }
 
     #[test]
@@ -258,29 +158,11 @@ mod tests {
     }
 
     #[test]
-    fn volumes_shorten_the_way_the_unit_says() {
-        let of = |short_form| Unit {
-            short_form,
-            grouping: Grouping::Thousands,
-            ..Unit::default()
-        };
-        assert_eq!(of(ShortForm::Indian).volume(2_500_000.0), "25.00L");
-        assert_eq!(of(ShortForm::Western).volume(2_500_000.0), "2.50M");
-        assert_eq!(of(ShortForm::Western).volume(3.1e9), "3.10B");
-        assert_eq!(of(ShortForm::None).volume(2_500_000.0), "2,500,000");
-        assert_eq!(of(ShortForm::Indian).volume(12_500.0), "12.5K");
-    }
-
-    #[test]
     fn a_unit_reads_from_json_or_is_refused_whole() {
         let read = |text: &str| Unit::from_json(&Json::parse(text).unwrap());
-        let unit = read(
-            r#"{"kind":"relative","rate":10000,"decimals":1,"suffix":" bp","grouping":"indian","short_form":"western"}"#,
-        )
-        .unwrap();
+        let unit = read(r#"{"kind":"relative","rate":10000,"decimals":1,"suffix":" bp"}"#).unwrap();
         assert_eq!(unit.kind, UnitKind::Relative);
         assert_eq!(unit.decimals, Some(1));
-        assert_eq!(unit.short_form, ShortForm::Western);
         assert_eq!(read("{}"), Some(Unit::default()));
         for bad in [
             r#"{"rate":0}"#,
@@ -288,7 +170,6 @@ mod tests {
             r#"{"kind":"volume"}"#,
             r#"{"decimals":12}"#,
             r#"{"prefix":"far too long"}"#,
-            r#"{"grouping":"roman"}"#,
         ] {
             assert_eq!(read(bad), None, "{bad}");
         }
@@ -304,7 +185,14 @@ mod tests {
         let reads = change.reads(100.0).unwrap();
         assert_eq!(reads.of(101.5), 30.0);
         assert_eq!(reads.price(30.0), 101.5);
-        assert_eq!(change.reads(0.0), None);
-        assert!(Unit::default().reads(0.0).is_some());
+        assert!(change.reads(0.0).is_some_and(|r| r.of(1.5) == 30.0));
+        let relative = Unit {
+            kind: UnitKind::Relative,
+            rate: 100.0,
+            ..Unit::default()
+        };
+        assert_eq!(relative.reads(0.0), None);
+        let below = relative.reads(-10.0).unwrap();
+        assert_eq!((below.of(-10.0), below.of(-5.0)), (0.0, 50.0));
     }
 }

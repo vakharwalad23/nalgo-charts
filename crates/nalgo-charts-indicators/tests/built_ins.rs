@@ -6,6 +6,7 @@ use nalgo_charts_indicators::{BUILT_INS, built_in};
 use nalgo_charts_lang::chart::{ChartSummary, summary};
 use nalgo_charts_lang::tree::Placement;
 use nalgo_charts_lang::{Context, InputValues, Limits, check_text, print};
+use nalgo_charts_time::{DAY_MS, Timestamp};
 
 fn drawn(id: &str) -> ChartSummary {
     let text = built_in(id).unwrap_or_else(|| panic!("no {id}")).text;
@@ -59,16 +60,13 @@ fn summaries_say_where_and_what_a_built_in_draws() {
 fn bars() -> Vec<nalgo_charts_lang::chart::ChartBar> {
     let mut out = Vec::new();
     for day in 0..5_i64 {
-        let open = nalgo_charts_time::Timestamp::from_utc_datetime(
-            nalgo_charts_time::date(2026, 10, 5).at(3, 45, 0, 0),
-        )
-        .unwrap()
-            + nalgo_charts_time::days(day);
+        // From 2026-10-05 03:45 UTC
+        let open = Timestamp::from_ms(1_791_171_900_000 + day * DAY_MS).unwrap();
         for i in 0..75_i64 {
             let x = (day * 75 + i) as f64;
             let c = 100.0 + 10.0 * (x / 17.0).sin() + x * 0.01;
             out.push(nalgo_charts_lang::chart::ChartBar {
-                time: open + nalgo_charts_time::SignedDuration::from_mins(5 * i),
+                time: open.plus_seconds(300 * i),
                 open: c - 0.3,
                 high: c + 1.0 + (x / 5.0).cos().abs(),
                 low: c - 1.0,

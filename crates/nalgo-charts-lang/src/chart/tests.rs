@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use nalgo_charts_time::{Date, Timestamp};
+use nalgo_charts_time::{DAY_MS, Date, Zone};
 
 use super::*;
 use crate::compile::{Context, InputValues, Limits, check_text_in};
@@ -24,18 +24,15 @@ fn minute() -> Timeframe {
     Timeframe::Minutes { n: 1 }
 }
 
-// Minute bars from 09:15 IST on a Monday, closing 100, 101, ...
+// Minute bars from 09:15 on a Monday, closing 100, 101, ...
 fn bars(n: usize, from_minute: i64) -> Vec<ChartBar> {
-    let open = Timestamp::from_local(
-        Date::new(2026, 10, 5).ok().unwrap().at(9, 15, 0, 0),
-        sessions::ist(),
-    )
-    .unwrap();
+    let monday = Date::new(2026, 10, 5).unwrap();
+    let open = Zone::UTC.moment(monday, 9 * 3_600 + 15 * 60);
     (0..n)
         .map(|i| {
             let c = 100.0 + i as f64;
             ChartBar {
-                time: open + nalgo_charts_time::SignedDuration::from_mins(from_minute + i as i64),
+                time: open.plus_seconds((from_minute + i as i64) * 60),
                 open: c - 0.5,
                 high: c + 1.0,
                 low: c - 1.0,
@@ -122,21 +119,18 @@ fn markers_fills_and_backgrounds_fill_their_slots() {
 fn daily_vars_reset_at_each_session_and_time_reads_the_bar() {
     let text = "indicator \"t\"\nvar n = 0 daily\non bar chart\n  set n = n + 1\nend\nplot n \"n\"\nplot minutes_since_open() \"m\"\n";
     // The calendar's table gives the minutes since 09:15 on both days
-    let day = |d: i8| {
-        let at = |h: i8, m: i8| {
-            Timestamp::from_local(
-                Date::new(2026, 10, d).ok().unwrap().at(h, m, 0, 0),
-                sessions::ist(),
-            )
-            .unwrap()
+    let day = |d: u8| {
+        let at = |h: i64, m: i64| {
+            let date = Date::new(2026, 10, d).unwrap();
+            Zone::UTC.moment(date, h * 3_600 + m * 60).ms()
         };
-        SessionDay::from_times(at(9, 15), at(15, 30))
+        (at(9, 15), at(15, 30))
     };
-    let table = Sessions::new(vec![day(5), day(6)]);
+    let table = Sessions::new(Zone::UTC, &[day(5), day(6)]);
     let mut r = ChartRunner::new(program(text, minute()), minute(), table).unwrap();
     let mut b = bars(2, 0);
     let mut next = bars(1, 0);
-    next[0].time += nalgo_charts_time::days(1);
+    next[0].time = next[0].time.plus_ms(DAY_MS);
     b.extend(next);
     let out = r.run(&b, 3);
     assert_eq!([out[0], out[4], out[8]], [1.0, 2.0, 1.0], "{out:?}");

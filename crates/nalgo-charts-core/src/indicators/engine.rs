@@ -5,6 +5,8 @@
 use std::fmt::Debug;
 
 use super::plan::Plan;
+use nalgo_charts_time::Zone;
+
 use crate::bars::Bar;
 
 /// Why an indicator cannot run on the chart.
@@ -50,9 +52,9 @@ pub trait IndicatorEngine: Debug + Send + Sync {
 
 /// Computes one indicator's rows, one of `Plan::width` numbers per bar; a missing value is NaN.
 pub trait IndicatorRunner: Debug + Send {
-    /// Sets the trading sessions from open and close times in milliseconds; the next `run` uses
-    /// them.
-    fn set_sessions(&mut self, sessions: &[(i64, i64)]);
+    /// Sets the trading sessions from open and close times in milliseconds and the exchange's time
+    /// zone, which dates them; the next `run` uses them.
+    fn set_sessions(&mut self, sessions: &[(i64, i64)], zone: &Zone);
 
     /// Starts over and appends a row per bar: the first `closed` bars close, the rest form.
     fn run(&mut self, bars: &[Bar], closed: usize, rows: &mut Vec<f64>);

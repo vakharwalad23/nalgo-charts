@@ -284,15 +284,10 @@ impl Compiler<'_> {
     }
 
     fn declare_series(&mut self, name: &str, source: &str, timeframe: Timeframe, span: Span) {
-        let valid = match timeframe {
-            Timeframe::Minutes { n } => (1..=375).contains(&n),
-            Timeframe::Hours { n } => (1..=6).contains(&n),
-            Timeframe::Tick | Timeframe::Day | Timeframe::Week | Timeframe::Month => true,
-        };
-        if !valid {
+        if !timeframe.is_valid() {
             self.error(
                 "invalid_timeframe",
-                "minutes run from 1m to 375m and hours from 1h to 6h",
+                format!("a timeframe is {}", Timeframe::WRITTEN),
                 span,
             );
         }

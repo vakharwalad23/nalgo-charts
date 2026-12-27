@@ -25,7 +25,7 @@ fn chart(volume: fn(usize) -> f64) -> Chart {
     c.load(bars, true);
     c.set_drawings(vec![SavedDrawing {
         id: "v".into(),
-        tool: DrawingTool::NalgoAnchoredVwap,
+        tool: DrawingTool::AnchoredVwap,
         points: vec![DrawingPoint {
             timestamp: OPEN + 20 * MIN,
             value: 50.0,

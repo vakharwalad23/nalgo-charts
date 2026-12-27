@@ -2,6 +2,7 @@
 
 use super::geometry::{Prim, Sketch, extend};
 use super::tool::DrawingTool;
+use crate::number::within;
 use crate::paint::{Align, Point, Rect};
 
 /// Gap between a label and the line under it, in pixels.
@@ -37,7 +38,7 @@ fn place(s: &Sketch<'_>) -> Option<(Point, Align)> {
             let end = if b.x >= a.x { plot.right() } else { plot.x };
             above(a, Point::new(end, a.y), plot)
         }
-        DrawingTool::Segment | DrawingTool::NalgoArrow => above(a, b, plot),
+        DrawingTool::Segment | DrawingTool::Arrow => above(a, b, plot),
         DrawingTool::RayLine => between(a, b, plot, true),
         DrawingTool::StraightLine
         | DrawingTool::ParallelStraightLine
@@ -88,10 +89,8 @@ fn above(a: Point, b: Point, plot: Rect) -> Option<(Point, Align)> {
     } else {
         (left, Align::Left)
     };
-    let x = end.x.clamp(
-        plot.x + INSET_PX,
-        (plot.right() - INSET_PX).max(plot.x + INSET_PX),
-    );
+    let first = plot.x + INSET_PX;
+    let x = within(end.x, first, (plot.right() - INSET_PX).max(first));
     Some((Point::new(x, under_top(end.y, plot)), align))
 }
 

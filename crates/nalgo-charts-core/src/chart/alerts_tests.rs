@@ -4,9 +4,10 @@ use super::super::events::{Key, Modifiers, Pointer, PointerKind, PointerType};
 use super::*;
 use crate::bars::Bar;
 use crate::paint::Recorder;
+use crate::trading::InstrumentTerms;
 
 const MIN: i64 = 60_000;
-// 2026-10-16 09:15 IST
+// 2026-10-16 03:45 UTC
 const OPEN: i64 = 1_792_122_300_000;
 
 fn chart() -> Chart {
@@ -50,6 +51,13 @@ fn y_of(c: &Chart, price: f64) -> f64 {
     c.frame().price.y_of(price)
 }
 
+fn twentieths() -> InstrumentTerms {
+    InstrumentTerms {
+        tick_size: dec!(0.05),
+        ..InstrumentTerms::default()
+    }
+}
+
 #[test]
 fn alerts_are_set_replaced_removed_and_bounded() {
     let mut c = chart();
@@ -58,7 +66,6 @@ fn alerts_are_set_replaced_removed_and_bounded() {
     assert_eq!(c.alerts().len(), 1);
     assert_eq!(c.alerts()[0].price, dec!(24515));
     assert!(!c.set_alert("", "x", dec!(1), false));
-    assert!(!c.set_alert("b", "x", dec!(0), false));
     assert!(!c.set_alert(&"x".repeat(65), "x", dec!(1), false));
     assert!(c.set_alert("long", &"L".repeat(80), dec!(24500), false));
     assert_eq!(c.alerts()[1].label.chars().count(), 32);
@@ -117,6 +124,7 @@ fn an_ignored_trade_fires_nothing() {
 #[test]
 fn dragging_an_alert_moves_it_to_the_tick_grid_and_rearms_it() {
     let mut c = chart();
+    c.set_terms(twentieths());
     c.set_alert("a", "Above", dec!(24510), true);
     let y = y_of(&c, 24_510.0);
     assert!(press(&mut c, PointerKind::Down, y + 2.0).redraw);
@@ -171,6 +179,7 @@ fn removing_the_dragged_alert_ends_the_drag() {
 #[test]
 fn alt_a_asks_for_an_alert_at_the_crosshair() {
     let mut c = chart();
+    c.set_terms(twentieths());
     assert!(c.key(&alt_a()).events.is_empty());
     let y = y_of(&c, 24_507.01);
     press(&mut c, PointerKind::Move, y);
@@ -197,7 +206,7 @@ fn alerts_draw_a_line_a_label_and_an_axis_tag() {
     c.render(&mut r);
     let texts = r.texts();
     assert!(texts.contains(&"Above 24510"));
-    assert!(texts.contains(&"24510.00"));
+    assert!(texts.contains(&"24,510.00"));
     c.set_alert("a", "", dec!(30000), false);
     let mut r = Recorder::default();
     c.render(&mut r);
@@ -240,12 +249,12 @@ fn an_alert_tag_steps_off_the_last_price_tag() {
             .unwrap()
     };
     c.set_alert("near", "", dec!(24501), false);
-    let last = tag_y(&c, "24500.00");
-    let alert = tag_y(&c, "24501.00");
+    let last = tag_y(&c, "24,500.00");
+    let alert = tag_y(&c, "24,501.00");
     assert!((alert - last).abs() >= 18.0, "{alert} {last}");
     assert!(alert < last);
     c.set_alert("near", "", dec!(24499), false);
-    assert!(tag_y(&c, "24499.00") > tag_y(&c, "24500.00") + 17.9);
+    assert!(tag_y(&c, "24,499.00") > tag_y(&c, "24,500.00") + 17.9);
     c.set_alert("near", "", dec!(24520), false);
-    assert!((tag_y(&c, "24520.00") - y_of(&c, 24_520.0)).abs() < 1.0);
+    assert!((tag_y(&c, "24,520.00") - y_of(&c, 24_520.0)).abs() < 1.0);
 }

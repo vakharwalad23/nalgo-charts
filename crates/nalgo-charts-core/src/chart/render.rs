@@ -270,7 +270,8 @@ impl Chart {
                 &[Point::new(plot.x, y), Point::new(plot.right(), y)],
                 stroke,
             );
-            let (label, buttons) = crate::trading::button_rects(line, plot.right() - 4.0, y);
+            let (label, buttons) =
+                crate::trading::button_rects(line, &self.locale.words, plot.right() - 4.0, y);
             p.fill_round_rect(label, TAG_RADIUS, color);
             p.text(
                 &line.label,
@@ -296,7 +297,7 @@ impl Chart {
                     Stroke::solid(color, 1.0),
                 );
                 p.text(
-                    button.text(),
+                    self.locale.words.text(button.word()),
                     Point::new(r.x + r.width / 2.0, y),
                     TextStyle {
                         color,

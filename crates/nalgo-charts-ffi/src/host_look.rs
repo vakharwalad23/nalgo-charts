@@ -2,6 +2,7 @@
 
 use nalgo_charts_core::chart::{ChartType, Look, Quote};
 use nalgo_charts_core::json::Json;
+use nalgo_charts_core::locale::Locale;
 use nalgo_charts_core::scale::ScaleMode;
 
 use super::{ChartHost, Flags};
@@ -52,8 +53,21 @@ impl ChartHost {
         true
     }
 
-    /// Sets the best bid and ask and the previous close; a value that is not finite or not above
-    /// zero has no level. True when the chart needs drawing again.
+    /// Takes the locale document in the text input. False, with the locale kept, when a field of
+    /// it is unreadable.
+    pub fn set_locale(&mut self, len: usize) -> bool {
+        let Some(locale) = self
+            .text_value(len)
+            .and_then(Json::parse)
+            .and_then(|doc| Locale::from_json(&doc))
+        else {
+            return false;
+        };
+        self.chart.set_locale(locale);
+        true
+    }
+
+    /// Sets the best bid and ask and the previous close; a value that is not finite has no level. True when the chart needs drawing again.
     pub fn set_quote(&mut self, bid: f64, ask: f64, previous_close: f64) -> bool {
         self.chart.set_quote(Quote {
             bid: Some(bid),

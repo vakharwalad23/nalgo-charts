@@ -32,8 +32,8 @@ fn unusable_drawings_are_refused() {
         json!({"id": "a", "tool": "spline", "points": [point, point]}),
         json!({"id": "a", "tool": "segment", "points": [point]}),
         json!({"id": "a", "tool": "segment", "points": [point, {"timestamp": 1}]}),
-        json!({"id": "a", "tool": "nalgoText", "points": [point], "text": "  "}),
-        json!({"id": "a", "tool": "nalgoText", "points": [point]}),
+        json!({"id": "a", "tool": "text", "points": [point], "text": "  "}),
+        json!({"id": "a", "tool": "text", "points": [point]}),
         json!([1, 2]),
     ];
     for raw in &cases {
@@ -44,7 +44,7 @@ fn unusable_drawings_are_refused() {
 #[test]
 fn notes_are_cut_to_the_longest_kept_text() {
     let raw = json!({
-        "id": "n", "tool": "nalgoText",
+        "id": "n", "tool": "text",
         "points": [{"timestamp": 1, "value": 2}],
         "text": "a".repeat(200),
     });
@@ -69,7 +69,7 @@ fn every_tool_has_a_name_and_a_point_count() {
 #[test]
 fn a_style_and_a_lock_are_kept_and_a_bad_style_falls_back() {
     let raw = json!({
-        "id": "s", "tool": "nalgoEllipse",
+        "id": "s", "tool": "ellipse",
         "points": [{"timestamp": 1, "value": 2}, {"timestamp": 3, "value": 4}],
         "style": {"color": "#11223344", "width": 3, "dash": "dotted", "fill": false, "labels": true},
         "locked": true,
@@ -97,5 +97,5 @@ fn a_line_keeps_its_label_and_a_measure_drops_one() {
     let line = label(stored("segment", "R3 1249.45"));
     assert_eq!(line.as_deref(), Some("R3 1249.45"));
     assert_eq!(label(stored("segment", " ")), None);
-    assert_eq!(label(stored("nalgoMeasure", "R3")), None);
+    assert_eq!(label(stored("measure", "R3")), None);
 }

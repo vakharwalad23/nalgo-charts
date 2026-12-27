@@ -302,16 +302,16 @@ impl Indicator for Levels {
 /// `range_high(series, first)` and `range_low(series, first)`: the opening range.
 #[derive(Clone, Debug)]
 pub(crate) struct Range {
-    first: i64,
+    first_ms: i64,
     high: bool,
     sessions: Sessions,
     extreme: Option<f64>,
 }
 
 impl Range {
-    pub(crate) fn new(first: i64, high: bool) -> Self {
+    pub(crate) fn new(first_ms: i64, high: bool) -> Self {
         Self {
-            first,
+            first_ms,
             high,
             sessions: Sessions::default(),
             extreme: None,
@@ -328,7 +328,7 @@ impl Indicator for Range {
         if self.sessions.update(bar) {
             self.extreme = None;
         }
-        if bar.open_offset < self.first {
+        if bar.open_offset < self.first_ms {
             let x = if self.high { bar.high } else { bar.low };
             self.extreme = Some(match self.extreme {
                 Some(e) if self.high => e.max(x),
@@ -336,7 +336,7 @@ impl Indicator for Range {
                 None => x,
             });
         }
-        let ready = bar.close_offset >= self.first && self.sessions.today().is_some();
+        let ready = bar.close_offset >= self.first_ms && self.sessions.today().is_some();
         set(out, 0, if ready { self.extreme } else { None });
     }
 }

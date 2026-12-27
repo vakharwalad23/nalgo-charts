@@ -113,37 +113,14 @@ fn a_percent_scale_labels_the_change_from_its_base() {
         Scale::fit(190.0, 220.0, 0.0, 400.0).y_of(205.0)
     );
     let (ticks, decimals) = s.ticks();
-    let mut text = String::new();
-    let labels: Vec<String> = ticks
-        .iter()
-        .map(|t| {
-            text.clear();
-            s.label(*t, decimals as usize, &mut text);
-            text.clone()
-        })
-        .collect();
-    assert!(labels.iter().all(|l| l.ends_with('%')), "{labels:?}");
-    assert!(labels.iter().any(|l| l.starts_with('+')), "{labels:?}");
-    assert!(labels.iter().any(|l| l.starts_with('-')), "{labels:?}");
-    assert!(labels.contains(&format!(
-        "{:.decimals$}%",
-        0.0,
-        decimals = decimals as usize
-    )));
-    text.clear();
-    s.label(203.0, 2, &mut text);
-    assert_eq!(text, "+1.50%");
-    text.clear();
-    s.label(199.999_99, 2, &mut text);
-    assert_eq!(text, "0.00%");
+    assert!(decimals <= 2 && ticks.iter().any(|t| s.reads.of(*t).abs() < 1e-9));
+    assert!((s.reads.of(203.0) - 1.5).abs() < 1e-9);
     let no_base = Scale {
         base: 0.0,
         reads: Reads::of_mode(ScaleMode::Percent, 0.0),
         ..s
     };
-    text.clear();
-    no_base.label(203.0, 2, &mut text);
-    assert_eq!(text, "203.00");
+    assert_eq!(no_base.reads.of(203.0), 203.0);
     assert_eq!(
         no_base.ticks(),
         Scale::fit(190.0, 220.0, 0.0, 400.0).ticks()

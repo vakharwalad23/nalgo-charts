@@ -10,7 +10,7 @@ use crate::bars::Bar;
 pub struct Pivot {
     /// Bar index of the extreme.
     pub index: u64,
-    /// Bar open time of the extreme, Unix seconds.
+    /// Bar open time of the extreme, Unix milliseconds.
     pub time: i64,
     /// The high or low.
     pub price: f64,
@@ -86,7 +86,7 @@ impl Zigzag {
 
     /// Takes a closed bar and the ATR after it; returns a pivot it confirmed.
     pub(crate) fn update(&mut self, index: u64, bar: &Bar, atr: Option<f64>) -> Option<Pivot> {
-        // A bar with no range (a circuit lock) neither sets nor confirms an extreme
+        // A bar with no range (a single print) neither sets nor confirms an extreme
         if bar.high <= bar.low {
             return None;
         }
@@ -167,7 +167,9 @@ mod tests {
     fn run(z: &mut Zigzag, bars: &[(f64, f64)]) -> Vec<Pivot> {
         bars.iter()
             .enumerate()
-            .filter_map(|(i, (h, l))| z.update(i as u64, &bar(i as i64 * 60, *h, *l), Some(1.0)))
+            .filter_map(|(i, (h, l))| {
+                z.update(i as u64, &bar(i as i64 * 60_000, *h, *l), Some(1.0))
+            })
             .collect()
     }
 
