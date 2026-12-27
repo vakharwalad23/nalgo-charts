@@ -11,7 +11,8 @@ import {
 } from '@angular/core'
 
 import type { Chart } from './chart.js'
-import { mountChart, type ChartProps, type MountedChart } from './mount.js'
+import type { MountedChart } from './follow.js'
+import { mountChart, type ChartProps } from './mount.js'
 
 /** A chart as an Angular component, as large as its element. */
 @Component({
@@ -30,7 +31,7 @@ export class NalgoChart {
 
   constructor() {
     const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef)
-    let mounted: MountedChart | null = null
+    let mounted: MountedChart<ChartProps> | null = null
     const all = (): ChartProps => {
       const options = this.options()
       return {

@@ -1,10 +1,10 @@
 // How each option reaches the module.
 
 import { chartLocale } from '../wasm/locale.mjs'
-import { zoneOffsets } from '../wasm/zone.mjs'
+import { colorWord } from './color.js'
 import type { Engine } from './engine.js'
 import { decimal, MAGNETS, SCALES, TYPES, type ChartOptions } from './options.js'
-import { colorWord, darkTheme, lightTheme, type Theme } from './theme.js'
+import { darkTheme, lightTheme, type Theme } from './theme.js'
 
 /** The options with a value for each. */
 export type AllOptions = Required<ChartOptions>
@@ -22,14 +22,6 @@ export const themeWords = (theme: AllOptions['theme']): ThemeWords => {
   return all.map(colorWord) as ThemeWords
 }
 
-const zones = new Map<string, Float64Array>()
-
-const offsets = (zone: string): Float64Array => {
-  let pairs = zones.get(zone)
-  if (!pairs) zones.set(zone, (pairs = zoneOffsets(zone)))
-  return pairs
-}
-
 const UTC = 'UTC'
 
 // By the options a call reads. The bars, the timeframe and the
@@ -40,14 +32,7 @@ export const SETTERS: readonly [
 ][] = [
   [
     ['zone', 'exchangeZone'],
-    (engine, { zone, exchangeZone }) => {
-      const shown = offsets(zone ?? UTC)
-      const exchange = exchangeZone === null ? new Float64Array(0) : offsets(exchangeZone)
-      const to = engine.numbers(shown.length + exchange.length)
-      to.set(shown)
-      to.set(exchange, shown.length)
-      engine.x.nalgo_chart_set_zones(engine.h, shown.length / 2, exchange.length / 2)
-    },
+    (engine, { zone, exchangeZone }) => engine.setZones(zone ?? UTC, exchangeZone),
   ],
   [
     ['locale', 'words'],
@@ -81,7 +66,7 @@ export const SETTERS: readonly [
   [
     ['sessions'],
     (engine, { sessions }) => {
-      engine.numbers(sessions.length * 2).set(sessions.flat())
+      engine.numbers(sessions.length * 2, (to) => to.set(sessions.flat()))
       engine.x.nalgo_chart_set_sessions(engine.h, sessions.length)
     },
   ],

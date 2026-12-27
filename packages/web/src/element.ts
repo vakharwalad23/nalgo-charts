@@ -1,6 +1,7 @@
 import type { Chart } from './chart.js'
 import { EVENT_NAMES } from './events.js'
-import { mountChart, type ChartProps, type MountedChart } from './mount.js'
+import type { MountedChart } from './follow.js'
+import { mountChart, type ChartProps } from './mount.js'
 import type { ChartType, ScaleMode } from './options.js'
 
 export type { Chart } from './chart.js'
@@ -45,7 +46,7 @@ const elementClass = (): CustomElementConstructor =>
     static readonly observedAttributes = Object.keys(ATTRIBUTES)
 
     #options: ChartProps = {}
-    #mounted: MountedChart | null = null
+    #mounted: MountedChart<ChartProps> | null = null
     #chart: Chart | null = null
 
     get options(): ChartProps {

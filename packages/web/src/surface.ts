@@ -3,7 +3,7 @@
 import { CanvasPainter } from './canvas.js'
 import type { Engine } from './engine.js'
 import { GlPainter } from './gl.js'
-import type { CreateOptions } from './options.js'
+import type { CreateOptions } from './chart.js'
 import { supplyWords } from './words.js'
 
 const READY = 1

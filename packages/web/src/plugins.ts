@@ -1,7 +1,7 @@
-import type { ChartExports } from './engine.js'
+import type { ChartCalls } from './calls.js'
+import { colorWord } from './color.js'
 import { decimal, type Bars } from './options.js'
 import { cell, Part } from './part.js'
-import { colorWord } from './theme.js'
 
 /** The plugins by name. */
 export type PluginName =
@@ -18,7 +18,7 @@ export type PluginName =
   | 'trading'
 
 /** An export each plugin has, which tells whether a build holds it. */
-export const PLUGINS: Readonly<Record<PluginName, keyof ChartExports>> = {
+export const PLUGINS: Readonly<Record<PluginName, keyof ChartCalls>> = {
   renko: 'nalgo_chart_brick_size',
   sessions: 'nalgo_chart_set_bands',
   'volume-profile': 'nalgo_chart_set_volume_profile',

@@ -1,5 +1,5 @@
-import type { Diagnostic, IndicatorCheck, WasmSource } from '../wasm/nalgo_chart.mjs'
-import { Part, type PluginHost } from './part.js'
+import type { Diagnostic, IndicatorCheck } from '../wasm/nalgo_chart.mjs'
+import { Part } from './part.js'
 
 /** Why a chart refused an indicator. */
 export class IndicatorError extends Error {
@@ -26,16 +26,9 @@ export interface IndicatorSettings {
 
 /** Indicators over the bars and in panes of their own. */
 export class Indicators extends Part {
-  readonly #source: WasmSource | undefined
-
-  constructor(host: PluginHost, source: WasmSource | undefined) {
-    super(host)
-    this.#source = source
-  }
-
   /** Loads the indicator language, which `set` does by itself. */
   async load(): Promise<void> {
-    await this.host.engine.module.loadIndicators(this.#source)
+    await this.host.engine.loadIndicators()
   }
 
   /**
@@ -64,8 +57,7 @@ export class Indicators extends Part {
   /** What a text would draw, its inputs and its errors, without showing it. */
   async check(source: string, inputs: IndicatorSettings['inputs'] = {}): Promise<IndicatorCheck> {
     await this.load()
-    const { module } = this.host.engine
-    return module.check(source, { inputs, timeframe: this.host.timeframe })
+    return this.host.engine.check(source, { inputs, timeframe: this.host.timeframe })
   }
 
   /** Takes an indicator off; false when there is none of that id. */

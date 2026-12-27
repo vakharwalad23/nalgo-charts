@@ -2,7 +2,8 @@ import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef, toRaw, watc
 import type { PropType } from 'vue'
 
 import type { Chart } from './chart.js'
-import { mountChart, type ChartProps, type MountedChart } from './mount.js'
+import type { MountedChart } from './follow.js'
+import { mountChart, type ChartProps } from './mount.js'
 
 // Without Vue's proxies around them: reading ten thousand bars through one is slow
 const plain = (options: ChartProps): ChartProps =>
@@ -22,7 +23,7 @@ export const NalgoChart = defineComponent({
   setup(props, { emit, expose }) {
     const box = shallowRef<HTMLElement | null>(null)
     const chart = shallowRef<Chart | null>(null)
-    let mounted: MountedChart | null = null
+    let mounted: MountedChart<ChartProps> | null = null
     const all = (): ChartProps => {
       const options = plain(props.options)
       return {
