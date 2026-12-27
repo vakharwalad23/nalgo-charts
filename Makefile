@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -44,13 +44,20 @@ check-lints-published:
 check-licenses:
 	cargo deny --log-level error check
 
+# The oldest Rust the crates promise to build with, taken from the manifest
+OLDEST = $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+
+check-oldest: ## the tests of the crates on the oldest Rust they support
+	rustup toolchain install $(OLDEST) --profile minimal --no-self-update
+	CARGO_TARGET_DIR=target/oldest cargo +$(OLDEST) test --workspace --all-features --locked
+
 # The types of the loader are all it needs of the modules, and the controls need those of the package
 check-web: ui-sources
 	mkdir -p packages/web/wasm
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
-	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
+	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' README.md '../../scripts/*.mjs'
 	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
-	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench '!bench/results'
+	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench demo '!bench/results'
 	node bench/report.mjs --check
 	cd packages/web && node_modules/.bin/ngc -p .
 	cd packages/web_ui && node_modules/.bin/tsc -p . --noEmit
@@ -126,11 +133,17 @@ web: wasm ## the npm package, in packages/web
 	rm -rf packages/web/dist packages/web/wasm
 	cp -R dist/wasm packages/web/wasm
 	cp LICENSE NOTICE packages/web/
+	node scripts/notices.mjs packages/web
 	cd packages/web && node_modules/.bin/ngc -p .
 
 web-ui: web ui-sources ## the npm package of the ready-made controls, in packages/web_ui
 	rm -rf packages/web_ui/dist
 	cd packages/web_ui && node_modules/.bin/tsc -p .
+
+demo: web-ui ## the demo site, in dist/demo, and a page that serves it
+	node demo/build.mjs
+	@echo "http://127.0.0.1:4180/demo/index.html"
+	ROOT=dist PORT=4180 node packages/web/test/server.mjs
 
 FLUTTER = packages/flutter
 
@@ -141,14 +154,15 @@ flutter: wasm flutter-sources ## the files the Flutter package holds beside its 
 flutter-sources:
 	mkdir -p $(FLUTTER)/wasm
 	cp LICENSE NOTICE $(FLUTTER)/
+	node scripts/notices.mjs $(FLUTTER)
 	cargo run -q -p nalgo-charts-indicators --example built_ins --locked -- dart > $(FLUTTER)/lib/src/built_ins.dart
 	cd $(FLUTTER) && dart format lib/src/built_ins.dart >/dev/null
 
 # The tables both UI packages draw from, as Dart and TypeScript
 ui-sources:
 	node scripts/ui-data.mjs
-	cp LICENSE NOTICE packages/flutter_ui/
-	cp LICENSE NOTICE packages/web_ui/
+	cp LICENSE packages/flutter_ui/
+	cp LICENSE packages/web_ui/
 	dart format --page-width=100 packages/flutter_ui/lib/src/data.dart >/dev/null
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
@@ -166,6 +180,11 @@ phone-app: flutter-sources ui-sources ## an app in build/phone with the librarie
 
 release-check: ## stop a release that is not tried on real devices, see docs/release.md
 	node scripts/release-check.mjs
+
+# The packages are tried first, so an open check does not hide a broken one
+release-dry-run: web-ui flutter ## pack every package, install each into an empty project, draw, then release-check
+	node scripts/release-dry-run.mjs
+	$(MAKE) --no-print-directory release-check
 
 # Leave the machine alone while it runs: the browser part opens windows
 bench: bench-engine bench-web ## every benchmark, saved and written into the docs; about 25 minutes

@@ -3,11 +3,13 @@ name = "nalgo-charts-lang"
 description = "The nalgo-charts indicator language: parser, checker, indicator functions and chart runner"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [dependencies]
 nalgo-charts-detect.workspace = true
@@ -22,6 +24,9 @@ default = ["docs"]
 docs = []
 # Reads and checks texts that start with `strategy`; no runner for them is part of this project
 strategy = []
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

@@ -3,11 +3,14 @@ name = "nalgo-charts-lang-wasm"
 description = "The nalgo-charts indicator language as a WebAssembly module"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -16,11 +16,13 @@ name too.
 
 `make wasm` writes three modules to `dist/wasm`:
 
-| Module | Holds | gzip -9 | raw |
-|---|---|---|---|
-| `nalgo_chart_core.wasm` | the core alone | 121,733 | 282,107 |
-| `nalgo_chart.wasm` | the core and every plugin | 250,355 | 586,664 |
-| `nalgo_indicators.wasm` | the indicator language, loaded on demand | 187,199 | 517,990 |
+| Module | Holds |
+|---|---|
+| `nalgo_chart_core.wasm` | the core alone |
+| `nalgo_chart.wasm` | the core and every plugin |
+| `nalgo_indicators.wasm` | the indicator language, loaded on demand |
+
+[Benchmarks](benchmarks.md#module-sizes-bytes) lists their sizes.
 
 Name the plugins to build another set as `nalgo_chart.wasm`:
 

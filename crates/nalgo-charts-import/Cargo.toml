@@ -3,11 +3,13 @@ name = "nalgo-charts-import"
 description = "Translates Pine Script v5 and v6 indicators into the nalgo-charts indicator language"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [dependencies]
 nalgo-charts-lang.workspace = true
@@ -15,6 +17,9 @@ serde.workspace = true
 
 [dev-dependencies]
 nalgo-charts-time.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

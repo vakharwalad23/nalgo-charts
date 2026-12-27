@@ -3,17 +3,22 @@ name = "nalgo-charts-replay"
 description = "Bar replay for nalgo-charts"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [dependencies]
 nalgo-charts-core.workspace = true
 
 [dev-dependencies]
 nalgo-charts-indicators = { workspace = true, features = ["lang"] }
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

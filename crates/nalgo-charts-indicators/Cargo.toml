@@ -3,11 +3,13 @@ name = "nalgo-charts-indicators"
 description = "Indicators for nalgo-charts: the plugin, the engine interface and the built-in ones"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme.workspace = true
 
 [dependencies]
 nalgo-charts-core.workspace = true
@@ -24,6 +26,9 @@ default = []
 # The indicator language linked in as the engine; a build without it takes its engine from the
 # host
 lang = ["dep:nalgo-charts-lang", "dep:serde_json"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

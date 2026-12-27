@@ -206,6 +206,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a chart can be the whole app', (tester) async {
+    final controller = ChartController(FakeEngine()..next = _sample());
+    await tester.pumpWidget(ChartView(controller: controller, label: 'ACME, 5 minutes'));
+    expect(find.bySemanticsLabel('ACME, 5 minutes'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
   testWidgets('a chart closed while it moves leaves no frame waiting', (tester) async {
     final engine = FakeEngine()..next = _sample();
     final controller = ChartController(engine);

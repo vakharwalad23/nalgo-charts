@@ -5,6 +5,7 @@
 !libraries.json
 !LICENSE
 !NOTICE
+!THIRD_PARTY.md
 
 .dart_tool/
 build/

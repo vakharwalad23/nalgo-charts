@@ -25,8 +25,7 @@
   "homepage": "https://github.com/vakharwalad23/nalgo-charts",
   "files": [
     "dist",
-    "LICENSE",
-    "NOTICE"
+    "LICENSE"
   ],
   "exports": {
     ".": "./dist/index.js",

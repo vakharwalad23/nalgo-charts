@@ -1,7 +1,6 @@
 # Git leaves these out because `make` writes them; the published package needs them
 !lib/src/data.dart
 !LICENSE
-!NOTICE
 
 .dart_tool/
 build/
