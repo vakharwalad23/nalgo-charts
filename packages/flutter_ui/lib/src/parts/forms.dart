@@ -23,6 +23,7 @@ class UiDialog extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions = const [],
+    this.status,
     this.width = ChartLayout.dialog,
     this.height,
     this.scrolls = true,
@@ -37,6 +38,9 @@ class UiDialog extends StatelessWidget {
 
   /// Its buttons.
   final List<Widget> actions;
+
+  /// What stays in sight above the buttons while the content scrolls.
+  final Widget? status;
 
   /// Its widest.
   final double width;
@@ -94,6 +98,11 @@ class UiDialog extends StatelessWidget {
                 fit: fixed == null ? FlexFit.loose : FlexFit.tight,
                 child: scrolls ? SingleChildScrollView(child: child) : child,
               ),
+              if (status case final status?)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 80),
+                  child: SingleChildScrollView(child: status),
+                ),
               if (actions.isNotEmpty)
                 OverflowBar(
                   alignment: MainAxisAlignment.end,

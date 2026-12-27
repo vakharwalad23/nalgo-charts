@@ -128,6 +128,31 @@ class _ScriptEditorState extends State<ScriptEditor> {
         UiButton(words('script.check'), _check),
         UiButton(words('script.save'), _save, kind: UiKind.main),
       ],
+      status: Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (text, wrong) in [
+              if (_checking && found == null) (words('script.checking'), false),
+              if (_failed) (words('indicators.unavailable'), true),
+              if (found != null && found.isEmpty) (words('script.ok'), false),
+              for (final one in found ?? const <ChartDiagnostic>[])
+                (
+                  words(one.isError ? 'script.error' : 'script.warning', {
+                    'line': one.line ?? 1,
+                    'message': one.message,
+                  }),
+                  one.isError,
+                ),
+            ])
+              Text(
+                text,
+                style: TextStyle(color: wrong ? c.downText : c.muted, fontSize: ChartFont.sm),
+              ),
+          ],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ChartSpace.sm,
@@ -181,6 +206,9 @@ class _ScriptEditorState extends State<ScriptEditor> {
                               maxLines: null,
                               minLines: 10,
                               autocorrect: false,
+                              // An iPhone would turn the quotes around a title into curly ones
+                              smartQuotesType: SmartQuotesType.disabled,
+                              smartDashesType: SmartDashesType.disabled,
                               enableSuggestions: false,
                               onChanged: _typed,
                               style: code.copyWith(color: c.text),
@@ -201,31 +229,6 @@ class _ScriptEditorState extends State<ScriptEditor> {
                   ),
                 ],
               ),
-            ),
-          ),
-          Semantics(
-            liveRegion: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (text, wrong) in [
-                  if (_checking && found == null) (words('script.checking'), false),
-                  if (_failed) (words('indicators.unavailable'), true),
-                  if (found != null && found.isEmpty) (words('script.ok'), false),
-                  for (final one in found ?? const <ChartDiagnostic>[])
-                    (
-                      words(one.isError ? 'script.error' : 'script.warning', {
-                        'line': one.line ?? 1,
-                        'message': one.message,
-                      }),
-                      one.isError,
-                    ),
-                ])
-                  Text(
-                    text,
-                    style: TextStyle(color: wrong ? c.downText : c.muted, fontSize: ChartFont.sm),
-                  ),
-              ],
             ),
           ),
         ],

@@ -7,6 +7,8 @@ import { DeckPart, iconButton, textButton } from './part.js'
 export interface DialogPage {
   title: string
   body: unknown
+  /** What stays in sight above the buttons while the body scrolls. */
+  status?: unknown
   /** Its buttons. */
   actions?: unknown
   /** Goes one page back inside the dialog. */
@@ -67,7 +69,7 @@ export abstract class DeckDialog<Answer = void> extends DeckPart {
   }
 
   protected override view(deck: ChartDeck): TemplateResult {
-    const { title, body, actions, back, shape = '', width, light } = this.page(deck)
+    const { title, body, status, actions, back, shape = '', width, light } = this.page(deck)
     if (width) this.style.setProperty('--width', `${width}px`)
     return html`<dialog
       class="${shape} ${light ? 'light' : ''}"
@@ -82,6 +84,7 @@ export abstract class DeckDialog<Answer = void> extends DeckPart {
           ${iconButton('close', this.word('close'), () => this.close())}
         </div>
         <div class="body">${body}</div>
+        ${status ? html`<div class="found">${status}</div>` : nothing}
         ${actions ? html`<div class="actions">${actions}</div>` : nothing}
       </div>
     </dialog>`

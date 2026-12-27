@@ -206,7 +206,12 @@ class _FrameState extends State<_Frame> {
         color: ui.colors.line,
         child: const SizedBox(height: 1, width: double.infinity),
       );
-      final trades = deck.setup.shows(ChartPart.trading) && deck.offers(ChartPart.trading);
+      // On a very small chart the order bar would take the room of the chart itself
+      final trades =
+          deck.setup.shows(ChartPart.trading) &&
+          deck.offers(ChartPart.trading) &&
+          box.maxWidth >= ChartLayout.ordersWide &&
+          box.maxHeight >= ChartLayout.ordersHigh;
       final noted = deck.setup.compared.isNotEmpty || deck.problems.isNotEmpty;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

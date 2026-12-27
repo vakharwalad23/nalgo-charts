@@ -13,11 +13,14 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import java.io.DataInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
@@ -26,6 +29,9 @@ import org.json.JSONObject;
 
 /** Does what a list of steps says to an app, with real touches. See test/devices/README.md. */
 public class Driver extends Instrumentation {
+  // Flutter tells no names of fields to Android before 9, where a step takes the `nth` one instead
+  private static final boolean UNNAMED = android.os.Build.VERSION.SDK_INT < 28;
+
   private static final int FRAME_MS = 8;
 
   private final Map<String, String> kept = new HashMap<>();
@@ -54,8 +60,11 @@ public class Driver extends Instrumentation {
       device.setServiceInfo(info);
       app = given.getString("app");
       File file = new File(given.getString("steps"));
-      JSONArray steps =
-          new JSONArray(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+      byte[] text = new byte[(int) file.length()];
+      try (DataInputStream in = new DataInputStream(new FileInputStream(file))) {
+        in.readFully(text);
+      }
+      JSONArray steps = new JSONArray(new String(text, StandardCharsets.UTF_8));
       launch();
       for (int i = 0; i < steps.length(); i++) {
         JSONObject step = steps.getJSONObject(i);
@@ -75,7 +84,9 @@ public class Driver extends Instrumentation {
   }
 
   private void run(JSONObject step) throws Exception {
-    if (step.has("unless") && look(root(), step.getString("unless"), null) != null) return;
+    for (String other : step.optString("unless").split("\\|")) {
+      if (!other.isEmpty() && look(root(), other, null) != null) return;
+    }
     long ms = Math.round(step.optDouble("s", 0) * 1000);
     switch (step.getString("do")) {
       case "wait": SystemClock.sleep(ms); break;
@@ -102,6 +113,8 @@ public class Driver extends Instrumentation {
       case "pinch": pinch(step); break;
       case "type": shell("input text " + step.getString("text").replace(" ", "%s")); break;
       case "replace": {
+        // The page of the field may still open, and the one below it has fields too
+        if (UNNAMED) SystemClock.sleep(1500);
         Rect place = settled(step);
         tap(place.exactCenterX(), place.exactCenterY());
         SystemClock.sleep(1000);
@@ -159,7 +172,19 @@ public class Driver extends Instrumentation {
   }
 
   private AccessibilityNodeInfo query(JSONObject step) {
-    return look(root(), step.optString("on", null), step.optString("has", null));
+    AccessibilityNodeInfo found =
+        look(root(), step.optString("on", null), step.optString("has", null));
+    if (found != null || !UNNAMED || !"replace".equals(step.optString("do"))) return found;
+    List<AccessibilityNodeInfo> fields = new ArrayList<>();
+    collect(root(), fields);
+    int nth = step.optInt("nth");
+    return nth < fields.size() ? fields.get(nth) : null;
+  }
+
+  private static void collect(AccessibilityNodeInfo node, List<AccessibilityNodeInfo> fields) {
+    if (node == null) return;
+    if (node.isEditable()) fields.add(node);
+    for (int i = 0; i < node.getChildCount(); i++) collect(node.getChild(i), fields);
   }
 
   private AccessibilityNodeInfo look(AccessibilityNodeInfo node, String on, String has) {
@@ -203,10 +228,22 @@ public class Driver extends Instrumentation {
   }
 
   private AccessibilityNodeInfo find(JSONObject step) {
-    until(() -> query(step) != null, "nothing on screen for " + step);
+    long looked = SystemClock.uptimeMillis() + 2000;
+    until(() -> {
+      if (query(step) != null) return true;
+      // On a small screen it may be further down
+      if (SystemClock.uptimeMillis() > looked && scroll(root())) SystemClock.sleep(500);
+      return false;
+    }, "nothing on screen for " + step);
     AccessibilityNodeInfo found = query(step);
     check(found != null, "gone again: " + step);
     return found;
+  }
+
+  private static boolean scroll(AccessibilityNodeInfo node) {
+    if (node == null) return false;
+    for (int i = node.getChildCount() - 1; i >= 0; i--) if (scroll(node.getChild(i))) return true;
+    return node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
   }
 
   private String text(JSONObject step) {

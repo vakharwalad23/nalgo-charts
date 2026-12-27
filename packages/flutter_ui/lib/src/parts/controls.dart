@@ -62,6 +62,8 @@ class _UiTapState extends State<UiTap> {
     final ui = ChartUi.of(context);
     final corners = BorderRadius.circular(widget.radius);
     final face = Semantics(
+      // Else a lone button melts into the title beside it
+      container: true,
       button: true,
       enabled: widget.onTap != null,
       selected: widget.selected,

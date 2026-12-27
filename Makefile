@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web test-react-native docs wasm web web-ui react-native react-native-sources react-native-apps flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web test-react-native docs wasm web web-ui react-native react-native-sources react-native-apps flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run device-apps test-devices test-browsers test-desktop
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -110,6 +110,22 @@ test-flutter-web:
 # What needs no phone; `make test-devices` draws and touches charts in simulators
 test-react-native: react-native-sources
 	cd packages/react_native && node --test 'test/*.test.mjs'
+
+# Leaves the apps in build/, for these tests and to try by hand
+device-apps: ## the example apps for iOS simulators and Android; needs ANDROID_HOME and `make libraries`
+	test/devices/build.sh
+
+test-devices: ## the example apps on DEVICES="<simulator id> <adb serial>", see test/devices/README.md
+	test/devices/all.sh $(DEVICES)
+
+test-browsers: web-ui ## the web example and the demo in real BROWSERS="chrome firefox safari", see test/devices/README.md
+	node packages/web_ui/test/bundle.mjs
+	node demo/build.mjs
+	set -e; for browser in $(or $(BROWSERS),chrome firefox); do \
+		node test/browsers/run.mjs $$browser controls; node test/browsers/run.mjs $$browser demo; done
+
+test-desktop: flutter-sources ui-sources ## the example as an app for SYSTEM=macos, windows or linux; opens a window
+	test/desktop/run.sh $(or $(SYSTEM),macos)
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked

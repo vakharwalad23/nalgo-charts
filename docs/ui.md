@@ -91,7 +91,8 @@ A document that is broken, or from another version, is read as far as it makes s
 
 ## Orders
 
-With `onOrder` the order bar shows. It asks before an order at market, unless the reader turned on
+With `onOrder` the order bar shows, but not on a chart under 320 by 300 pixels, where it would leave no
+room for the bars. It asks before an order at market, unless the reader turned on
 one-click orders. A press on the chart prices an order, which then waits as a draft line until the reader
 sends it. Each order arrives as symbol, side, kind (`market`, `limit` or `stop-limit`), quantity and
 price, the last two as decimal texts.

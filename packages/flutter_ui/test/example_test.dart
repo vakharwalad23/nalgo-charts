@@ -9,11 +9,15 @@ import 'rig.dart';
 
 void main() {
   testWidgets('the example draws a chart', (tester) async {
-    await tester.pumpWidget(const example.Example());
+    await tester.pumpWidget(example.Example(storage: MemoryChartStorage()));
     final deck = tester.widget<ChartDeckView>(find.byType(ChartDeckView)).deck;
     await settle(tester, deck);
     expect(deck.phase, ChartPhase.ready);
     expect(find.byType(ChartView), findsOneWidget);
+
+    await tester.tap(find.text('Four charts'));
+    await tester.pump();
+    expect(find.byType(ChartDeckView), findsNWidgets(4));
     await tester.pumpWidget(const SizedBox());
   });
 }

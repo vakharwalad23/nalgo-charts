@@ -32,11 +32,13 @@ export class ChartDeckElement extends DeckPart {
   #rail = true
   #full = false
   #width = 0
+  #height = 0
   readonly #light = matchMedia('(prefers-color-scheme: light)')
   readonly #room = new ResizeObserver(([entry]) => {
-    const phone = this.#phone
+    const before = [this.#phone, this.#small]
     this.#width = entry?.contentRect.width ?? 0
-    if (phone !== this.#phone) this.requestUpdate()
+    this.#height = entry?.contentRect.height ?? 0
+    if (before[0] !== this.#phone || before[1] !== this.#small) this.requestUpdate()
   })
   readonly #scheme = (): void => this.requestUpdate()
 
@@ -53,6 +55,7 @@ export class ChartDeckElement extends DeckPart {
     super.connectedCallback()
     this.#light.addEventListener('change', this.#scheme)
     this.#width = this.clientWidth
+    this.#height = this.clientHeight
     this.#room.observe(this)
   }
 
@@ -65,6 +68,11 @@ export class ChartDeckElement extends DeckPart {
 
   get #phone(): boolean {
     return this.deck?.touch === true && this.#width < layout.phone
+  }
+
+  // The order bar would take the room of the chart itself, as with four charts on a phone
+  get #small(): boolean {
+    return this.#width < layout.ordersWide || this.#height < layout.ordersHigh
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -167,7 +175,7 @@ export class ChartDeckElement extends DeckPart {
         ${this.#chart(deck, phone)}
       </div>
       ${
-        deck.shows('trading')
+        deck.shows('trading') && !this.#small
           ? html`<nalgo-chart-orders .deck=${deck}></nalgo-chart-orders>`
           : nothing
       }

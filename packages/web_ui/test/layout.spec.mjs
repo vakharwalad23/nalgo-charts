@@ -53,7 +53,9 @@ const inspect = (page, touch) =>
       const press = element.matches('button, input:not([type=checkbox]), select, label.check')
       if (!text && !press) continue
       const name = `${element.localName} "${(element.ariaLabel ?? element.textContent).trim().slice(0, 40)}"`
-      const scrolls = within(element, (at) => at.matches('.scroll, .body, .menu, .rail, .code'))
+      const scrolls = within(element, (at) =>
+        at.matches('.scroll, .body, .menu, .rail, .code, .phone'),
+      )
       if (
         !scrolls &&
         (box.left < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1)
@@ -128,6 +130,25 @@ for (const [width, height, touch, colorScheme] of [
         await press(page, 'Pick a drawing tool')
         await fine('tools')
       }
+    })
+  })
+}
+
+// Four charts on a phone, and one beside other things in a low window
+for (const [width, height] of [
+  [195, 380],
+  [400, 276],
+]) {
+  test.describe(`${width} x ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true })
+
+    test('keeps the room for the bars', async ({ page }) => {
+      await show(page)
+      await page.evaluate(() => (window.rig.deck.touch = true))
+      await expect(page.getByLabel('Trade from the chart')).toHaveCount(0)
+      const chart = await page.locator('canvas').first().boundingBox()
+      expect(chart.height).toBeGreaterThan(height / 2)
+      expect(await inspect(page, true)).toEqual([])
     })
   })
 }

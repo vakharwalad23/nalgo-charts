@@ -399,18 +399,18 @@ export class IndicatorsDialog extends DeckDialog {
             ></textarea>
           </div>
         </label>
-        <div class="small muted" role="status">
-          ${!found && writing.checking ? this.word('script.checking') : nothing}
-          ${found?.length === 0 ? this.word('script.ok') : nothing}
-          ${unavailable ? html`<p class="bad">${this.word('indicators.unavailable')}</p>` : nothing}
-          ${found?.map(({ severity, span, message }) => {
-            const wrong = severity === 'error'
-            const values = { line: span?.line ?? 1, message }
-            return html`<p class=${wrong ? 'bad' : ''}>
-              ${this.word(wrong ? 'script.error' : 'script.warning', values)}
-            </p>`
-          })}
-        </div>
+      </div>`,
+      status: html`<div class="small muted" role="status">
+        ${!found && writing.checking ? this.word('script.checking') : nothing}
+        ${found?.length === 0 ? this.word('script.ok') : nothing}
+        ${unavailable ? html`<p class="bad">${this.word('indicators.unavailable')}</p>` : nothing}
+        ${found?.map(({ severity, span, message }) => {
+          const wrong = severity === 'error'
+          const values = { line: span?.line ?? 1, message }
+          return html`<p class=${wrong ? 'bad' : ''}>
+            ${this.word(wrong ? 'script.error' : 'script.warning', values)}
+          </p>`
+        })}
       </div>`,
       actions: [
         textButton(this.word('script.check'), () => void this.#check(writing)),

@@ -370,11 +370,20 @@ class PhoneTools extends StatelessWidget {
           color: ui.colors.surface,
           border: Border(top: BorderSide(color: ui.colors.line)),
         ),
-        child: Row(
-          children: [
-            for (final tool in drawing ? _drawing(context, ui) : _chart(context, ui))
-              Expanded(child: tool),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final tools = drawing ? _drawing(context, ui) : _chart(context, ui);
+            final room = box.maxWidth / tools.length;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final tool in tools)
+                    SizedBox(width: room < ChartSizes.touch ? ChartSizes.touch : room, child: tool),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

@@ -7,6 +7,11 @@ final class Driver: XCTestCase {
   private var kept: [String: String] = [:]
   private let given = ProcessInfo.processInfo.environment
 
+  override func record(_ issue: XCTIssue) {
+    try? picture("failed")
+    super.record(issue)
+  }
+
   func testSteps() throws {
     continueAfterFailure = false
     app = XCUIApplication(bundleIdentifier: given["APP"] ?? "")
@@ -23,7 +28,8 @@ final class Driver: XCTestCase {
   }
 
   private func run(_ what: String, _ step: Step) throws {
-    if let other = step["unless"] as? String, query(["on": other]).exists { return }
+    let others = (step["unless"] as? String ?? "").split(separator: "|")
+    if others.contains(where: { query(["on": String($0)]).exists }) { return }
     let seconds = step["s"] as? Double ?? 0
     switch what {
     case "wait": Thread.sleep(forTimeInterval: seconds)
@@ -35,13 +41,14 @@ final class Driver: XCTestCase {
       // Resting at the end keeps a drag from turning into a flick, and leaves time for a picture
       let held = step["held"] as? String
       if let held {
-        DispatchQueue.global().asyncAfter(deadline: .now() + seconds + 2) {
+        // Late enough for a slow simulator, which begins the touch seconds later
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds + 4) {
           try? self.picture(held)
         }
       }
       at(step, "from").press(
         forDuration: seconds, thenDragTo: at(step, "to"), withVelocity: .default,
-        thenHoldForDuration: held == nil ? 0.3 : 3)
+        thenHoldForDuration: held == nil ? 0.3 : 6)
     case "flick":
       at(step, "from").press(
         forDuration: 0, thenDragTo: at(step, "to"), withVelocity: .fast, thenHoldForDuration: 0)
@@ -55,9 +62,13 @@ final class Driver: XCTestCase {
       app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old))
       app.typeText(step["text"] as? String ?? "")
     case "look":
-      XCUIDevice.shared.appearance = step["to"] as? String == "light" ? .light : .dark
+      // Set by ios.sh, as what XCUIDevice sets does not reach the apps of iOS 26.0
+      let file = URL(fileURLWithPath: given["OUT"] ?? "").appendingPathComponent("look")
+      try (step["to"] as? String ?? "").write(to: file, atomically: true, encoding: .utf8)
+      let set = NSPredicate { _, _ in !FileManager.default.fileExists(atPath: file.path) }
+      wait(for: [expectation(for: set, evaluatedWith: nil)], timeout: 20)
       // The simulator of an iPad tells its apps only seconds later
-      if UIDevice.current.userInterfaceIdiom == .pad { Thread.sleep(forTimeInterval: 10) }
+      Thread.sleep(forTimeInterval: UIDevice.current.userInterfaceIdiom == .pad ? 20 : 1)
     case "rotate":
       XCUIDevice.shared.orientation = step["to"] as? String == "portrait" ? .portrait : .landscapeLeft
       Thread.sleep(forTimeInterval: 1.5)
@@ -133,7 +144,9 @@ final class Driver: XCTestCase {
     return String(all[found])
   }
 
-  private func area(_ step: Step) -> XCUIElement { step["on"] == nil ? app : find(step) }
+  private func area(_ step: Step) -> XCUIElement {
+    step["on"] == nil && step["has"] == nil ? app : find(step)
+  }
 
   // A place in parts of the width and height of an element, or of the app when none is named
   private func at(_ step: Step, _ name: String) -> XCUICoordinate {

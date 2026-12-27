@@ -1,8 +1,26 @@
 body {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100dvh;
   margin: 0;
 }
-nalgo-chart-deck {
-  height: 100dvh;
+nav {
+  padding: 4px;
+}
+nav button {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font: 14px system-ui;
+}
+main {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+main.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 output {
   position: fixed;

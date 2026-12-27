@@ -12,6 +12,7 @@ dependencies:
   nalgo_charts: ^0.1.0
   nalgo_charts_ui:
     path: ../
+  path_provider: ^2.1.6
 
 dependency_overrides:
   nalgo_charts:

@@ -103,6 +103,16 @@ test('an own indicator is checked, saved and shown', async ({ page }) => {
   expect((await setup(page)).indicators).toEqual([])
 })
 
+test('a keyboard on a small phone leaves what is wrong in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await show(page)
+  await press(page, 'Indicators, 0 on the chart', 'Write an indicator')
+  await page.setViewportSize({ width: 360, height: 360 })
+  const text = page.getByRole('textbox', { name: 'Indicator text' })
+  await text.fill('indicator "X"\nplot nope(chart.close) "A"')
+  await expect(page.getByText('Line 2: ')).toBeInViewport()
+})
+
 test('settings show on the chart at once and reset', async ({ page }) => {
   await show(page)
   await press(page, 'Chart settings', 'Ember palette', 'Grid')
