@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the native libraries the Flutter package downloads, and writes their hashes into it.
 # Run on a Mac with Xcode, the Android NDK and Docker. Everything ends in dist/libraries.
-# With the targets of Linux or Windows named, it builds only those, which needs just Docker, and says
-# whether they are the files of the release.
+# With the targets of Linux or Windows named, it builds only those, which needs just Docker, and prints
+# their hashes, to compare with those of a release.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -20,17 +20,29 @@ in_docker() {
     nalgo-charts-libraries sh -c 'cp /build/out/* /out/'
 }
 
+list=packages/flutter/libraries.json
+write_list() {
+  {
+    echo '{'
+    echo "  \"version\": \"$version\","
+    echo '  "sha256": {'
+    (cd "$out" && shasum -a 256 -- *) | awk '{ printf "%s    \"%s\": \"%s\"", sep, $2, $1; sep = ",\n" }'
+    printf '\n  }\n}\n'
+  } >"$list"
+}
+
 if [ $# -gt 0 ]; then
   mkdir -p "$out"
   in_docker "$@"
   for target in "$@"; do
-    file=$(ls "$out/nalgo_charts_ffi-$target".*)
-    if grep -q "$(shasum -a 256 "$file" | cut -d ' ' -f 1)" packages/flutter/libraries.json; then
-      echo "$file is the file of the release"
-    else
-      echo "$file differs from the file of the release"
+    hash=$(shasum -a 256 "$out/nalgo_charts_ffi-$target".*)
+    echo "$hash"
+    if [ -f "$list" ]; then
+      grep -q "${hash%% *}" "$list" || echo "$list has another hash for $target"
     fi
   done
+  # An app takes a library only when the list has its hash
+  [ -f "$list" ] || write_list
   exit
 fi
 
@@ -91,11 +103,5 @@ if grep -rlaE '/Users/|/home/|/root/|\.cargo/registry' "$out"; then
 fi
 node scripts/android-pages.mjs "$out"
 
-{
-  echo '{'
-  echo "  \"version\": \"$version\","
-  echo '  "sha256": {'
-  (cd "$out" && shasum -a 256 -- *) | awk '{ printf "%s    \"%s\": \"%s\"", sep, $2, $1; sep = ",\n" }'
-  printf '\n  }\n}\n'
-} >packages/flutter/libraries.json
+write_list
 ls -l "$out" | awk 'NR > 1 { print $5, $9 }'
