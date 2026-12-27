@@ -1,10 +1,10 @@
-// Stops a release that nobody tried on real devices, or whose libraries are not the listed ones.
+// Stops a release that nobody tried where no test runs, or whose libraries are not the listed ones.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pageProblems } from './android-pages.mjs'
 
-const BY_HAND = ['Windows library', 'iPhone', 'Android phone']
+const BY_HAND = ['Windows library', 'iPhone simulator', 'Android phone']
 
 /** What docs/release.md still lacks for `version`. A tick counts only with the day it was tried. */
 export function openChecks(text, version) {

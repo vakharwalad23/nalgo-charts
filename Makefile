@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -9,6 +9,7 @@ setup: hooks ## install the pinned toolchain and the tools the checks use
 	command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
 	npm --prefix packages/web ci --no-audit --no-fund
 	npm --prefix packages/web_ui ci --no-audit --no-fund
+	npm --prefix bench/web ci --no-audit --no-fund
 	cd packages/web && node_modules/.bin/playwright install $(BROWSERS)
 	cd packages/flutter && flutter pub get
 	cd packages/flutter_ui && flutter pub get
@@ -49,6 +50,8 @@ check-web: ui-sources
 	cp $(LOADER) crates/nalgo-charts-indicators/examples/built_ins.d.mts packages/web/wasm/
 	cd packages/web && node_modules/.bin/prettier --config .prettierrc.json --log-level warn --check src test '*.json' '*.mjs' '*.md' '../../scripts/*.mjs'
 	cd packages/web_ui && ../web/node_modules/.bin/prettier --config ../web/.prettierrc.json --log-level warn --check src '!src/data.ts' test example '*.json' '*.mjs' '*.md'
+	packages/web/node_modules/.bin/prettier --config packages/web/.prettierrc.json --log-level warn --check bench '!bench/results'
+	node bench/report.mjs --check
 	cd packages/web && node_modules/.bin/ngc -p .
 	cd packages/web_ui && node_modules/.bin/tsc -p . --noEmit
 
@@ -58,7 +61,7 @@ check-flutter: flutter-sources ui-sources
 	cd packages/flutter_ui && flutter analyze
 
 test: ## every test
-	@$(MAKE) --no-print-directory -j6 test-rust test-rust-published test-web test-package test-web-ui test-flutter
+	@$(MAKE) --no-print-directory -j7 test-rust test-rust-published test-web test-package test-web-ui test-flutter test-bench
 
 test-rust:
 	cargo test --workspace --all-features --locked
@@ -164,8 +167,28 @@ phone-app: flutter-sources ui-sources ## an app in build/phone with the librarie
 release-check: ## stop a release that is not tried on real devices, see docs/release.md
 	node scripts/release-check.mjs
 
-bench: wasm ## frame times and module sizes on this machine, one after another
-	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
+# Leave the machine alone while it runs: the browser part opens windows
+bench: bench-engine bench-web ## every benchmark, saved and written into the docs; about 25 minutes
+
+bench-engine: wasm ## the engine alone, native and as WebAssembly, and the evenness of its motion
+	node bench/engine.mjs
 	cargo run -q --release --locked -p nalgo-charts-ffi --example feel_bench
-	node bench/wasm.mjs dist/wasm/nalgo_chart.wasm --indicators=dist/wasm/nalgo_indicators.wasm
-	node bench/wasm.mjs dist/wasm/nalgo_chart_core.wasm --no-indicators
+
+bench-web: bench-pages ## the web package beside other libraries in a real browser, then the docs
+	node bench/web/run.mjs
+	node bench/web/run.mjs --software --reps=3 --ms=1000 --only=ticks,drag,crosshair,studies
+	node bench/report.mjs
+
+bench-check: wasm ## fails when the engine is clearly worse than its saved results
+	node bench/engine.mjs --check
+
+bench-page: bench-pages ## serves the page where anyone runs the suite
+	node bench/web/serve.mjs
+
+bench-pages: web
+	node bench/web/build.mjs
+
+# Whether the suite moves every chart as it says; it measures nothing
+test-bench: web
+	node --test bench/compare.test.mjs
+	cd bench/web && node_modules/.bin/playwright test

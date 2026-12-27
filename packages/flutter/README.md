@@ -24,4 +24,6 @@ the hash in this package.
 The [guide](https://github.com/vakharwalad23/nalgo-charts/blob/main/docs/flutter.md) covers live data,
 plugins, saving state, input and builds without a network.
 
+On iOS it was tested in the simulator only, not on a real iPhone.
+
 License: Apache-2.0. Copyright 2026 Dhruv Vakharwala.

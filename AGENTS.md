@@ -35,7 +35,7 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | `packages/web_ui` | the npm package of the ready-made controls, as custom elements |
 | `packages/flutter_ui` | the pub.dev package of the same controls as widgets |
 | `ui/` | colors, sizes, words, tools and pictures both sets of controls draw from |
-| `bench/` | benchmarks and their saved results |
+| `bench/` | benchmarks and their saved results; `bench/web` compares with other libraries in a browser |
 | `docs/benchmarks.md` | the numbers and how to repeat them |
 | `docs/language.md` | the indicator language and its generated reference |
 | `docs/importer.md` | what the importer reads, what it leaves out and where rules differ |
@@ -62,7 +62,8 @@ make wasm     # the web modules, in dist/wasm; PLUGINS="drawings alerts" picks t
 make web      # the npm package, in packages/web
 make web-ui   # the npm package of the controls, in packages/web_ui
 make flutter  # what the Flutter package holds beside its sources
-make bench    # frame times and module sizes
+make bench    # every benchmark; opens windows for about 20 minutes
+make bench-check  # fails when the engine is clearly worse than its saved results
 make help     # everything else
 ```
 
@@ -74,7 +75,7 @@ deleted.
 1. Nothing in the engine assumes a country, a currency, a time zone or a market. The host supplies
    them.
 2. The engine does no I/O, reads no clock and knows no host.
-3. A tick, a hover or a pan allocates nothing and touches only visible bars.
+3. A tick, a hover or a pan touches only visible bars, and a tick on a plain chart allocates nothing.
 4. No speed claim without a number that `docs/benchmarks.md` says how to repeat.
 5. No code from GPL, AGPL or unlicensed sources, and nothing copied from another chart product.
 6. ASCII only in every committed text file.

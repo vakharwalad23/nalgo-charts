@@ -3,7 +3,10 @@
 Speed is the product. These rules are why it is fast.
 
 ## Work per frame
-- A tick, a hover or a pan allocates nothing. Only visible bars are touched.
+- A tick on a plain chart allocates nothing. A crosshair move makes 2 small allocations, and a drawn
+  frame about 20 to 50, more with indicators. Most are the texts of labels. Their number does not grow
+  with the bars, and `make bench-check` fails when it grows at all.
+- A tick, a hover or a pan touches only visible bars.
 - A frame is drawn in layers. A tick redraws only the live and top layers. The base is rebuilt only
   when its key changes, so scales move in steps while a bar forms.
 - Nothing is drawn while nothing moves.

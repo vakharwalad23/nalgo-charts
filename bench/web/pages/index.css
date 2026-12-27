@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+p {
+  max-width: 45rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: end;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+label,
+button,
+select {
+  min-height: 2.5rem;
+  font: inherit;
+}
+
+#engines label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+button {
+  padding: 0 1.25rem;
+}
+
+/* The chart has the same size for everyone and is only shown smaller on a small screen */
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #101114;
+}
+
+#stage iframe {
+  width: 1200px;
+  height: 720px;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+#results {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.4rem 1rem 0.4rem 0;
+  border-bottom: 1px solid #8884;
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+footer {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
