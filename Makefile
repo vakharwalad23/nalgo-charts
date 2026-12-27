@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web docs wasm web web-ui flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -43,6 +43,13 @@ check-lints-published:
 
 check-licenses:
 	cargo deny --log-level error check
+
+# The oldest Rust the crates promise to build with, taken from the manifest
+OLDEST = $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+
+check-oldest: ## the tests of the crates on the oldest Rust they support
+	rustup toolchain install $(OLDEST) --profile minimal --no-self-update
+	CARGO_TARGET_DIR=target/oldest cargo +$(OLDEST) test --workspace --all-features --locked
 
 # The types of the loader are all it needs of the modules, and the controls need those of the package
 check-web: ui-sources
@@ -126,6 +133,7 @@ web: wasm ## the npm package, in packages/web
 	rm -rf packages/web/dist packages/web/wasm
 	cp -R dist/wasm packages/web/wasm
 	cp LICENSE NOTICE packages/web/
+	node scripts/notices.mjs packages/web
 	cd packages/web && node_modules/.bin/ngc -p .
 
 web-ui: web ui-sources ## the npm package of the ready-made controls, in packages/web_ui
@@ -141,14 +149,15 @@ flutter: wasm flutter-sources ## the files the Flutter package holds beside its 
 flutter-sources:
 	mkdir -p $(FLUTTER)/wasm
 	cp LICENSE NOTICE $(FLUTTER)/
+	node scripts/notices.mjs $(FLUTTER)
 	cargo run -q -p nalgo-charts-indicators --example built_ins --locked -- dart > $(FLUTTER)/lib/src/built_ins.dart
 	cd $(FLUTTER) && dart format lib/src/built_ins.dart >/dev/null
 
 # The tables both UI packages draw from, as Dart and TypeScript
 ui-sources:
 	node scripts/ui-data.mjs
-	cp LICENSE NOTICE packages/flutter_ui/
-	cp LICENSE NOTICE packages/web_ui/
+	cp LICENSE packages/flutter_ui/
+	cp LICENSE packages/web_ui/
 	dart format --page-width=100 packages/flutter_ui/lib/src/data.dart >/dev/null
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
