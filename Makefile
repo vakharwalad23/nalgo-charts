@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web test-react-native docs wasm web web-ui react-native react-native-sources react-native-apps flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run device-apps test-devices test-browsers test-desktop
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter check-react-native test test-rust test-rust-published test-web test-package test-web-ui test-flutter test-flutter-web test-react-native docs wasm web web-ui react-native react-native-sources react-native-apps flutter flutter-sources ui-sources libraries release-check phone-app bench bench-engine bench-web bench-check bench-page bench-pages test-bench check-oldest demo release-dry-run publish-crates device-apps test-devices test-browsers test-desktop
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -224,7 +224,10 @@ release-check: ## stop a release that is not tried on real devices, see docs/rel
 	node scripts/release-check.mjs
 
 # The packages are tried first, so an open check does not hide a broken one
-release-dry-run: web-ui flutter ## pack every package, install each into an empty project, draw, then release-check
+publish-crates: ## publish the crates at the pace crates.io allows; shows the plan and asks first
+	@node scripts/publish-crates.mjs
+
+release-dry-run: web-ui flutter react-native ## pack every package, install each into an empty project, draw, then release-check
 	node scripts/release-dry-run.mjs
 	$(MAKE) --no-print-directory release-check
 
