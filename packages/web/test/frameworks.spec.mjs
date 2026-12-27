@@ -1,15 +1,11 @@
 // The wrappers, each in a small app of its framework
 import { expect, test } from '@playwright/test'
 
+import { errorsOf } from './lab.mjs'
+
 for (const name of ['react', 'vue', 'svelte', 'angular', 'element']) {
   test(`${name}: a chart comes, follows its options and goes`, async ({ page }) => {
-    const wrong = []
-    page.on('pageerror', (error) => wrong.push(error.message))
-    page.on('console', (message) => {
-      // The driver's remarks on speed are about taking pictures of the page without a screen
-      const remark = message.text().includes('GL Driver Message')
-      if (['error', 'warning'].includes(message.type()) && !remark) wrong.push(message.text())
-    })
+    const wrong = errorsOf(page, ['error', 'warning'])
     await page.goto(`app.html?in=${name}`)
     await page.waitForFunction(() => window.app)
     const show = (options) =>

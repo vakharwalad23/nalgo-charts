@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { browsers } from '../web/test/browsers.mjs'
+
 const PORT = 4174
 
 export default defineConfig({
@@ -10,7 +12,6 @@ export default defineConfig({
   reporter: 'line',
   use: {
     baseURL: `http://127.0.0.1:${PORT}/test/`,
-    viewport: { width: 1200, height: 800 },
     actionTimeout: 5000,
     contextOptions: { reducedMotion: 'reduce' },
   },
@@ -20,23 +21,5 @@ export default defineConfig({
     port: PORT,
     reuseExistingServer: false,
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1200, height: 800 } },
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'], viewport: { width: 1200, height: 800 } },
-    },
-    // Its test build does not start on every Mac
-    ...(process.env.CI
-      ? [
-          {
-            name: 'firefox',
-            use: { ...devices['Desktop Firefox'], viewport: { width: 1200, height: 800 } },
-          },
-        ]
-      : []),
-  ],
+  projects: browsers(devices, { width: 1200, height: 800 }),
 })

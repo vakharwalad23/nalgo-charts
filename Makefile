@@ -20,7 +20,7 @@ hooks: ## check commit messages, branch names and ASCII before they leave this c
 LANGUAGE = -p nalgo-charts-lang -p nalgo-charts-lang-wasm -p nalgo-charts-import -p nalgo-charts-indicators --features nalgo-charts-indicators/lang
 
 LOADER = $(addprefix crates/nalgo-charts-ffi/web/,$(foreach m,nalgo_chart zone locale,$(m).mjs $(m).d.mts))
-BROWSERS = chromium webkit
+BROWSERS = chromium webkit firefox
 
 check: ## format, lints, types, licenses and ASCII, all at once
 	@$(MAKE) --no-print-directory -j7 check-text check-format check-lints check-lints-published check-licenses check-web check-flutter
@@ -69,7 +69,7 @@ test-rust-published:
 test-web: wasm
 	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/*.test.mjs
 
-# The npm package in real browsers, Firefox too in CI
+# The npm package in real browsers
 test-package: web
 	cd packages/web && node --test 'test/*.test.mjs'
 	cd packages/web && node_modules/.bin/playwright test
