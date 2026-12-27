@@ -156,6 +156,27 @@ test('input comes as a browser delivers it', async ({ browser }) => {
   await context.close()
 })
 
+test('a mouse that rests over the window reaches no chart', async ({ page }) => {
+  await open(page, 'run.html')
+  await page.waitForFunction(() => window.bench)
+  await page.evaluate(() => window.bench.prepare('lightweight', 'crosshair', 0))
+  await page.evaluate(() => {
+    window.real = 0
+    window.made = 0
+    for (const name of ['pointerover', 'mouseenter', 'mousemove', 'mousedown', 'wheel']) {
+      for (const node of document.querySelectorAll('#box *')) {
+        node.addEventListener(name, ({ isTrusted }) => (isTrusted ? window.real++ : window.made++))
+      }
+    }
+  })
+  await page.mouse.move(400, 300)
+  await page.mouse.move(420, 310)
+  await page.mouse.wheel(0, 20)
+  await page.evaluate(() => window.bench.go(200))
+  expect(await page.evaluate(() => window.real)).toBe(0)
+  expect(await page.evaluate(() => window.made)).toBeGreaterThan(0)
+})
+
 // A screen of 120 frames a second gets through the start of a run in half the time
 test('every chart that is dragged moves on a fast screen too', async ({ page }) => {
   test.setTimeout(60_000)

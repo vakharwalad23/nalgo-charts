@@ -2,6 +2,7 @@
 import { ENGINES } from '../engines.js'
 import { quantile, refresh, run, shown, sum } from '../measure.js'
 import { barsOf, LOADS, pointer, SCENARIOS, SPACING, stage } from '../scenarios.js'
+import { guard } from './guard.js'
 import { walk } from '../../../packages/web/test/walk.js'
 
 const LOAD_RUNS = 5
@@ -17,6 +18,7 @@ let clock = 0
 window.bench = {
   /** Makes the charts and runs the scenario for `warm` milliseconds that do not count. */
   async prepare(engine, name, warm) {
+    guard(box)
     staged = await stage(await ENGINES[engine].load(), name, box)
     await shown()
     period = await refresh()
@@ -54,6 +56,7 @@ window.bench = {
    * on the clock would end with a frame of the screen, whatever the library does.
    */
   async loads(engine) {
+    guard(box)
     const adapter = await ENGINES[engine].load()
     const cell = document.createElement('div')
     box.replaceChildren(cell)
@@ -83,6 +86,7 @@ window.bench = {
 
   /** Shows bars and lets go of every copy the suite itself has of them. */
   async hold(engine, count) {
+    guard(box)
     const adapter = await ENGINES[engine].load()
     const cell = document.createElement('div')
     box.replaceChildren(cell)
