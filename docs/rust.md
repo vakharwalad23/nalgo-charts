@@ -71,7 +71,8 @@ There are two ways to draw.
   call for each. `Recorder` keeps the calls for a test.
 - With the `scene` feature, `scene::Scene` is a painter that turns a frame into triangles, clips and glyph
   quads over one texture, `scene::Atlas`. A GPU draws each batch as it is. The
-  [WebGL painter](../packages/web/src/gl.ts) is a whole host of it in one file.
+  [WebGL painter](../packages/web/src/gl.ts) is a whole host of it in one file, and
+  [pixels.ts](../packages/web/src/pixels.ts) fills the same triangles without a graphics card.
 
 A host that keeps images draws faster by layers: `Base` and `Overlay` change only when
 `chart.base_key(&frame)` does, and a trade redraws `Live`, `Top` and `Pointer` above them.

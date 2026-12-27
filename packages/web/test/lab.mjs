@@ -17,9 +17,22 @@ export const errorsOf = (page, kinds = ['error']) => {
   return wrong
 }
 
+/** Gives the graphics card of a page a name; without a window some browsers draw in software. */
+export const nameCard = (page, card) =>
+  page.addInitScript((card) => {
+    const { prototype } = WebGL2RenderingContext
+    const real = prototype.getParameter
+    prototype.getParameter = function (what) {
+      // RENDERER, and the name behind it that some browsers only give through an extension
+      return what === 0x1f01 || what === 0x9246 ? card : real.call(this, what)
+    }
+  }, card)
+
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  card: ['A graphics card', { option: true }],
+  page: async ({ page, card }, use) => {
     const wrong = errorsOf(page)
+    await nameCard(page, card)
     await page.goto('page.html')
     await page.waitForFunction(() => window.lab)
     await use(page)

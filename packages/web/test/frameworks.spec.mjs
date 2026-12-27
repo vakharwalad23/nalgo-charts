@@ -1,11 +1,12 @@
 // The wrappers, each in a small app of its framework
 import { expect, test } from '@playwright/test'
 
-import { errorsOf } from './lab.mjs'
+import { errorsOf, nameCard } from './lab.mjs'
 
 for (const name of ['react', 'vue', 'svelte', 'angular', 'element']) {
   test(`${name}: a chart comes, follows its options and goes`, async ({ page }) => {
     const wrong = errorsOf(page, ['error', 'warning'])
+    await nameCard(page, 'A graphics card')
     await page.goto(`app.html?in=${name}`)
     await page.waitForFunction(() => window.app)
     const show = (options) =>

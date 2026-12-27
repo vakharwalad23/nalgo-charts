@@ -32,19 +32,40 @@ export const ATLAS_WIDTH = 1024
 // Leaves room for other parts of a page, such as maps, on phones too
 const MOST_OWN = 4
 
+// How browsers name the programs that stand in for a graphics card: Chrome's, Mesa's and Windows'
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|swrast|software|basic render/i
+
+/** Whether a context is drawn by the processor, which takes many times as long as our painter. */
+const inSoftware = (gl: WebGL2RenderingContext): boolean => {
+  let name = String(gl.getParameter(gl.RENDERER))
+  // Chrome and Safari only say so there; Firefox says it above and warns about the extension
+  if (name === 'WebKit WebGL') {
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  }
+  return SOFTWARE.test(name)
+}
+
+// Asked once for all charts, as each answer costs a context
+let software = false
+
 let owned = 0
 let shared: GlContext | null = null
 // A browser counts a context until it collects it, long after its chart is gone, so contexts are
 // kept for the next charts
 const idle: GlContext[] = []
 
-/** A context for a chart, its own or the shared one; null when the browser gives none. */
-export const takeContext = (): GlContext | null => {
-  if (owned >= MOST_OWN) return (shared ??= GlContext.create(false))
+/**
+ * A context for a chart, its own or the shared one. Null when the browser gives none, and unless
+ * `forced` when it has no graphics card behind it.
+ */
+export const takeContext = (forced: boolean): GlContext | null => {
+  if (software && !forced) return null
+  if (owned >= MOST_OWN) return (shared ??= GlContext.create(false, forced))
   let context = idle.pop()
   // A browser may have taken one away while it waited
   while (context?.lost) context = idle.pop()
-  context ??= GlContext.create(true) ?? undefined
+  context ??= GlContext.create(true, forced) ?? undefined
   if (context) owned++
   return context ?? null
 }
@@ -62,14 +83,19 @@ export const leaveContext = (context: GlContext): void => {
 
 /** A context with the one program that draws scenes. */
 export class GlContext {
-  static create(own: boolean): GlContext | null {
+  static create(own: boolean, forced: boolean): GlContext | null {
     const canvas = document.createElement('canvas')
     const gl = canvas.getContext('webgl2', {
       antialias: false,
       depth: false,
       powerPreference: 'high-performance',
     })
-    return gl && new GlContext(canvas, gl, own)
+    if (gl && !forced && inSoftware(gl)) {
+      software = true
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      return null
+    }
+    return gl && new GlContext(canvas, gl, own, forced)
   }
 
   /** The longest side kept as a texture. */
@@ -86,6 +112,7 @@ export class GlContext {
     readonly gl: WebGL2RenderingContext,
     /** Whether the canvas is on the page and shows one chart. */
     readonly own: boolean,
+    forced: boolean,
   ) {
     // Larger sides are not drawn on every GPU
     this.maxSide = Math.min(4096, Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)))
@@ -95,6 +122,8 @@ export class GlContext {
       this.#lost = true
     })
     canvas.addEventListener('webglcontextrestored', () => {
+      // A browser whose graphics card keeps failing goes on without it
+      if (!forced && inSoftware(gl)) return
       this.generation++
       this.#lost = false
       this.#start()

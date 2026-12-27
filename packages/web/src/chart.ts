@@ -64,7 +64,7 @@ export class Chart {
     const { wasm: _, indicatorsWasm, renderer, ...rest } = options
     this.#engine = new Engine(module)
     this.#options = { ...DEFAULTS, ...defined(rest) }
-    this.#surface = new Surface(container, renderer === 'canvas', {
+    this.#surface = new Surface(container, renderer ?? 'auto', {
       resized: () => {
         this.#resize()
         this.#paint()

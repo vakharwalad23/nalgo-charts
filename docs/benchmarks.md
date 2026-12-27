@@ -25,9 +25,8 @@ On the machine below:
 - **Graphics process with many charts or bars.** Lightweight Charts needs less with 4 and with 9 charts.
   With trades on 50,000 bars both need less, and KLineChart also with indicators there. They draw fewer
   frames in these rows.
-- **No graphics card.** The graphics process then does the work of one and takes about 31 to 33 ms of
-  processor time a frame, beside 2 to 4 for the others. The page is taken longer too on trades and on a
-  crosshair move.
+- **No graphics card.** While dragging, the graphics process needs 2.04 ms a frame beside 1.75 for
+  Lightweight Charts, and on a crosshair move the page is taken 1.24 ms beside 0.95 for KLineChart.
 
 With one chart of 2,000 bars no library lost a frame on this machine, so there the difference is room to
 spare, not something you see.
@@ -141,23 +140,23 @@ Page + graphics process = both. The page is every thread of its process, its sha
 
 ### Download size, KB
 
-Each row is the library alone, bundled and minified the same way. Every size is given with the same two compressions, gzip at level 9 and Brotli at level 11. 1 KB is 1,000 bytes.
+Each row is the library alone, bundled and minified the same way. Every size is given with the same two compressions, gzip at level 9 and Brotli at level 11. 1 KB is 1,000 bytes. Sizes are those of commit `322bc3e`.
 
 | Candles only | uncompressed | gzip 9 | Brotli 11 |
 | --- | --: | --: | --: |
-| nalgo-charts core: JavaScript | 38.8 | 14.4 | 13.0 |
+| nalgo-charts core: JavaScript | 41.6 | 15.9 | 14.3 |
 | nalgo-charts core: chart module | 282.1 | 122.8 | 100.7 |
-| **nalgo-charts core, both** | 320.9 | 137.2 | 113.7 |
+| **nalgo-charts core, both** | 323.7 | 138.7 | 115.0 |
 | **Lightweight Charts**, candle series | 164.6 | 53.3 | 46.3 |
 | **KLineChart**, which comes in one piece | 242.6 | 63.7 | 54.0 |
 
 | With indicators and drawings | uncompressed | gzip 9 | Brotli 11 |
 | --- | --: | --: | --: |
-| nalgo-charts full build: JavaScript | 38.8 | 14.4 | 13.0 |
+| nalgo-charts full build: JavaScript | 41.6 | 15.9 | 14.3 |
 | nalgo-charts full build: chart module | 586.7 | 252.0 | 202.0 |
-| **nalgo-charts full build, both** | 625.4 | 266.4 | 215.0 |
+| **nalgo-charts full build, both** | 628.3 | 267.9 | 216.3 |
 | nalgo-charts language module, loaded with the first indicator | 518.0 | 188.2 | 156.4 |
-| **nalgo-charts full build with the language module** | 1143.4 | 454.7 | 371.4 |
+| **nalgo-charts full build with the language module** | 1146.3 | 456.1 | 372.8 |
 | **KLineChart**, both built in | 242.6 | 63.7 | 54.0 |
 | **Lightweight Charts**, line and histogram series; it has neither built in | 172.1 | 55.9 | 48.5 |
 
@@ -165,26 +164,26 @@ Each row is the library alone, bundled and minified the same way. Every size is 
 
 ### Without a graphics card
 
-Some remote desktops and virtual machines have none, and the browser then does the work of one on the
-processor.
+Some remote desktops and virtual machines have none. nalgo-charts then fills its pixels with the processor
+instead of using WebGL, and gives the browser only the parts that changed.
 
 <!-- software -->
 
-Taken on 2026-12-27 at commit `7a6a83c` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 3 rounds, 1 seconds a run. The screen showed 60 / 60 / 60 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
+Taken on 2026-12-27 at commit `322bc3e` on an Apple M3 Pro with macOS 27.0.1, Chromium 161.0.8219.4, Lightweight Charts 5.4.0 and KLineChart 10.1.1: 3 rounds, 1 seconds a run. The screen showed 60 / 60 / 60 frames a second (median, lowest, highest). Power: AC Power, battery at 100 percent, low power mode off.
 
 | time the page is taken, mean milliseconds a frame | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 4.66 | 4.62 | 4.12 | 4.42 |
-| Drag with the mouse | 3.30 | 3.29 | 4.36 | 4.85 |
-| Move the crosshair | 4.69 | 4.62 | 3.48 | 1.87 |
-| Trades and crosshair with 3 indicators and 10 drawings | 4.82 | - | 5.61 | 5.55 |
+| 60 trades a second | 0.90 | 0.77 | 3.23 | 4.07 |
+| Drag with the mouse | 2.25 | 2.03 | 2.77 | 3.90 |
+| Move the crosshair | 1.24 | 1.25 | 1.97 | 0.95 |
+| Trades and crosshair with 3 indicators and 10 drawings | 1.46 | - | 5.18 | 4.95 |
 
 | processor time, page + graphics process = both, milliseconds a frame | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
-| 60 trades a second | 1.65 + 31.8 = **33.5** | 1.74 + 31.7 = **33.4** | 5.44 + 2.24 = **7.68** | 5.75 + 3.03 = **8.78** |
-| Drag with the mouse | 1.39 + 31.0 = **32.4** | 1.39 + 30.5 = **31.9** | 6.03 + 2.42 = **8.45** | 6.13 + 3.03 = **9.16** |
-| Move the crosshair | 1.81 + 32.8 = **34.6** | 1.87 + 32.3 = **34.2** | 5.21 + 2.98 = **8.19** | 2.71 + 4.24 = **6.95** |
-| Trades and crosshair with 3 indicators and 10 drawings | 1.92 + 33.4 = **35.3** | - | 8.17 + 2.41 = **10.6** | 6.78 + 2.81 = **9.59** |
+| 60 trades a second | 2.21 + 1.39 = **3.60** | 2.21 + 1.25 = **3.46** | 4.11 + 1.76 = **5.87** | 5.47 + 2.75 = **8.22** |
+| Drag with the mouse | 3.21 + 2.04 = **5.25** | 2.90 + 1.89 = **4.79** | 3.86 + 1.75 = **5.61** | 5.08 + 2.44 = **7.52** |
+| Move the crosshair | 2.30 + 1.21 = **3.51** | 2.46 + 1.25 = **3.71** | 2.91 + 1.84 = **4.75** | 1.44 + 2.82 = **4.26** |
+| Trades and crosshair with 3 indicators and 10 drawings | 2.72 + 1.13 = **3.85** | - | 7.69 + 2.20 = **9.89** | 6.23 + 2.55 = **8.78** |
 
 | frames lost, percent | nalgo-charts | nalgo-charts core | Lightweight Charts | KLineChart |
 | --- | --: | --: | --: | --: |
