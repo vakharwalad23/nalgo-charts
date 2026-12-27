@@ -229,7 +229,8 @@ const reactNative = async () => {
   const { devices } = JSON.parse(await simctl('list', 'devices', 'available', '-j'))
   const [runtime, kind] = Object.entries(devices)
     .flatMap(([system, all]) => all.map((one) => [system, one.deviceTypeIdentifier]))
-    .filter(([, type]) => type.includes('.iPhone-'))
+    // Not one that folds, which has two displays to take a picture of
+    .filter(([, type]) => /\.iPhone-\d+-Pro$/.test(type))
     .at(-1)
   const phone = (await simctl('create', 'nalgo-dry-run', kind, runtime)).trim()
   const browser = await browserOf()
@@ -241,12 +242,13 @@ const reactNative = async () => {
       const asked = ['-c', 'Print CFBundleIdentifier', plist]
       const id = (await run('/usr/libexec/PlistBuddy', asked)).stdout.trim()
       await simctl('install', phone, app)
-      await simctl('launch', phone, id)
       const file = path.join(out, `${name}.png`)
-      const end = Date.now() + 60_000
+      const end = Date.now() + 120_000
       do {
         if (Date.now() > end) throw new Error(`${name} drew no candle`)
-        await new Promise((done) => setTimeout(done, 2_000))
+        // A simulator that was just made refuses to start an app for a while; one that runs stays as it is
+        await simctl('launch', phone, id).catch(() => {})
+        await new Promise((done) => setTimeout(done, 5_000))
         await simctl('io', phone, 'screenshot', file)
       } while ((await colored(page, file)) < 1_000)
       await simctl('terminate', phone, id)
@@ -254,8 +256,8 @@ const reactNative = async () => {
   } finally {
     await browser.close()
     await run('xcrun', ['simctl', 'delete', phone])
+    fs.rmSync(work, { recursive: true, force: true })
   }
-  fs.rmSync(work, { recursive: true, force: true })
   return 'the React Native package'
 }
 
