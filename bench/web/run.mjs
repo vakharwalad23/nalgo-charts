@@ -2,14 +2,14 @@
 // alone while it runs: `node bench/web/run.mjs [--reps=5] [--ms=2000] [--engines=a,b] [--only=ticks,zoom]
 // [--out=file.json]`. `--software` draws without the graphics card and without a window, as
 // some remote desktops and virtual machines do
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
 import { chromium } from '@playwright/test'
 
 import { ENGINES } from './engines.js'
-import { machine, slug } from '../machine.mjs'
+import { highestRefresh, machine, power, slug, stayAwake } from '../machine.mjs'
 import { SCENARIOS } from './scenarios.js'
 import { serve } from './serve.mjs'
 
@@ -174,7 +174,7 @@ const oneRound = async (engine, address, note) => {
     const { renderer, GPU } = await spent(from)
     figures.page_cpu = (renderer * 1000) / figures.frames
     figures.gpu_process = (GPU * 1000) / figures.frames
-    figures.fps = 1000 / period
+    refreshes.push(1000 / period)
     add(engine, 'scenarios', name, figures)
     await page.done()
     note(`${engine} ${name}`)
@@ -195,11 +195,8 @@ const summed = (tree) =>
     ? middle(tree)
     : Object.fromEntries(Object.entries(tree).map(([key, value]) => [key, summed(value)]))
 
-// Keeps the screen on, without which a browser draws nothing
-const awake =
-  process.platform === 'darwin' && !SOFTWARE
-    ? spawn('/usr/bin/caffeinate', ['-dims'], { stdio: 'ignore' })
-    : null
+const rest = stayAwake()
+const before = power()
 const { server, port } = await serve()
 // A locked screen shows no frames, and the page would wait for one forever
 let moved = Date.now()
@@ -210,6 +207,7 @@ const watch = setInterval(() => {
 }, 5000)
 const began = Date.now()
 let about = null
+const refreshes = []
 try {
   for (let rep = 0; rep < REPS; rep++) {
     for (const engine of shuffled(engines)) {
@@ -224,7 +222,7 @@ try {
 } finally {
   clearInterval(watch)
   server.close()
-  awake?.kill()
+  rest()
 }
 
 const lock = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'package.json'), 'utf8'))
@@ -239,6 +237,9 @@ fs.writeFileSync(
       day: new Date().toISOString().slice(0, 10),
       commit: git('rev-parse', '--short', 'HEAD'),
       machine: machine(),
+      power: { start: before, end: power() },
+      // Measured before each run while nothing moved: the median, the lowest and the highest
+      display: { highest_hz: SOFTWARE ? null : highestRefresh(), measured_hz: middle(refreshes) },
       browser: {
         name: 'Chromium',
         version: about.version,

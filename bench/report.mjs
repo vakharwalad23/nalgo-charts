@@ -34,11 +34,56 @@ const web = (data) => {
   return { row, scenarios }
 }
 
-const about = ({ day, commit, machine, browser, versions, settings }) =>
+const sizeTables = (sizes) => {
+  const row = (title, ...names) => [
+    title,
+    ...['raw', 'gzip_9', 'brotli_11'].map((key) =>
+      kb(names.reduce((all, name) => all + sizes[name][key], 0)),
+    ),
+  ]
+  const head = (title) => [title, 'uncompressed', 'gzip 9', 'Brotli 11']
+  return [
+    table(head('Candles only'), [
+      row('nalgo-charts core: JavaScript', 'nalgo_js'),
+      row('nalgo-charts core: chart module', 'nalgo_core_module'),
+      row('**nalgo-charts core, both**', 'nalgo_js', 'nalgo_core_module'),
+      row('**Lightweight Charts**, candle series', 'lightweight_candles'),
+      row('**KLineChart**, which comes in one piece', 'klinecharts'),
+    ]),
+    table(head('With indicators and drawings'), [
+      row('nalgo-charts full build: JavaScript', 'nalgo_js'),
+      row('nalgo-charts full build: chart module', 'nalgo_full_module'),
+      row('**nalgo-charts full build, both**', 'nalgo_js', 'nalgo_full_module'),
+      row('nalgo-charts language module, loaded with the first indicator', 'nalgo_language_module'),
+      row(
+        '**nalgo-charts full build with the language module**',
+        'nalgo_js',
+        'nalgo_full_module',
+        'nalgo_language_module',
+      ),
+      row('**KLineChart**, both built in', 'klinecharts'),
+      row(
+        '**Lightweight Charts**, line and histogram series; it has neither built in',
+        'lightweight_series',
+      ),
+    ]),
+  ]
+}
+
+const powerOf = ({ start, end }) => {
+  const one = ({ source, battery_percent, low_power_mode }) =>
+    `${source}, battery at ${battery_percent} percent, low power mode ${low_power_mode ? 'on' : 'off'}`
+  if (!start || !end) return ''
+  return one(start) === one(end) ? one(start) : `${one(start)} at the start, ${one(end)} at the end`
+}
+
+const about = ({ day, commit, machine, browser, versions, settings, display, power }) =>
   [
     `Taken on ${day} at commit \`${commit}\` on an ${machine.chip} with ${machine.system}, `,
     `${browser.name} ${browser.version}, Lightweight Charts ${versions['lightweight-charts']} and `,
-    `KLineChart ${versions.klinecharts}: ${settings.rounds} rounds, ${settings.ms / 1000} seconds a run.`,
+    `KLineChart ${versions.klinecharts}: ${settings.rounds} rounds, ${settings.ms / 1000} seconds a run. `,
+    `The screen showed ${display.measured_hz.map((hz) => hz.toFixed(0)).join(' / ')} frames a second (median, lowest, highest).`,
+    ` Power: ${powerOf(power)}.`,
   ].join('')
 
 const parts = {
@@ -46,7 +91,6 @@ const parts = {
     const data = read('web')
     const { row, scenarios } = web(data)
     const range = (figure) => `${digits(figure[0])} (${digits(figure[1])} to ${digits(figure[2])})`
-    const sizes = (name) => data.sizes[name] && kb(data.sizes[name].brotli)
     return [
       about(data),
       '### Time the page is taken in each frame, mean in milliseconds',
@@ -90,17 +134,18 @@ const parts = {
             ),
           ),
           row('Memory with 50,000 bars, MB', ({ memory }) => middle(memory[50_000].mb)),
-          row('First chart, server on the same machine, ms', ({ first }) => middle(first.local.ms)),
-          row('First chart, 10 Mbit/s and 40 ms, ms', ({ first }) => middle(first.mobile.ms)),
-          ['Download, KB (Brotli)', ...engines.map(sizes)],
-          [
-            'Download with 3 indicators, KB (Brotli)',
-            ...engines.map((id) =>
-              ENGINES[id].plugins === false ? '-' : (sizes(`${id}_studies`) ?? sizes(id)),
-            ),
-          ],
+          row('First chart, candles only, server on the same machine, ms', ({ first }) =>
+            middle(first.local.ms),
+          ),
+          row('First chart, candles only, 10 Mbit/s and 40 ms, ms', ({ first }) =>
+            middle(first.mobile.ms),
+          ),
         ],
       ),
+      '### Download size, KB',
+      'Each row is the library alone, bundled and minified the same way. Every size is given with the ' +
+        'same two compressions, gzip at level 9 and Brotli at level 11. 1 KB is 1,000 bytes.',
+      ...sizeTables(data.sizes),
     ].join('\n\n')
   },
 
@@ -121,7 +166,7 @@ const parts = {
   },
 
   engine() {
-    const { day, commit, machine, rust, times, allocations, sizes } = read('engine')
+    const { day, commit, machine, rust, power, times, allocations, sizes } = read('engine')
     const NAMES = {
       tick: 'trade in the newest bar',
       crosshair: 'crosshair move',
@@ -161,7 +206,7 @@ const parts = {
     ]
     return [
       `Taken on ${day} at commit \`${commit}\` on an ${machine.chip} with ${machine.system}, Rust ${rust} ` +
-        `and Node ${machine.node}. Times are microseconds: the median, the 95th and the 99th of a hundred.`,
+        `and Node ${machine.node}. Times are microseconds: the median, the 95th and the 99th of a hundred. Power: ${powerOf(power)}.`,
       '### Native, plain chart',
       table(['1600 x 900', ...heads, 'allocations'], one('plain')),
       '### Native, with an EMA ribbon and RSI',

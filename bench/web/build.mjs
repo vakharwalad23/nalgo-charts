@@ -10,10 +10,24 @@ const root = path.join(here, '../..')
 const out = path.join(root, 'dist/bench')
 
 const FIRST = {
-  nalgo: ['adapters/nalgo.js', 'full', ['wasm/nalgo_chart.wasm'], ['wasm/nalgo_indicators.wasm']],
-  nalgo_core: ['adapters/nalgo.js', 'core', ['wasm/nalgo_chart_core.wasm'], []],
-  lightweight: ['adapters/lightweight.js', 'lightweight', [], []],
-  klinecharts: ['adapters/klinecharts.js', 'klinecharts', [], []],
+  nalgo: ['nalgo.js', 'full'],
+  nalgo_core: ['nalgo.js', 'core'],
+  lightweight: ['lightweight_candles.js', 'candles'],
+  klinecharts: ['klinecharts.js', 'klinecharts'],
+}
+
+// What a page takes from each library and nothing else: bundled and minified in the same way
+const PARTS = {
+  nalgo_js: "export { createChart } from '../../packages/web/dist/index.js'",
+  lightweight_candles: "export { createChart, CandlestickSeries } from 'lightweight-charts'",
+  lightweight_series:
+    "export { createChart, CandlestickSeries, HistogramSeries, LineSeries } from 'lightweight-charts'",
+  klinecharts: "export { init, dispose } from 'klinecharts'",
+}
+const MODULES = {
+  nalgo_core_module: 'wasm/nalgo_chart_core.wasm',
+  nalgo_full_module: 'wasm/nalgo_chart.wasm',
+  nalgo_language_module: 'wasm/nalgo_indicators.wasm',
 }
 
 fs.rmSync(out, { recursive: true, force: true })
@@ -48,7 +62,7 @@ for (const [name, [file, chosen]] of Object.entries(FIRST)) {
     setup(at) {
       at.onResolve({ filter: /^engine$/ }, () => ({ path: 'engine', namespace: 'engine' }))
       at.onLoad({ filter: /.*/, namespace: 'engine' }, () => ({
-        contents: `export { ${chosen} as default } from './${file}'`,
+        contents: `export { ${chosen} as default } from './adapters/${file}'`,
         resolveDir: here,
       }))
     },
@@ -60,20 +74,24 @@ for (const [name, [file, chosen]] of Object.entries(FIRST)) {
 
 const brotli = (data) =>
   zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } })
+// The same two compressions for every library, each at its highest level
+const size = (data) => ({
+  raw: data.length,
+  gzip_9: zlib.gzipSync(data, { level: 9 }).length,
+  brotli_11: brotli(data).length,
+})
 const sizes = {}
-const add = (name, files) => {
-  const total = { raw: 0, gzip: 0, brotli: 0 }
-  for (const file of files) {
-    const data = fs.readFileSync(path.join(out, file))
-    total.raw += data.length
-    total.gzip += zlib.gzipSync(data, { level: 9 }).length
-    total.brotli += brotli(data).length
-  }
-  sizes[name] = total
+for (const [name, contents] of Object.entries(PARTS)) {
+  const { outputFiles } = await build({
+    ...settings,
+    legalComments: 'none',
+    stdin: { contents, resolveDir: here },
+    write: false,
+  })
+  sizes[name] = size(outputFiles[0].contents)
 }
-for (const [name, [, , modules, more]] of Object.entries(FIRST)) {
-  add(name, [`first-${name}.js`, ...modules])
-  if (more.length > 0) add(`${name}_studies`, [`first-${name}.js`, ...modules, ...more])
+for (const [name, file] of Object.entries(MODULES)) {
+  sizes[name] = size(fs.readFileSync(path.join(out, file)))
 }
 fs.writeFileSync(path.join(out, 'sizes.json'), JSON.stringify(sizes, null, 2) + '\n')
 for (const file of fs.readdirSync(out, { recursive: true })) {
@@ -81,4 +99,4 @@ for (const file of fs.readdirSync(out, { recursive: true })) {
   if (/\.(js|css|html|wasm)$/.test(file))
     fs.writeFileSync(`${full}.br`, brotli(fs.readFileSync(full)))
 }
-console.log(sizes)
+console.table(sizes)

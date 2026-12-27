@@ -1,29 +1,14 @@
 // Lightweight Charts by TradingView (https://www.tradingview.com). It has no indicators or drawings of
 // its own: the app works the values out and draws lines as a series primitive, as its docs show
-import {
-  CandlestickSeries,
-  ColorType,
-  createChart,
-  HistogramSeries,
-  LineSeries,
-} from 'lightweight-charts'
+import { CandlestickSeries, createChart, HistogramSeries, LineSeries } from 'lightweight-charts'
 
 import { studies as makeStudies } from '../studies.js'
+import { candle, CANDLES, DOWN, look, seconds, UP } from './lightweight_candles.js'
 
-const UP = '#26a69a'
-const DOWN = '#ef5350'
-const seconds = (ms) => ms / 1000
-const candle = ({ time, open, high, low, close }) => ({
-  time: seconds(time),
-  open,
-  high,
-  low,
-  close,
-})
 const volumeOf = ({ time, open, close, volume }) => ({
   time: seconds(time),
   value: volume,
-  color: close >= open ? '#26a69a80' : '#ef535080',
+  color: close >= open ? `${UP}80` : `${DOWN}80`,
 })
 const PLOTS = [
   ['ema9', 0, '#f0b90b'],
@@ -85,14 +70,8 @@ export const lightweight = {
   plugins: true,
   prepare: (bars) => ({ bars, candles: bars.map(candle), volumes: bars.map(volumeOf) }),
   async create(box, data, { spacing, studies = false, lines = [] } = {}) {
-    const chart = createChart(box, {
-      autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: '#101114' }, textColor: '#d1d4dc' },
-      grid: { vertLines: { color: '#1f2228' }, horzLines: { color: '#1f2228' } },
-      timeScale: { timeVisible: true, barSpacing: spacing },
-    })
-    const colors = { upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN }
-    const series = chart.addSeries(CandlestickSeries, { ...colors, borderVisible: false })
+    const chart = createChart(box, look(spacing))
+    const series = chart.addSeries(CandlestickSeries, CANDLES)
     const volume = chart.addSeries(HistogramSeries, {
       priceScaleId: '',
       priceFormat: { type: 'volume' },

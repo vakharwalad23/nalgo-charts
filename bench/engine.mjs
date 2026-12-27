@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { best, worse } from './compare.mjs'
-import { machine, slug } from './machine.mjs'
+import { machine, power, slug, stayAwake } from './machine.mjs'
 
 const ROUNDS = 3
 const MORE_ROUNDS = 3
@@ -62,14 +62,18 @@ if (check && !fs.existsSync(file)) {
   console.error('run `make bench-engine` on the commit to compare with first')
   process.exit(1)
 }
+const rest = stayAwake()
+const before = power()
 let now = round()
 for (let i = 1; i < ROUNDS; i++) now = best(now, round())
 
 if (!check) {
+  rest()
   const saved = {
     day: new Date().toISOString().slice(0, 10),
     commit: call('git', ['rev-parse', '--short', 'HEAD']).trim(),
     machine: machine(),
+    power: { start: before, end: power() },
     rust: call('rustc', ['--version']).split(' ')[1],
     ...now,
   }

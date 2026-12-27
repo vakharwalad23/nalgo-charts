@@ -4,7 +4,7 @@ import { dispose, init } from 'klinecharts'
 export const klinecharts = {
   plugins: true,
   prepare: (bars) => bars.map(({ time, ...rest }) => ({ timestamp: time, ...rest })),
-  async create(box, data, { spacing, studies = false, lines = [] } = {}) {
+  async create(box, data, { spacing, volume = true, studies = false, lines = [] } = {}) {
     let bars = data
     let send = null
     const chart = init(box, { styles: 'dark', timezone: 'UTC' })
@@ -21,7 +21,7 @@ export const klinecharts = {
     }
     chart.setDataLoader(loader)
     // Volume in its own pane, where this library has it, and without the averages it adds
-    chart.createIndicator({ name: 'VOL', calcParams: [] })
+    if (volume) chart.createIndicator({ name: 'VOL', calcParams: [] })
     if (studies) {
       chart.createIndicator({ name: 'EMA', calcParams: [9, 21, 50], paneId: 'candle_pane' }, true)
       chart.createIndicator({ name: 'RSI', calcParams: [14] })

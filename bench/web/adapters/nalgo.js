@@ -20,10 +20,11 @@ const adapter = (module, plugins) => ({
   plugins,
   // Any array of bars with a time, an open, a high, a low, a close and a volume
   prepare: (bars) => bars,
-  async create(box, data, { studies = false, lines = [] } = {}) {
+  async create(box, data, { volume = true, studies = false, lines = [] } = {}) {
     const chart = await createChart(box, {
       timeframe: '1m',
       bars: data,
+      volume,
       wasm: new URL(`wasm/${module}.wasm`, document.baseURI),
       indicatorsWasm: new URL('wasm/nalgo_indicators.wasm', document.baseURI),
     })
