@@ -30,12 +30,13 @@ window.bench = {
 
   async go(ms) {
     const [before, from] = [staged.taken(), performance.now()]
-    // Looked at between frames, to know that the chart moved all along
+    // Looked at between frames, to know that the chart moved. KLineChart tells whole bars, so the slow end
+    // of a glide shows the same place more than once
     const places = []
     const look = setInterval(() => places.push(JSON.stringify(window.bench.range())), ms / 10)
     const figures = sum(await run(ms, step), period)
     clearInterval(look)
-    if (SCENARIOS[staged.name].moves && new Set(places).size < places.length / 2) {
+    if (SCENARIOS[staged.name].moves && new Set(places).size < places.length / 4) {
       throw new Error(`${staged.name}: the chart did not move`)
     }
     const trades = staged.taken() - before
