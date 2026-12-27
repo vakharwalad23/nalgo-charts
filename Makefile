@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources libraries bench
+.PHONY: help setup hooks check check-text check-format check-lints check-lints-published check-licenses check-web check-flutter test test-rust test-rust-published test-web test-package test-flutter test-flutter-web docs wasm web flutter flutter-sources libraries release-check bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -128,6 +128,9 @@ flutter-sources:
 
 libraries: ## the native libraries of a release and their hashes; needs Xcode, the NDK and Docker
 	scripts/libraries.sh
+
+release-check: ## stop a release that is not tried on real devices, see docs/release.md
+	node scripts/release-check.mjs
 
 bench: wasm ## frame times and module sizes on this machine, one after another
 	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
