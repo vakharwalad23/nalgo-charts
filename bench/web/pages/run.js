@@ -1,0 +1,79 @@
+// One page for one scenario of one library, driven by the runner or by the page of the suite
+import { ENGINES } from '../engines.js'
+import { quantile, refresh, run, shown, sum } from '../measure.js'
+import { barsOf, LOADS, SCENARIOS, SPACING, stage } from '../scenarios.js'
+import { walk } from '../../../packages/web/test/walk.js'
+
+const LOAD_RUNS = 5
+const box = document.querySelector('#box')
+let staged = null
+let step = null
+let period = 0
+let ran = 0
+let clock = 0
+
+window.bench = {
+  /** Makes the charts and runs the scenario for `warm` milliseconds that do not count. */
+  async prepare(engine, name, warm) {
+    staged = await stage(await ENGINES[engine].load(), name, box)
+    await shown()
+    period = await refresh()
+    const begun = staged.begin()
+    // The scenario goes on from where the warm-up left it
+    step = (now) => begun((clock = now), ran++)
+    await run(warm, step)
+    return period
+  },
+
+  async go(ms) {
+    const [before, from] = [staged.taken(), performance.now()]
+    const figures = sum(await run(ms, step), period)
+    const trades = staged.taken() - before
+    if (trades > 0) figures.trades_per_s = (trades / (performance.now() - from)) * 1000
+    return figures
+  },
+
+  range: () => staged.charts[0].range(),
+
+  /**
+   * Milliseconds the page is busy with bars it is handed until they show, by count of bars. The time
+   * on the clock would end with a frame of the screen, whatever the library does.
+   */
+  async loads(engine) {
+    const adapter = await ENGINES[engine].load()
+    const cell = document.createElement('div')
+    box.replaceChildren(cell)
+    const small = adapter.prepare(barsOf(500))
+    const chart = await adapter.create(cell, small, { spacing: SPACING })
+    await shown()
+    const out = {}
+    for (const count of LOADS) {
+      const data = adapter.prepare(barsOf(count))
+      const newest = barsOf(count).at(-1).time
+      const there = () => Math.abs(chart.range().to - newest) < 60 * 60_000
+      const times = []
+      for (let i = 0; i < LOAD_RUNS; i++) {
+        chart.load(small)
+        await shown()
+        if (there()) throw new Error('the bars were there before they were loaded')
+        const { work } = await run(50, (_, frame) => frame === 0 && chart.load(data))
+        if (!there()) throw new Error(`${count} bars did not load`)
+        const drawn = work.slice(0, 3)
+        times.push(drawn.reduce((all, ms) => all + ms, 0))
+      }
+      out[count] = { busy: quantile(times, 0.5) }
+    }
+    chart.destroy()
+    return out
+  },
+
+  /** Shows bars and lets go of every copy the suite itself has of them. */
+  async hold(engine, count) {
+    const adapter = await ENGINES[engine].load()
+    const cell = document.createElement('div')
+    box.replaceChildren(cell)
+    window.held = await adapter.create(cell, adapter.prepare(walk(count)), { spacing: SPACING })
+    await shown()
+  },
+  names: Object.keys(SCENARIOS),
+}

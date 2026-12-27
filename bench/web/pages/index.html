@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chart benchmark</title>
+  <link rel="stylesheet" href="index.css" />
+  <main>
+    <h1>Chart benchmark</h1>
+    <p>
+      Draws the same made-up prices with each library, moves every chart the same way and times how
+      long your browser is busy with each frame. Nothing leaves this page. Close other tabs and
+      leave the mouse alone while it runs.
+    </p>
+    <form>
+      <fieldset>
+        <legend>Libraries</legend>
+        <div id="engines"></div>
+      </fieldset>
+      <label>
+        Rounds
+        <select name="rounds">
+          <option value="1">1, a first look</option>
+          <option value="3">3</option>
+          <option value="5">5, the steadiest</option>
+        </select>
+      </label>
+      <button>Run</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="stage" hidden></div>
+    <div id="results" tabindex="0" role="region" aria-label="Results" hidden>
+      <table></table>
+      <p>
+        Times are milliseconds and smaller is better. A frame is the mean and, after the slash, the
+        slowest of a hundred. Lost is the share of frames the screen did not get in time. Work the
+        browser does outside of the page, such as drawing a canvas on the graphics card, is not in
+        these figures.
+      </p>
+      <button type="button" id="copy">Copy as JSON</button>
+    </div>
+    <footer>
+      Compares nalgo-charts with
+      <a href="https://www.tradingview.com/">TradingView</a> Lightweight Charts, Copyright 2019
+      TradingView, Inc., and <a href="https://klinecharts.com/">KLineChart</a>, Copyright 2019 lihu,
+      both under Apache-2.0.
+    </footer>
+  </main>
+  <script type="module" src="index.js"></script>
+</html>

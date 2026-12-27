@@ -1,0 +1,71 @@
+// Whether the suite does what it says with every library: no figures, only that each chart shows the
+// same bars and moves when it is moved
+import { expect, test } from '@playwright/test'
+
+import { ENGINES } from './engines.js'
+import { SCENARIOS } from './scenarios.js'
+
+const MINUTE = 60_000
+
+const open = async (page, address) => {
+  const wrong = []
+  page.on('pageerror', (error) => wrong.push(error.message))
+  page.on('console', (message) => message.type() === 'error' && wrong.push(message.text()))
+  await page.goto(address)
+  return wrong
+}
+
+for (const [engine, { plugins: has = true }] of Object.entries(ENGINES)) {
+  test(`${engine}: a first chart shows`, async ({ page }) => {
+    const wrong = await open(page, `first-${engine}.html`)
+    expect(await page.evaluate(() => window.first)).toBeGreaterThan(0)
+    expect(wrong).toEqual([])
+  })
+
+  for (const [name, { plugins = false, moves }] of Object.entries(SCENARIOS)) {
+    if (plugins && !has) continue
+    test(`${engine}: ${name}`, async ({ page }) => {
+      const wrong = await open(page, 'run.html')
+      await page.waitForFunction(() => window.bench)
+      await page.evaluate(([engine, name]) => window.bench.prepare(engine, name, 0), [engine, name])
+      const before = await page.evaluate(() => window.bench.range())
+      if (name === 'ticks') {
+        // The axes take a little more or less room, so the count is not quite the same
+        expect(Math.abs((before.to - before.from) / MINUTE - 190)).toBeLessThan(8)
+      }
+      const picture = await page.screenshot()
+      const figures = await page.evaluate(() => window.bench.go(400))
+      const after = await page.evaluate(() => window.bench.range())
+      expect(figures.frames).toBeGreaterThan(5)
+      const [from, width] = [
+        after.from - before.from,
+        after.to - after.from - (before.to - before.from),
+      ]
+      if (moves === 'from') expect(Math.abs(from)).toBeGreaterThan(5 * MINUTE)
+      if (moves === 'width') expect(Math.abs(width)).toBeGreaterThan(5 * MINUTE)
+      const last = await page.screenshot({
+        path: process.env.SHOTS && `${process.env.SHOTS}/${name}-${engine}.png`,
+      })
+      expect(last.equals(picture)).toBe(false)
+      expect(wrong).toEqual([])
+    })
+  }
+}
+
+test('a visitor runs it and sees every figure', async ({ page }) => {
+  test.setTimeout(90_000)
+  const wrong = await open(page, 'index.html?ms=100')
+  for (const name of ['KLineChart', 'Lightweight Charts']) await page.getByLabel(name).uncheck()
+  await page.getByRole('button', { name: 'Run' }).click()
+  await expect(page.getByRole('status')).toHaveText('Done.', { timeout: 80_000 })
+  const rows = page.getByRole('row')
+  await expect(rows).toHaveCount(Object.keys(SCENARIOS).length + 3)
+  await expect(rows.filter({ hasText: 'Load 50,000 bars' })).toContainText(/\d+\.\d/)
+  // The core has no indicators to time
+  await expect(rows.filter({ hasText: '10 drawings on 50,000' })).toContainText('none')
+  await page.screenshot({
+    path: process.env.SHOTS && `${process.env.SHOTS}/index.png`,
+    fullPage: true,
+  })
+  expect(wrong).toEqual([])
+})

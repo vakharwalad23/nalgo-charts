@@ -1,0 +1,198 @@
+// Writes the tables of docs/benchmarks.md from the saved results: `node bench/report.mjs [--check]`
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { ENGINES } from './web/engines.js'
+import { SCENARIOS } from './web/scenarios.js'
+
+const root = path.join(import.meta.dirname, '..')
+const page = path.join(root, 'docs/benchmarks.md')
+const MACHINE = 'apple-m3-pro'
+const read = (kind) =>
+  JSON.parse(fs.readFileSync(path.join(root, `bench/results/${MACHINE}-${kind}.json`), 'utf8'))
+
+const table = (head, rows) =>
+  [head, head.map((_, i) => (i === 0 ? '---' : '--:')), ...rows]
+    .map((cells) => `| ${cells.join(' | ')} |`)
+    .join('\n')
+const kb = (bytes) => (bytes / 1000).toFixed(1)
+const digits = (value) => value.toFixed(value < 10 ? 2 : value < 100 ? 1 : 0)
+const middle = (figure) => (figure ? digits(figure[0]) : '-')
+
+const engines = Object.keys(ENGINES)
+const titles = engines.map((id) => ENGINES[id].title)
+
+const web = (data) => {
+  const { results } = data
+  const row = (title, get) => [title, ...engines.map((id) => get(results[id]) ?? '-')]
+  const scenarios = (get) =>
+    Object.entries(SCENARIOS)
+      .filter(([name]) => name !== 'burst' && engines.some((id) => results[id].scenarios[name]))
+      .map(([name, { title }]) =>
+        row(title, ({ scenarios }) => scenarios[name] && get(scenarios[name])),
+      )
+  return { row, scenarios }
+}
+
+const about = ({ day, commit, machine, browser, versions, settings }) =>
+  [
+    `Taken on ${day} at commit \`${commit}\` on an ${machine.chip} with ${machine.system}, `,
+    `${browser.name} ${browser.version}, Lightweight Charts ${versions['lightweight-charts']} and `,
+    `KLineChart ${versions.klinecharts}: ${settings.rounds} rounds, ${settings.ms / 1000} seconds a run.`,
+  ].join('')
+
+const parts = {
+  web() {
+    const data = read('web')
+    const { row, scenarios } = web(data)
+    const range = (figure) => `${digits(figure[0])} (${digits(figure[1])} to ${digits(figure[2])})`
+    const sizes = (name) => data.sizes[name] && kb(data.sizes[name].brotli)
+    return [
+      about(data),
+      '### Time the page is taken in each frame, mean in milliseconds',
+      'The median of the rounds, with the lowest and highest in brackets.',
+      table(
+        ['', ...titles],
+        scenarios(({ work_mean }) => range(work_mean)),
+      ),
+      '### The slowest frame of a hundred, milliseconds',
+      table(
+        ['', ...titles],
+        scenarios(({ work_p99 }) => middle(work_p99)),
+      ),
+      '### Frames lost, percent',
+      table(
+        ['', ...titles],
+        scenarios(({ dropped }) => (dropped[0] * 100).toFixed(1)),
+      ),
+      '### Processor time of the page, milliseconds a frame',
+      'Every thread of the process of the page, its share of the browser included.',
+      table(
+        ['', ...titles],
+        scenarios(({ page_cpu }) => middle(page_cpu)),
+      ),
+      '### Processor time of the graphics process, milliseconds a frame',
+      'The browser draws canvases in a process of its own, which the page does not wait for.',
+      table(
+        ['', ...titles],
+        scenarios(({ gpu_process }) => middle(gpu_process)),
+      ),
+      '### Everything else',
+      table(
+        ['', ...titles],
+        [
+          row('Trades taken a second, thousands', ({ scenarios }) =>
+            Math.round(scenarios.burst.trades_per_s[0] / 1000).toLocaleString('en'),
+          ),
+          ...[2_000, 50_000, 200_000].map((count) =>
+            row(`Load ${count.toLocaleString('en')} bars, ms`, ({ loads }) =>
+              middle(loads[count].busy),
+            ),
+          ),
+          row('Memory with 50,000 bars, MB', ({ memory }) => middle(memory[50_000].mb)),
+          row('First chart, server on the same machine, ms', ({ first }) => middle(first.local.ms)),
+          row('First chart, 10 Mbit/s and 40 ms, ms', ({ first }) => middle(first.mobile.ms)),
+          ['Download, KB (Brotli)', ...engines.map(sizes)],
+          [
+            'Download with 3 indicators, KB (Brotli)',
+            ...engines.map((id) =>
+              ENGINES[id].plugins === false ? '-' : (sizes(`${id}_studies`) ?? sizes(id)),
+            ),
+          ],
+        ],
+      ),
+    ].join('\n\n')
+  },
+
+  software() {
+    const data = read('software')
+    const { scenarios } = web(data)
+    return [
+      about(data),
+      table(
+        ['mean milliseconds a frame', ...titles],
+        scenarios(({ work_mean }) => middle(work_mean)),
+      ),
+      table(
+        ['frames lost, percent', ...titles],
+        scenarios(({ dropped }) => (dropped[0] * 100).toFixed(1)),
+      ),
+    ].join('\n\n')
+  },
+
+  engine() {
+    const { day, commit, machine, rust, times, allocations, sizes } = read('engine')
+    const NAMES = {
+      tick: 'trade in the newest bar',
+      crosshair: 'crosshair move',
+      hover_frame: 'frame after a crosshair move',
+      tick_frame: 'frame after a trade, live layers only',
+      pan_frame: 'frame of a pan',
+      full_frame: 'whole frame, paint calls',
+      scene_frame: 'frame after a trade, as triangles',
+      full_scene: 'whole frame as triangles',
+      load: 'load',
+      indicators: 'run both indicators',
+    }
+    const BARS = [2_000, 50_000, 500_000]
+    const heads = BARS.map((count) => `${count.toLocaleString('en')} bars`)
+    const one = (set) =>
+      Object.entries(NAMES)
+        .filter(([name]) => times[`native ${set} 2000 ${name}`])
+        .map(([name, title]) => [
+          title,
+          ...BARS.map((count) => {
+            const { p50, p95, p99 } = times[`native ${set} ${count} ${name}`]
+            return [p50, p95, p99].map(digits).join(' / ')
+          }),
+          allocations[`native ${set} 2000 ${name}`].count.toFixed(0),
+        ])
+    const WEB = [
+      ['tick', 'frame after a trade'],
+      ['hover', 'frame after a crosshair move'],
+      ['full_ops', 'whole frame, paint calls'],
+      ['full_scene', 'whole frame as triangles'],
+    ]
+    const cell = (name, key) =>
+      ['p50', 'p95', 'p99'].map((q) => digits(times[`web ${name} ${key}`][q])).join(' / ')
+    const size = (title, { raw, gzip, brotli }) => [
+      title,
+      ...[raw, gzip, brotli].map((bytes) => bytes.toLocaleString('en')),
+    ]
+    return [
+      `Taken on ${day} at commit \`${commit}\` on an ${machine.chip} with ${machine.system}, Rust ${rust} ` +
+        `and Node ${machine.node}. Times are microseconds: the median, the 95th and the 99th of a hundred.`,
+      '### Native, plain chart',
+      table(['1600 x 900', ...heads, 'allocations'], one('plain')),
+      '### Native, with an EMA ribbon and RSI',
+      table(['1600 x 900', ...heads, 'allocations'], one('studies')),
+      '### WebAssembly in Node, 2,000 bars',
+      table(
+        ['1600 x 900', 'every plugin, both indicators', 'core alone, plain chart'],
+        WEB.map(([key, title]) => [title, cell('full', key), cell('core', key)]),
+      ),
+      '### Module sizes, bytes',
+      table(
+        ['', 'raw', 'gzip -9', 'brotli 11'],
+        [
+          size('chart, core alone', sizes.core),
+          size('chart, every plugin', sizes.full),
+          size('indicator language, loaded on demand', sizes.indicators),
+        ],
+      ),
+    ].join('\n\n')
+  },
+}
+
+const before = fs.readFileSync(page, 'utf8')
+const after = Object.entries(parts).reduce((text, [name, make]) => {
+  const [start, end] = [`<!-- ${name} -->`, `<!-- end of ${name} -->`]
+  const [from, to] = [text.indexOf(start), text.indexOf(end)]
+  if (from < 0 || to < from) throw new Error(`docs/benchmarks.md has no place for ${name}`)
+  return `${text.slice(0, from + start.length)}\n\n${make()}\n\n${text.slice(to)}`
+}, before)
+if (!process.argv.includes('--check')) fs.writeFileSync(page, after)
+else if (after !== before) {
+  console.error('docs/benchmarks.md differs from the saved results: run `node bench/report.mjs`')
+  process.exit(1)
+}

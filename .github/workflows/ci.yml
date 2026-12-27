@@ -25,7 +25,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: packages/*/package-lock.json
+          cache-dependency-path: |
+            packages/*/package-lock.json
+            bench/web/package-lock.json
       - run: |
           git clone --quiet --depth 1 --branch "$(cat packages/flutter/.flutter-version)" \
             https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"

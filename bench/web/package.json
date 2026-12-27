@@ -1,0 +1,15 @@
+{
+  "name": "nalgo-charts-bench",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Dhruv Vakharwala",
+  "type": "module",
+  "dependencies": {
+    "klinecharts": "10.1.1",
+    "lightweight-charts": "5.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2"
+  }
+}
