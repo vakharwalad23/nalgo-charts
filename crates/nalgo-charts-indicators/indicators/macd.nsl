@@ -1,0 +1,13 @@
+indicator "MACD"
+pane
+
+input fast = 12 min 1 max 200
+input slow = 26 min 2 max 400
+input signal = 9 min 1 max 200
+
+let m = macd(chart.close, fast, slow, signal)
+
+plot m.hist "Histogram" color if m.hist >= 0 then teal else orange style columns
+plot m.line "MACD" color blue
+plot m.signal "Signal" color orange
+hline 0 "Zero" color grey style dotted

@@ -1,0 +1,14 @@
+indicator "Volatility squeeze"
+pane
+
+input length = 20 min 2 max 200
+input band = 2 min 0.5 max 5
+input channel = 1.5 min 0.5 max 5
+
+let deviation = bbands(chart.close, length, band)
+let range = keltner(chart, length, channel, length)
+let tight = deviation.upper - deviation.lower < range.upper - range.lower
+let drift = linreg(chart.close - sma(chart.close, length), length)
+
+plot drift "Drift" color if drift >= 0 then green else red style histogram
+background tight color orange opacity 10%

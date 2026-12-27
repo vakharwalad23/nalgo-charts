@@ -1,0 +1,14 @@
+indicator "Pivot points"
+overlay
+
+input method = "classic" choices "classic", "fibonacci", "camarilla", "woodie"
+
+let p = pivots(chart, method)
+
+plot p.p "P" color gold style step
+plot p.r1 "R1" color orange style step
+plot p.r2 "R2" color orange style step
+plot p.r3 "R3" color orange style step
+plot p.s1 "S1" color teal style step
+plot p.s2 "S2" color teal style step
+plot p.s3 "S3" color teal style step

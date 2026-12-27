@@ -1,0 +1,9 @@
+indicator "Williams %R"
+pane
+
+input n = 14 min 2 max 200
+
+plot willr(chart, n) "%R" color purple
+hline -20 "Upper" color grey style dashed
+hline -80 "Lower" color grey style dashed
+fill "Upper", "Lower" color purple opacity 6%

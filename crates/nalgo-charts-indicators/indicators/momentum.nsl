@@ -1,0 +1,11 @@
+indicator "Momentum"
+pane
+
+input n = 12 min 1 max 200
+input signal = 6 min 1 max 100
+
+let m = mom(chart.close, n)
+
+plot m "MTM" color gold
+plot sma(m, signal) "Signal" color blue
+hline 0 "Zero" color grey style dotted

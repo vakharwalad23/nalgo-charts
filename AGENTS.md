@@ -11,6 +11,18 @@ Flutter apps. It is for every market: stocks, futures, forex and crypto. Its rea
 | Path | Holds |
 |---|---|
 | `crates/nalgo-charts` | the crate people install |
+| `crates/nalgo-charts-core` | the engine: bars, view, scales, panes, input, motion, layers |
+| `crates/nalgo-charts-scene` | paint calls as triangles, clips and glyphs |
+| `crates/nalgo-charts-ffi` | the C ABI and WebAssembly exports, and the loader of the web modules |
+| `crates/nalgo-charts-lang` | the indicator language: parser, checker, functions, runner |
+| `crates/nalgo-charts-lang-wasm` | the language as a WebAssembly module of its own |
+| `crates/nalgo-charts-indicators` | the built-in indicators, as texts of the language |
+| `crates/nalgo-charts-import` | the indicator importer |
+| `crates/nalgo-charts-patterns` | chart pattern detection on closed bars |
+| `crates/nalgo-charts-time` | timestamps, dates and time zones |
+| `bench/` | benchmarks and their saved results |
+| `docs/benchmarks.md` | the numbers and how to repeat them |
+| `docs/language.md` | the indicator language and its generated reference |
 | `docs/rules/` | the rules below in detail |
 | `scripts/`, `.githooks/` | the checks `make` and Git run |
 
@@ -21,7 +33,9 @@ A change that adds a top-level folder or a crate adds its row here.
 ```bash
 make setup    # once per clone: toolchain, tools, Git hooks
 make check    # format, lints, licenses, ASCII
-make test     # every Rust test
+make test     # every test
+make wasm     # the web modules, in dist/wasm
+make bench    # frame times and module sizes
 make help     # everything else
 ```
 

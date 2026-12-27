@@ -1,0 +1,11 @@
+indicator "BRAR"
+pane
+
+input n = 26 min 2 max 200
+
+let up = max(chart.high - chart.close[1], 0)
+let down = max(chart.close[1] - chart.low, 0)
+
+plot sum(chart.high - chart.open, n) / sum(chart.open - chart.low, n) * 100 "AR" color gold
+plot sum(up, n) / sum(down, n) * 100 "BR" color blue
+hline 100 "Balance" color grey style dotted

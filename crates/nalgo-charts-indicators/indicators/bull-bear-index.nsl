@@ -1,0 +1,11 @@
+indicator "Bull and bear index"
+overlay
+
+input n1 = 3 min 1 max 200
+input n2 = 6 min 1 max 200
+input n3 = 12 min 1 max 200
+input n4 = 24 min 1 max 200
+
+let c = chart.close
+
+plot (sma(c, n1) + sma(c, n2) + sma(c, n3) + sma(c, n4)) / 4 "BBI" color gold width 2

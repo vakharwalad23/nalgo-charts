@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks check check-text check-format check-lints check-licenses test docs
+.PHONY: help setup hooks check check-text check-format check-lints check-licenses test test-rust test-web docs wasm bench
 
 help: ## list the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -27,8 +27,29 @@ check-lints:
 check-licenses:
 	cargo deny --log-level error check
 
-test: ## every Rust test
+test: ## every test
+	@$(MAKE) --no-print-directory -j2 test-rust test-web
+
+test-rust:
 	cargo test --workspace --all-features --locked
+
+test-web: wasm
+	NALGO_CHART_DIR=$(CURDIR)/dist/wasm node --test crates/nalgo-charts-ffi/web/nalgo_chart.test.mjs
 
 docs: ## API docs, without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
+
+WASM_TARGET = target/wasm32-unknown-unknown
+
+wasm: ## the chart and the indicator language as WebAssembly modules, in dist/wasm
+	cargo build -p nalgo-charts-ffi --target wasm32-unknown-unknown --profile wasm-chart --no-default-features --locked
+	cargo build -p nalgo-charts-lang-wasm --target wasm32-unknown-unknown --profile wasm --locked
+	mkdir -p dist/wasm
+	cp $(WASM_TARGET)/wasm-chart/nalgo_charts_ffi.wasm dist/wasm/nalgo_chart.wasm
+	cp $(WASM_TARGET)/wasm/nalgo_charts_lang_wasm.wasm dist/wasm/nalgo_indicators.wasm
+	cp crates/nalgo-charts-ffi/web/nalgo_chart.mjs dist/wasm/
+
+bench: wasm ## frame times and module sizes on this machine, one after another
+	cargo run -q --release --locked -p nalgo-charts-ffi --example frame_bench
+	cargo run -q --release --locked -p nalgo-charts-ffi --example feel_bench
+	node bench/wasm.mjs dist/wasm/nalgo_chart.wasm --indicators=dist/wasm/nalgo_indicators.wasm

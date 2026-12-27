@@ -1,0 +1,9 @@
+indicator "On balance volume"
+pane
+
+input signal = 30 min 1 max 500
+
+let o = obv(chart)
+
+plot o "OBV" color blue
+plot sma(o, signal) "Signal" color orange

@@ -1,0 +1,11 @@
+indicator "DMI and ADX"
+pane
+
+input n = 14 min 2 max 200
+
+let a = adx(chart, n)
+
+plot a.plus_di "+DI" color teal
+plot a.minus_di "-DI" color orange
+plot a.adx "ADX" color gold width 2
+hline 25 "Trend" color grey style dotted

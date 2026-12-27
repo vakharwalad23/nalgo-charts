@@ -1,0 +1,12 @@
+indicator "Moving average difference"
+pane
+
+input fast = 10 min 1 max 500
+input slow = 50 min 2 max 500
+input signal = 10 min 1 max 200
+
+let dma = sma(chart.close, fast) - sma(chart.close, slow)
+
+plot dma "DMA" color gold
+plot sma(dma, signal) "AMA" color blue
+hline 0 "Zero" color grey style dotted

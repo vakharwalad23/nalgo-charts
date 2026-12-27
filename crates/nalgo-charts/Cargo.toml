@@ -10,5 +10,24 @@ keywords.workspace = true
 categories.workspace = true
 readme = "../../README.md"
 
+[dependencies]
+nalgo-charts-core.workspace = true
+nalgo-charts-import = { workspace = true, optional = true }
+nalgo-charts-indicators = { workspace = true, optional = true }
+nalgo-charts-lang = { workspace = true, optional = true, features = ["docs"] }
+nalgo-charts-scene = { workspace = true, optional = true }
+
+[features]
+default = []
+full = ["import", "indicators", "lang", "scene"]
+# Translates scripts written for another charting language
+import = ["dep:nalgo-charts-import", "lang"]
+# The built-in indicators, as texts of the language
+indicators = ["dep:nalgo-charts-indicators", "lang"]
+# The indicator language, linked in as the chart's indicator engine
+lang = ["dep:nalgo-charts-lang", "nalgo-charts-core/nsl"]
+# Paint calls as triangles, clips and glyph quads
+scene = ["dep:nalgo-charts-scene"]
+
 [lints]
 workspace = true

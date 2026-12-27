@@ -1,0 +1,13 @@
+indicator "Bollinger bands"
+overlay
+
+input length = 20 min 2 max 500
+input mult = 2 min 0.5 max 5
+
+let basis = sma(chart.close, length)
+let dev = mult * stdev(chart.close, length)
+
+plot basis "Basis" color orange
+plot basis + dev "Upper" color blue
+plot basis - dev "Lower" color blue
+fill "Upper", "Lower" color blue opacity 10%

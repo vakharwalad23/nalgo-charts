@@ -4,4 +4,48 @@ nalgo-charts is licensed under Apache-2.0. This page lists work by others that i
 repository or of a published package. Crates, npm packages and pub.dev packages that are only
 dependencies carry their own license files; `make check` refuses any that is not permissive.
 
-Nothing is bundled yet.
+## Anek Latin
+
+- What: `crates/nalgo-charts-scene/fonts/AnekChart-Regular.ttf`, the font of the chart's text. It is
+  built into the web module and the native libraries.
+- From: <https://github.com/EkType/Anek>, copyright 2021 The Anek Project Authors.
+- License: SIL Open Font License 1.1, in `crates/nalgo-charts-scene/fonts/OFL.txt`.
+- Changed: cut down to the characters a chart draws and renamed AnekChart.
+
+## TA-Lib
+
+- What: the definitions of the adaptive candle shapes in
+  `crates/nalgo-charts-lang/src/indicators/candles/`, written in Rust for this project after the ones
+  in TA-Lib 0.6. The expected values in `crates/nalgo-charts-lang/tests/fixtures/` are its output for
+  generated bars.
+- From: <https://ta-lib.org>, by Mario Fortier.
+- License: BSD 3-Clause:
+
+```text
+Copyright (c) 1999-2027, Mario Fortier
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

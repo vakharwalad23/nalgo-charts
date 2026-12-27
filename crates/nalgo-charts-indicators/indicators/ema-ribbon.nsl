@@ -1,0 +1,14 @@
+indicator "EMA ribbon"
+overlay
+
+input fast = 6 min 1 max 500
+input mid = 12 min 1 max 500
+input slow = 20 min 1 max 500
+
+let f = ema(chart.close, fast)
+let s = ema(chart.close, slow)
+
+plot f "Fast"
+plot ema(chart.close, mid) "Middle"
+plot s "Slow"
+fill "Fast", "Slow" color if f > s then green else red opacity 8%
