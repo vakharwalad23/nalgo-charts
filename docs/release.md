@@ -11,7 +11,7 @@ day, the device and its system, and tick the line. Only the person who tried it 
 were built again are tried again.
 
 `make phone-app` makes such an app for a phone in `build/phone`, with every control on made-up prices.
-Connect one phone and run it there; an iPhone needs a team picked in its Xcode project first.
+Connect the phone, or start a simulator, and run it there:
 
 ```bash
 make phone-app
@@ -19,8 +19,13 @@ cd build/phone
 flutter run --release
 ```
 
+An iPhone simulator is enough, as there is no real iPhone to try it on; the README says so. A simulator
+has no release mode: run it without `--release`. A real iPhone needs a team picked in the Xcode project
+first.
+
 ## Tried by hand for 0.1.0
 
 - [ ] Windows library: never run. It was built and inspected on another system.
-- [ ] iPhone: no real phone tested, only the simulator.
+- [x] iPhone simulator: 2026-12-27, iPhone 18 Pro with iOS 27.0. Ticks, a drag, a flick and a pinch; the
+  touches came from a test inside the app, not from a finger.
 - [ ] Android phone: no real phone tested, only built.
