@@ -48,7 +48,8 @@ picked in the Xcode project first.
 Every step ends with a way to see that it worked. Go on only then. A published version cannot be replaced:
 crates.io and pub.dev only let one be marked as not to use, and npm lets one be removed for a short time.
 
-1. **Merge** the open pull requests, and publish from a clean `main` with fresh packages:
+1. **Merge** the open pull requests, and publish from a clean `main` with fresh packages. Docker or OrbStack
+   must run for the libraries of Linux and Windows, and `ANDROID_HOME` must name an Android SDK with an NDK:
 
    ```bash
    git switch main && git pull
@@ -80,8 +81,14 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    ```
 
    Worked when the run is green, the pictures show charts, and the hash its first job prints is the one in
-   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above
-   and merge that. `make release-check` must end without a word.
+   `packages/flutter/libraries.json`: then it tried the file of the release. Then tick the Windows line above,
+   take Windows out of what the readmes call not tested, and merge that. The packages carry these readmes, so
+   get them before going on. The check must end without a word:
+
+   ```bash
+   git pull
+   make release-check
+   ```
 
 4. **The release on GitHub** with the files of `dist/libraries`:
 
@@ -133,7 +140,7 @@ crates.io and pub.dev only let one be marked as not to use, and npm lets one be 
    dart pub publish -C packages/flutter_ui
    ```
 
-   Worked when a new app gets them and shows a chart with the library from the release:
+   Worked when a new app gets them and builds with the library from the release:
 
    ```bash
    flutter create build/fresh
