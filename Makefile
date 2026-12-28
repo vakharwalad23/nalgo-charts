@@ -254,5 +254,5 @@ bench-pages: web
 
 # Whether the suite moves every chart as it says; it measures nothing
 test-bench: web
-	node --test bench/compare.test.mjs
+	node --test bench/compare.test.mjs bench/web/serve.test.mjs
 	cd bench/web && node_modules/.bin/playwright test
