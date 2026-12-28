@@ -90,8 +90,7 @@ PowerShell hides why a DLL cannot be loaded behind `Value cannot be null. (Param
 - Install the packed React Native package into an app, as the scripts do. A link brings a second copy of React.
 - Metro runs without watchman, which macOS keeps out of the Desktop folder.
 - A terminal may not write where Firefox keeps its profiles on macOS 27. `MOZ_APP_DATA` names another folder.
-- Node's `fetch` refuses port 4190 and WebKit does not open it, so the tests start at 4191. `make bench-page`
-  serves on 4190: name another with `PORT` for Safari.
+- Node's `fetch` refuses port 4190 and WebKit does not open it, so the tests start at 4191.
 - A spoken text of the chart changes at most once a second. A step that compares two of them can also find
   them equal by chance: bars of one second repeat every 144 seconds in the example, so the flick uses bars of
   an hour.

@@ -11,6 +11,9 @@ const TYPES = {
   '.wasm': 'application/wasm',
 }
 
+// Safari and Node refuse some ports, such as 4190
+export const PORT = 4177
+
 export const serve = (port = 0) => {
   const root = path.join(import.meta.dirname, '../../dist/bench')
   const server = http.createServer((request, response) => {
@@ -38,6 +41,6 @@ export const serve = (port = 0) => {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { port } = await serve(Number(process.env.PORT ?? 4190))
+  const { port } = await serve(Number(process.env.PORT ?? PORT))
   console.log(`http://127.0.0.1:${port}`)
 }
