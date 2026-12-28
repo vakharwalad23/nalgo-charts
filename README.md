@@ -5,6 +5,10 @@ programs.
 
 ![A candle chart with indicators, a trend line, an order and an alert while trades arrive](docs/chart.webp)
 
+**[Try the live demo](https://vakharwalad23.github.io/nalgo-charts/)**, or
+[the chart with its ready-made controls](https://vakharwalad23.github.io/nalgo-charts/controls.html). Prices
+are made up.
+
 - One engine draws on every platform: WebGL2 in a browser, Flutter's own canvas, Skia in React Native, any
   painter you write in Rust.
 - A trade, a drag or a crosshair move touches only the bars on screen. The page is busy as long with a
@@ -120,7 +124,8 @@ newer.
 adds a toolbar, drawing tools, settings and an order bar, on the web and in Flutter, not yet in
 React Native.
 
-`make demo` builds a page with a switch for each plugin.
+[The demo](https://vakharwalad23.github.io/nalgo-charts/) has a switch for each plugin. `make demo` builds and
+serves it on your own computer.
 
 ## Benchmarks
 
