@@ -16,7 +16,8 @@ every device named and says what passed. `APPS="flutter expo"` picks some of the
 id (`xcrun simctl list devices`) and an Android device by its serial (`adb devices`). An app on it that
 has the same id is removed first, with what it saved.
 
-`emulator.sh` makes an Android emulator without a window inside `build/`:
+`emulator.sh` makes an Android emulator without a window inside `build/`, from the SDK that
+[docs/testing.md](../../docs/testing.md#android-emulators) puts there:
 
 ```bash
 test/devices/emulator.sh oldest 5582 "system-images;android-24;default;arm64-v8a" pixel

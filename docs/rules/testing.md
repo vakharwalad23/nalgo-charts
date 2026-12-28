@@ -10,3 +10,4 @@
 - Drawing is tested through the recorded paint calls or scene, not by looking at pixels, except for the
   golden images of a host's painter.
 - A red test is fixed. It is never skipped, ignored or deleted to get green.
+- [testing.md](../testing.md) tells how to run them on each platform.

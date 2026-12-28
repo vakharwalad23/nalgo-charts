@@ -52,6 +52,7 @@ Flutter and React Native apps. It is for every market: stocks, futures, forex an
 | `docs/react-native.md` | the chart in a React Native or Expo app: install, first chart, live data, touches |
 | `docs/ui.md` | the ready-made controls: data, storage, orders, words, colors, keys |
 | `docs/builds.md` | builds with a chosen set of plugins and their sizes |
+| `docs/testing.md` | running the tests on each platform, what needs a person, and traps of the tools |
 | `docs/release.md` | what a release waits for, and the devices it was tried on |
 | `docs/markets.md` | time zones, timeframes, prices, number formats, words and scripts |
 | `docs/rules/` | the rules below in detail |
